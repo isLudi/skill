@@ -5,11 +5,17 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from _shared.errors import UsageError
+
+_CORE_ROOT = Path(__file__).resolve().parents[3] / "_shared/text2sql_core"
+if str(_CORE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_CORE_ROOT))
+from text2sql_core.output_requirement import output_requirement
 
 
 QUERY_PLAN_SCHEMA_VERSION = "2.0.0"
@@ -37,6 +43,10 @@ class QueryPlanContract:
     def allow_download(self) -> bool:
         return self.execution_policy.get("allow_download") is True
 
+    @property
+    def output(self):
+        return self.execution_policy.get("output_requirement")
+
     def to_summary(self) -> dict[str, Any]:
         """Return a compact summary without copying the complete QueryPlan."""
 
@@ -50,6 +60,7 @@ class QueryPlanContract:
             "allow_download": self.allow_download,
             "plan_id": self.plan_id,
             "expected_column_count": len(self.expected_columns),
+            **({"caller": self.output["caller"], "purpose": self.output["purpose"]} if self.output else {}),
         }
 
 
@@ -153,6 +164,21 @@ def load_query_plan_contract(path: Path, sql: str) -> QueryPlanContract:
             if isinstance(output_alias, str) and output_alias.strip():
                 expected_columns.append(output_alias.strip())
 
+    try:
+        output = output_requirement(execution_policy.get("output_requirement"))
+    except ValueError as exc:
+        raise UsageError(str(exc)) from None
+    if output:
+        from text2sql_core.reviewed_query import verify_bound_output
+        try:
+            verify_bound_output(_CORE_ROOT.parents[1], payload, sql)
+        except (OSError, AttributeError, KeyError, TypeError, ValueError) as exc:
+            raise UsageError(f"Department output contract could not be verified: {exc}") from None
+        if output["purpose"] == "file" and not allow_download:
+            raise UsageError("File output requires explicit plan download permission.")
+        if output["purpose"] != "preview" and not set(expected_columns).issubset(output["columns"]):
+            raise UsageError("Output contract omits planned dimensions or measures.")
+        execution_policy = {**execution_policy, "output_requirement": output}
     canonical_plan = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return QueryPlanContract(
         source_path=path,

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "domain": "market_consultant",
+  "reports": {
+    "period_conversion_preview": {
+      "kind": "compiled_period",
+      "status": "confirmed",
+      "contracts": [
+        "market_consultant:metric:conversion_users",
+        "market_consultant:dimension:period_name",
+        "market_consultant:scope:conversion_dashboard"
+      ],
+      "output": {
+        "caller": "market_consultant.period_conversion_preview",
+        "purpose": "preview",
+        "columns": {
+          "period_name": "text",
+          "pay_users": "integer"
+        },
+        "grain_keys": [
+          "period_name"
+        ],
+        "max_rows": 1000
+      }
+    }
+  }
+}

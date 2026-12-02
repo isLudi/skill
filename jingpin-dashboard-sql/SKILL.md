@@ -17,6 +17,8 @@ description: Resolve 精品班学部 business semantics and build governed Query
 4. `usql-web-query-operator` 必须识别 `jingpin_department`，不得借用其他域绕过 allowlist。
 5. 本 Skill 不授权执行、下载、飞书写入、发布或 Git 操作。
 
+`scripts/text2sql.py prepare-report --report verified_course_scope_probe` 从[已确认来源](references/fixed_query_recipes.json)准备课程部门范围核对 SQL 与 QueryPlan，可选固定快照日期和小时。此查询按登记 SQL 排序并限制 500 组，金额为来源表的范围对账值。
+
 ## 验收不变量
 
 - 退款先按学员和统计窗口累计，再应用500元门槛，不按单笔流水先过滤。

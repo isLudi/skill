@@ -10,7 +10,23 @@ from _shared.config import DEFAULT_BROWSER_CHANNEL, DEFAULT_STATE, RUNTIME_DIR
 from _shared.errors import UsageError
 
 
-def cmd_doctor(_: argparse.Namespace) -> int:
+def cmd_doctor(args: argparse.Namespace) -> int:
+    if getattr(args, "transport", "web") == "agent-gateway":
+        from ..gateway_auth import cas_command
+        cas_command()
+        print("Official CAS CLI is available.", flush=True)
+        if args.smoke:
+            from .run import execute_run
+            return execute_run(args, diagnostic=True, emit_summary=True).exit_code
+        if args.verify_account:
+            from ..agent_gateway import AgentGateway
+            from ..gateway_auth import expected_account
+            client = AgentGateway.connect(expected_account(args))
+            label, _ = client.select_engine(args.engine)
+            print(f"Current platform account and unique engine verified: {label}")
+        return 0
+    if getattr(args, "verify_account", False) or getattr(args, "smoke", False):
+        raise UsageError("Use --transport agent-gateway for these diagnostics.")
     try:
         import_playwright()
     except UsageError as exc:

@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
+from .output_requirement import output_requirement
+
 
 SUPPORTED_DOMAINS = {"market_consultant", "qingcheng", "jingpin_department"}
 DOMAIN_SKILLS = {
@@ -81,6 +83,7 @@ class QuerySpec:
     business_scope: list[dict[str, Any]] = field(default_factory=list)
     scopes: list[str] = field(default_factory=list)
     execution_mode: str = "production"
+    output_requirement: dict[str, Any] | None = None
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> "QuerySpec":
@@ -102,6 +105,7 @@ class QuerySpec:
             "business_scope",
             "scopes",
             "execution_mode",
+            "output_requirement",
         }
         unknown = sorted(set(value) - known)
         if unknown:
@@ -127,6 +131,7 @@ class QuerySpec:
             "business_scope": self.business_scope,
             "scopes": self.scopes,
             "execution_mode": self.execution_mode,
+            **({"output_requirement": self.output_requirement} if self.output_requirement is not None else {}),
         }
 
     def validate(self, expected_domain: str | None = None) -> list[Diagnostic]:
@@ -171,6 +176,10 @@ class QuerySpec:
                     path="execution_mode",
                 )
             )
+        try:
+            output_requirement(self.output_requirement)
+        except ValueError as exc:
+            diagnostics.append(Diagnostic("SPEC_OUTPUT_REQUIREMENT_INVALID", "error", str(exc), path="output_requirement"))
         expected_prefix = f"{self.domain}:"
         for index, metric in enumerate(self.metrics):
             metric_id = str(metric.get("id", ""))

@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "domain": "jingpin_department",
+  "reports": {
+    "verified_course_scope_probe": {
+      "status": "confirmed",
+      "intent": "Sealed course-department scope and financial source reconciliation",
+      "source": {
+        "path": "resources/raw_sql/verified_course_scope_probe.sql",
+        "sha256": "5a175cd340b768ae2e5fdffbb7092d416dc9a53c201f1677ba37b849ee149f65"
+      },
+      "contracts": [
+        "jingpin_department:scope:course_department"
+      ],
+      "base_table": "service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf",
+      "filters": [
+        {
+          "field": "dt",
+          "operator": "=",
+          "value": "20260919"
+        },
+        {
+          "field": "hour",
+          "operator": "=",
+          "value": "20"
+        },
+        {
+          "field": "course_first_level_department_name",
+          "operator": "=",
+          "value": "H业务线"
+        },
+        {
+          "field": "course_second_level_department_name",
+          "operator": "=",
+          "value": "精品班学部"
+        }
+      ],
+      "grain": [
+        "performance_l1",
+        "performance_l2",
+        "performance_l3",
+        "trade_period_l1",
+        "pay_period_l1",
+        "school_year",
+        "school_term_code",
+        "bind_type",
+        "grade_name"
+      ],
+      "output": {
+        "caller": "jingpin.verified-course-scope",
+        "purpose": "rows",
+        "max_rows": 500,
+        "grain_keys": [
+          "performance_l1",
+          "performance_l2",
+          "performance_l3",
+          "trade_period_l1",
+          "pay_period_l1",
+          "school_year",
+          "school_term_code",
+          "bind_type",
+          "grade_name"
+        ],
+        "columns": {
+          "performance_l1": "text",
+          "performance_l2": "text",
+          "performance_l3": "text",
+          "trade_period_l1": "text",
+          "pay_period_l1": "text",
+          "school_year": "text",
+          "school_term_code": "text",
+          "bind_type": "text",
+          "grade_name": "text",
+          "source_rows": "integer",
+          "order_count": "integer",
+          "user_count": "integer",
+          "min_trade_time": "any",
+          "max_trade_time": "any",
+          "income_yuan": "number",
+          "refund_yuan": "number"
+        }
+      },
+      "snapshot_literals": {
+        "dt": "20260919",
+        "hour": "20"
+      }
+    }
+  }
+}

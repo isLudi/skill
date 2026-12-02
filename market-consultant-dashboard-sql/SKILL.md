@@ -27,6 +27,8 @@ description: Resolve 市场顾问部 metrics and contracts; generate, review or 
 | 执行、权限或平台错误 | 交给 operator 的对应操作 reference；失败回到原 QuerySpec，不切换领域 |
 | 将已确认的数据按渠道推送到群、图片/文案、@提醒与本地调度 | 交给 [data-push](../data-push/SKILL.md) 的 `market_consultant` 渠道适配器；本域继续负责指标语义，不借用青橙规则 |
 
+已登记的期次转化预览通过 `scripts/text2sql.py prepare-report --report period_conversion_preview` 准备 SQL 和 QueryPlan，参数为固定快照日期、小时、实际观测的完整 `period_name`。见[登记报告](references/fixed_query_recipes.json)。
+
 ## 必要边界
 
 - 域未知时不套用本域语义；不同部门同名指标不能互相补齐。跨部门比较分别构造 QuerySpec，再在兼容粒度聚合。

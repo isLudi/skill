@@ -24,6 +24,7 @@ description: Execute governed USQL, templates, Data Center and BI operations, ma
 | 任务 | 必读 reference | 稳定入口 |
 |---|---|---|
 | OES 登录态、日期筛选、分批导出、Outlook Excel 下载、Base 全量覆盖与便携运行包 | [oes_achievement_export.md](references/oes_achievement_export.md) | `scripts/oes_achievement.py`；`scripts/run_oes_base_job.py`；`scripts/build_oes_deployment.py` |
+| CAS CLI 与 Agent 网关只读查询、完整小结果和文件、按已签发回执续查、精确表结构及分区/枚举探查 | [agent_gateway_query.md](references/agent_gateway_query.md) | `scripts/usql_web_query.py` 的 doctor、login、run、resume、read-result、probe |
 | SQL 执行、错误、小结果下载 | [sql_query_execution.md](references/sql_query_execution.md)；有 QueryPlan 再读 [query_plan_contract.md](references/query_plan_contract.md)；追踪和结果工件见 [text2sql_runtime_artifacts.md](references/text2sql_runtime_artifacts.md) | `scripts/usql_web_query.py` |
 | 模板 SQL、永久参数化模板创建/发布/回读、模板市场、Skill stable canonical 同步、大结果下载 | [template_query.md](references/template_query.md) | `scripts/usql_web_query.py` |
 | 手工临时表检查或上传 | [manual_temp_table_registry.md](references/manual_temp_table_registry.md) | `scripts/usql_web_query.py` |
@@ -47,7 +48,7 @@ description: Execute governed USQL, templates, Data Center and BI operations, ma
 ## 不可绕过的安全边界
 
 - 密码、Cookie、Token、登录态、截图、SQL 结果和下载文件不得进入 Skill 目录。
-- 登录态固定保存在 `C:\Users\Ludim\.codex\runtime\usql-web-query-operator\state.json`；通用 Playwright 不得读取、替换或管理它。
+- SQL 网页登录态固定保存在 `C:\Users\Ludim\.codex\runtime\usql-web-query-operator\state.json`；通用 Playwright 不得读取、替换或管理它。
 - Tiangong2 任务入口只读取 `usql_api.env` 的 `# tiangong2 Web Query (Playwright) credentials` 精确区段，并使用独立 `runtime\usql-web-query-operator\tiangong2-task\state.json`；不得复用 USQL/Data Map 状态或普通 dotenv 的首个同名账号。
 - OES 和公司 Outlook 均读取 `# mi.gaotu100.com OES Web Query (Playwright) credentials` 精确区段，分别使用独立 `oes-achievement/state.json` 和 `oes-outlook/state.json`。邮件下载仅匹配本人邮箱中的 OES 导出；超过 1 万条按连续毫秒时间区间分批，每批以稳定 `--run-key` 保存单次提交和续跑回执，所有附件及合并 XLSX 必须与完整 OES 查询核验后才能报告完成。
 - OES `sync-base` 从 Base“导出配置”读取固定开始时间，截止本次运行时刻；原表完整备份/删除与 OES/邮件链路并行，确认表空后原生批量写入全部 Excel 字段。写入/删除每批最大 500 条、完整读取每页 2000 条且检查 `has_more/next_offset` 和版本；完整远端回读 13 个字段的多重集合一致才完成。同一表写请求串行，结果不确定时停止自动重复操作。便携包内置私有 Python/依赖，优先使用 Edge 和官方 CLI，不含凭据或登录态；Python 业务命令本身不注册任务。

@@ -30,7 +30,7 @@ Schema 位于 [sql_policy_report.schema.json](sql_policy_report.schema.json)。
 
 `run` 在浏览器关闭后写出 `result_artifact.json`，或写入 `--result-artifact` 指定路径。Schema 位于共享 Core 的 `schemas/result_artifact.schema.json`。
 
-ResultArtifact `1.1.0` 记录列头、可见行数、预览 Hash、QueryPlan 预期输出列校验、引擎、耗时、下载文件路径/大小/Hash 和诊断。预览结果行不会复制到该工件，只保留整体 Hash 并固定标记 `preview_rows_redacted=true`。
+ResultArtifact 1.3.0 新增 route / delivery，保存所选通道、原因、完整性和规范化行集 Hash；1.2.0 引入通道与可核验的引擎查询 ID，读取继续兼容 1.1.0 和 1.2.0。各版均记录列头、可见行数、预览 Hash、QueryPlan 预期输出列校验、引擎、耗时、下载文件路径/大小/Hash 和诊断。预览结果行不会复制到该工件，只保留整体 Hash 并固定标记 `preview_rows_redacted=true`。
 
 SQL取数还记录以下脱敏证据：
 

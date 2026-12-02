@@ -35,9 +35,22 @@ class RunSummary:
     query_plan_contract: dict[str, Any] | None = None
     provenance: dict[str, Any] | None = None
 
+    transport: str = "web"
+    engine_query_id: str | None = None
+    receipt_path: str | None = None
+    delivery: dict[str, Any] | None = None
+    result_rows: dict[str, Any] | None = None
+    route: dict[str, Any] | None = None
+
     def to_dict(self) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "ok": self.ok,
+            "transport": self.transport,
+            "delivery": self.delivery,
+            "route": self.route,
+            **({"result_rows": self.result_rows} if self.result_rows is not None else {}),
+            "engine_query_id": self.engine_query_id,
+            "receipt_path": self.receipt_path,
             "status": self.status,
             "message": self.message,
             "artifacts_dir": self.artifacts_dir,

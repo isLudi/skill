@@ -13,6 +13,7 @@ def resolve_result_state(
     ui_preview: dict[str, Any] | None,
     *,
     completion_source: str | None,
+    ui_requested: bool = True,
 ) -> tuple[str, dict[str, Any] | None, dict[str, Any]]:
     """Return the public result state, preview, and redaction-safe evidence.
 
@@ -25,12 +26,22 @@ def resolve_result_state(
     evidence["completion_source"] = completion_source
     evidence["evidence_conflict"] = None
 
+    if api_state == "result_api_conflict":
+        evidence["evidence_conflict"] = "api_pagination_conflict"
+        return "result_unresolved", None, evidence
+
     if api_state == "success_with_rows":
         if ui_preview:
             evidence["source"] = "result_api_and_ui"
-            return "success_with_rows", evidence.get("preview"), evidence
+            preview = evidence.get("preview")
+            if (preview and evidence.get("total_rows") is None and evidence.get("has_more") is None
+                    and ui_preview.get("no_more") is True and preview.get("headers") == ui_preview.get("headers")
+                    and preview.get("row_count_visible") == ui_preview.get("row_count_visible")):
+                preview = {**preview, "no_more": True}
+            return "success_with_rows", preview, evidence
         evidence["source"] = "result_api"
-        return "success_ui_missing_recovered", evidence.get("preview"), evidence
+        state = "success_ui_missing_recovered" if ui_requested else "success_with_rows"
+        return state, evidence.get("preview"), evidence
 
     if api_state == "success_empty_verified":
         if ui_preview:

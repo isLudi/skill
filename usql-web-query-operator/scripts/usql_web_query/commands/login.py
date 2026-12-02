@@ -12,6 +12,19 @@ from usql_web_query.query_auth import query_credentials, verify_query_identity
 
 
 def cmd_login(args: argparse.Namespace) -> int:
+    if getattr(args, "transport", "web") == "agent-gateway":
+        from ..agent_gateway import AgentGateway
+        from ..gateway_auth import GatewayError, expected_account, login
+        expected = expected_account(args)
+        try:
+            AgentGateway.connect(expected)
+        except GatewayError as exc:
+            if exc.code not in {"cas_auth_required", "auth_required"}:
+                raise
+            login()
+            AgentGateway.connect(expected)
+        print("Company CAS login and expected platform account verified.")
+        return 0
     username, password = query_credentials(args.env_file, args.username, args.password)
     sync_playwright, _ = import_playwright(include_timeout_error=True)
     ensure_runtime([args.state_path.parent, args.artifacts_dir])

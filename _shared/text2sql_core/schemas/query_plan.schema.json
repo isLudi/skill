@@ -32,6 +32,7 @@
       "type": "object",
       "required": ["allow_download", "max_direct_download_rows", "requires_preview"],
       "properties": {
+        "output_requirement": {"type": "object", "required": ["caller", "purpose", "columns"], "properties": {"caller": {"type": "string"}, "purpose": {"enum": ["preview", "rows", "file"]}, "columns": {"type": "object", "minProperties": 1}, "grain_keys": {"type": "array", "items": {"type": "string"}}, "max_rows": {"type": "integer", "minimum": 1, "maximum": 1000}, "single_row": {"type": "boolean"}, "format": {"enum": ["csv", "xlsx"]}}, "additionalProperties": false},
         "allow_download": {"type": "boolean"},
         "max_direct_download_rows": {"type": "integer", "maximum": 1000},
         "requires_preview": {"type": "boolean"},

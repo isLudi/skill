@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "domain": "qingcheng",
+  "reports": {
+    "internal_books_2064": {
+      "status": "confirmed",
+      "intent": "Registered internal-books 2064 model slice",
+      "model": "2064",
+      "dataset_id": "menu_set_3733940369833271296",
+      "source": {
+        "path": "resources/raw_sql/data_center_qingcheng_2064.sql",
+        "sha256": "2c19e58161e9ace142714b5e3896d45f276d17820b149d0d2d832f4668cdd1ec"
+      },
+      "wrapper": {
+        "path": "references/fixed_queries/internal_books_2064.sql",
+        "sha256": "de10c7067d511a5e5aff947ab200b8dad2f8f58e3f630882d2c3def41d300e12"
+      },
+      "contracts": [
+        "qingcheng:scope:conversion_lead_department"
+      ],
+      "filters": [
+        {
+          "field": "channel_map_1",
+          "operator": "=",
+          "value": "图书"
+        },
+        {
+          "field": "channel_map_2",
+          "operator": "=",
+          "value": "内部图书"
+        },
+        {
+          "field": "grade_1",
+          "operator": "in",
+          "value": [
+            "高一",
+            "高二",
+            "高三",
+            "初三"
+          ]
+        }
+      ],
+      "grain": [
+        "registered model row"
+      ],
+      "output": {
+        "caller": "qingcheng.internal-books.2064",
+        "purpose": "rows",
+        "max_rows": 999,
+        "columns": {
+          "qici": "text",
+          "xiaozu": "text",
+          "employee_email_name": "text",
+          "grade_1": "text",
+          "v_lead": "number",
+          "is_friend_lead": "number",
+          "first_call_time_diff_hour": "number",
+          "is_long_call": "number",
+          "first_call_in_24h": "number",
+          "first_call_connected_cnt": "number",
+          "call_duration": "number",
+          "zong_call_ci": "number",
+          "daoke1": "number",
+          "__snapshot_dt": "text",
+          "__snapshot_hour": "text"
+        }
+      },
+      "embedded_historical_tables": [
+        "temp_table.dingxi01_qing_daoke",
+        "temp_table.dingxi01_jiagou_db"
+      ]
+    },
+    "internal_books_2460": {
+      "status": "confirmed",
+      "intent": "Registered internal-books 2460 model slice",
+      "model": "2460",
+      "dataset_id": "menu_set_3833505841890963456",
+      "source": {
+        "path": "resources/raw_sql/data_center_qingcheng_2460.sql",
+        "sha256": "474685308c68a4ac4a2f2d49b9a3895d082cf639733e50644a6448d67b5150b3"
+      },
+      "wrapper": {
+        "path": "references/fixed_queries/internal_books_2460.sql",
+        "sha256": "5c53fa48da6d3595a998e7ff9443ff315cb8d46d8ecbe317290264d491cab75e"
+      },
+      "contracts": [
+        "qingcheng:scope:conversion_lead_department"
+      ],
+      "filters": [
+        {
+          "field": "channel_1",
+          "operator": "=",
+          "value": "图书"
+        },
+        {
+          "field": "channel_map_2",
+          "operator": "=",
+          "value": "内部图书"
+        },
+        {
+          "field": "grade_1",
+          "operator": "in",
+          "value": [
+            "高一",
+            "高二",
+            "高三",
+            "初三"
+          ]
+        }
+      ],
+      "grain": [
+        "registered model row"
+      ],
+      "output": {
+        "caller": "qingcheng.internal-books.2460",
+        "purpose": "rows",
+        "max_rows": 999,
+        "columns": {
+          "qici": "text",
+          "xiaozu": "text",
+          "employee_email_name": "text",
+          "grade_1": "text",
+          "v_lead": "number",
+          "pay_user": "number",
+          "pay_sub": "number",
+          "income": "number",
+          "refund": "number",
+          "promit": "number",
+          "p_income": "number",
+          "podan": "number",
+          "sc": "number",
+          "__snapshot_dt": "text",
+          "__snapshot_hour": "text"
+        }
+      }
+    },
+    "period_leads": {
+      "kind": "compiled_period",
+      "status": "confirmed",
+      "contracts": [
+        "qingcheng:metric:valid_leads",
+        "qingcheng:dimension:period_name",
+        "qingcheng:scope:conversion_lead_department"
+      ],
+      "output": {
+        "caller": "qingcheng.period_leads",
+        "purpose": "rows",
+        "columns": {
+          "period_name": "text",
+          "v_lead": "integer"
+        },
+        "grain_keys": [
+          "period_name"
+        ],
+        "max_rows": 1000
+      }
+    }
+  }
+}

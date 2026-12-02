@@ -12,6 +12,8 @@
 
 域未解析、QueryPlan 不可执行、SQL Hash 不一致或 SQL Policy 不通过时，在浏览器启动前停止。
 
+[Agent 网关与有界探查](agent_gateway_query.md) 说明显式网关预览、本人身份验证、按回执续查及 Data Map 探查。两条通道共用 SQL Policy、精确 Hash 和脱敏回执。
+
 ## 2. 依赖和登录
 
 ```powershell
@@ -153,7 +155,7 @@ D:\anaconda3\python.exe scripts\usql_web_query.py run-with-fallback `
 
 直接下载必须同时满足：
 
-- SQL 明确 `limit <= 1000`，或结果页能可靠证明不超过 1000 行；
+- 最外层 LIMIT 或精确任务的完整结果需证明行数不超过计划上限与 1000 的较小值，下载文件复核实际行数；
 - 携带 QueryPlan 时，`execution_policy.allow_download=true`。
 
 无效 CSV/XML、空表头或列不完整 Excel 必须报告失败。超过 1000 行的明确结果切换到 [template_query.md](template_query.md) 的 `template-download`，不得静默创建模板。

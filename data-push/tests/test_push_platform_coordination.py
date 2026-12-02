@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -164,6 +165,36 @@ def test_guarded_child_rejects_write_commands_before_taking_lock(monkeypatch):
     monkeypatch.setattr(sys, "argv", ["guard", "--", str(script), "publish-task"])
     with pytest.raises(ValueError, match="Unsupported platform operation"):
         push_platform_child.main()
+
+
+@pytest.mark.parametrize("flag", ["--download", "--down", "--d"])
+def test_guarded_child_rejects_recovery_download_before_taking_lock(monkeypatch, flag):
+    script = coordinator.OPERATOR_SCRIPTS / "usql_web_query.py"
+    monkeypatch.setattr(sys, "argv", ["guard", "--", str(script), "read-result", "--receipt", "fixture.json", flag])
+    monkeypatch.setattr(push_platform_child, "platform_operation", lambda **_: pytest.fail("Download must be rejected before locking"))
+    with pytest.raises(ValueError, match="only read its original rowset"):
+        push_platform_child.main()
+
+
+def test_guarded_child_allows_original_rowset_recovery_under_lock(monkeypatch):
+    script = coordinator.OPERATOR_SCRIPTS / "usql_web_query.py"
+    command = [str(script), "read-result", "--receipt", "fixture.json", "--artifacts-dir", "recovery"]
+    monkeypatch.setattr(sys, "argv", ["guard", "--", *command])
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setenv("CODEX_PUSH_GUARDED_PLATFORM", "0")
+    monkeypatch.setattr(push_platform_child, "trace_root", lambda: None)
+    events = []
+    monkeypatch.setattr(push_platform_child, "platform_operation", lambda **_: events.append("lock") or nullcontext())
+
+    def run(path, *, run_name):
+        assert events == ["lock"]
+        assert sys.argv == command and os.environ["CODEX_PUSH_GUARDED_PLATFORM"] == "1"
+        assert path == str(script) and run_name == "__main__"
+        events.append("read-result")
+
+    monkeypatch.setattr(push_platform_child.runpy, "run_path", run)
+    push_platform_child.main()
+    assert events == ["lock", "read-result"]
 
 
 def test_base_read_is_shared_only_for_identical_complete_source_evidence(tmp_path):

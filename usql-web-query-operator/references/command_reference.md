@@ -9,10 +9,13 @@
 |---|---|---|---|---|
 | `plan-temp-table-knowledge-migration` | Migrate confirmed temporary-table owner knowledge locally; never changes remote tables or SQL. | `remote_read_only` | `explicit_command` | [temp_table_knowledge_migration.md](temp_table_knowledge_migration.md) |
 | `apply-temp-table-knowledge-migration` | Migrate confirmed temporary-table owner knowledge locally; never changes remote tables or SQL. | `local_write_explicit` | `exact_plan_hash_and_confirmation` | [temp_table_knowledge_migration.md](temp_table_knowledge_migration.md) |
-| `doctor` | Check local Playwright availability. | `local_read_only` | `none` | [sql_query_execution.md](sql_query_execution.md) |
-| `login` | Authenticate and save browser storage state. | `local_write_explicit` | `explicit_command` | [sql_query_execution.md](sql_query_execution.md) |
+| `doctor` | Check local Playwright availability. | `remote_read_only` | `explicit_flags` | [agent_gateway_query.md](agent_gateway_query.md) |
+| `login` | Authenticate and save browser storage state. | `local_write_explicit` | `explicit_command` | [agent_gateway_query.md](agent_gateway_query.md) |
 | `prepare-sql` | Write a separate query copy without leading comments; does not execute or rebind QueryPlan. | `local_write_explicit` | `explicit_command` | [sql_query_execution.md](sql_query_execution.md) |
-| `run` | Run one SQL attempt in the web UI. | `remote_read_only` | `explicit_command` | [sql_query_execution.md](sql_query_execution.md) |
+| `run` | Run one governed SQL attempt; Web is the default. | `remote_read_only` | `explicit_command` | [sql_query_execution.md](sql_query_execution.md) |
+| `resume` | Read a bound query task; read-result enforces the original output requirement. | `remote_read_only` | `explicit_command` | [agent_gateway_query.md](agent_gateway_query.md) |
+| `read-result` | Read a bound query task; read-result enforces the original output requirement. | `remote_read_only` | `explicit_command` | [agent_gateway_query.md](agent_gateway_query.md) |
+| `probe` | Inspect exact schema or run a bounded, plan-bound partition/enum probe. | `remote_read_only` | `explicit_command` | [agent_gateway_query.md](agent_gateway_query.md) |
 | `run-with-fallback` | Run fallback_once: one primary SQL attempt and, only when eligible, one fallback attempt. | `remote_read_only` | `explicit_command` | [sql_query_execution.md](sql_query_execution.md) |
 | `upload-temp-table` | Upload a local CSV/Excel file as a SQL temporary table. | `remote_write_explicit` | `explicit_flags` | [manual_temp_table_registry.md](manual_temp_table_registry.md) |
 | `check-manual-table` | Check local manual Excel files against the temp-table registry without opening the browser. | `local_read_only` | `none` | [manual_temp_table_registry.md](manual_temp_table_registry.md) |

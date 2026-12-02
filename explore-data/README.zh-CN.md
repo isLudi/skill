@@ -2,7 +2,7 @@
 
 ## 这个 skill 是做什么的
 
-`explore-data` skill 用于在正式分析或写看板 SQL 前，对数据集、数据库表、SQL 查询结果、CSV、Excel、Parquet、JSON 等数据做初步画像。它重点回答：这份数据有多少行列、粒度是什么、哪些字段适合做维度或指标、空值率如何、是否有重复、异常值、日期覆盖是否完整、哪些字段可能是 join key，以及通过 USQL RestAPI 实际能查哪些表、哪些部门或范围。
+`explore-data` skill 用于在正式分析或写看板 SQL 前，对数据集、数据库表、SQL 查询结果、CSV、Excel、Parquet、JSON 等数据做初步画像。它重点回答：这份数据有多少行列、粒度是什么、哪些字段适合做维度或指标、空值率如何、是否有重复、异常值、日期覆盖是否完整、哪些字段可能是 join key，以及通过 USQL 受治理查询通道 实际能查哪些表、哪些部门或范围。
 
 这个文件是中文上手说明，实际执行规则仍以同目录下的 `SKILL.md` 为准。
 
@@ -13,7 +13,7 @@
 - 看板数据异常时，先检查源表是否有空值、重复、缺失分区、异常枚举值。
 - 对 CSV、Excel、Parquet、JSON 文件做字段画像和数据质量初筛。
 - 需要为一张表生成简要 schema 文档、字段分类和后续分析建议。
-- 需要摸清 USQL RestAPI 权限边界：哪些表可查、哪些字段被拦截、部门或行级权限限定在哪里。
+- 需要摸清 USQL 受治理查询通道 权限边界：哪些表可查、哪些字段被拦截、部门或行级权限限定在哪里。
 - 在正式使用 `validate-data` 审阅结论前，先做数据底层探查。
 
 ## 基本使用方法
@@ -26,7 +26,7 @@
 - 探查范围：日期、`dt`、`hour`、期次、部门、项目或其他过滤条件。
 - 业务目的：为了写 SQL、排查异常、找 join key、做指标分析，还是生成表画像。
 - 重点关注字段：主键、部门字段、时间字段、金额/转化/排名/计数字段等。
-- 是否允许通过 USQL RestAPI 对内部 Presto 表做小范围查询。
+- 是否允许通过 USQL 受治理查询通道 对内部 Presto 表做小范围查询。
 - 是否需要沉淀权限边界发现，用于后续完善知识库或申请更多表/部门权限。
 
 ## 常用 Prompt 模板
@@ -39,7 +39,7 @@
 
 范围限定：
 dt = '<YYYYMMDD>'
-如果需要调用 USQL RestAPI，请只做只读查询，先抽样和小范围 profile，不要全表扫描。
+如果需要调用 USQL 受治理查询通道，请只做只读查询，先抽样和小范围 profile，不要全表扫描。
 请输出表粒度、候选主键、重要字段分类、空值率、top values、候选 join key 和后续分析建议。
 ```
 
@@ -74,7 +74,7 @@ dt = '<YYYYMMDD>'
 ### 探查 USQL 权限边界
 
 ```text
-请使用 explore-data skill 探查以下表在 USQL RestAPI 下的权限边界：
+请使用 explore-data skill 探查以下表在 USQL 受治理查询通道 下的权限边界：
 <表名列表>
 
 请按最小安全查询执行：
@@ -150,7 +150,7 @@ dt = '<YYYYMMDD>'
 - `D:\anaconda3\python.exe`：本机 Codex 默认 Python 解释器。
 - `pandas`：读取和分析 CSV、Excel、Parquet、JSON 等数据。
 - `openpyxl`、`python-calamine`：读取 Excel 文件。
-- `market-consultant-dashboard-sql` 中的 USQL RestAPI 规则：对内部 Presto 表做小范围只读查询。
+- `market-consultant-dashboard-sql` 中的 USQL 受治理查询通道 规则：对内部 Presto 表做小范围只读查询。
 
 ## 使用注意
 

@@ -13,7 +13,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 
-RESULT_SCHEMA_VERSION = "1.1.0"
+RESULT_SCHEMA_VERSION = "1.3.0"
 SKILLS_ROOT = Path(__file__).resolve().parents[3]
 RESULT_SCHEMA_PATH = SKILLS_ROOT / "_shared" / "text2sql_core" / "schemas" / "result_artifact.schema.json"
 
@@ -42,6 +42,10 @@ def build_result_artifact(
     result_state: str | None = None,
     result_evidence: dict[str, Any] | None = None,
     ui_result_state: str | None = None,
+    transport: str = "web",
+    engine_query_id: str | None = None,
+    route: dict | None = None,
+    delivery: dict | None = None,
 ) -> dict[str, Any]:
     headers = [str(item) for item in (result_preview or {}).get("headers", [])]
     diagnostics = _validate_result(
@@ -53,6 +57,8 @@ def build_result_artifact(
         expected_columns=expected_columns,
         download_path=download_path,
     )
+    if delivery and delivery.get("status") == "blocked":
+        diagnostics.append(_diagnostic("DELIVERY_BLOCKED", "error", str(delivery.get("reason", "Result did not satisfy the output contract."))))
     if any(item["severity"] == "error" for item in diagnostics):
         validation_status = "failed"
     elif diagnostics:
@@ -69,7 +75,11 @@ def build_result_artifact(
         }
     artifact: dict[str, Any] = {
         "artifact_type": "result_artifact",
-        "schema_version": RESULT_SCHEMA_VERSION,
+        "schema_version": RESULT_SCHEMA_VERSION if route is not None or delivery is not None else "1.2.0",
+        "transport": transport,
+        "engine_query_id": engine_query_id,
+        **({"route": route} if route is not None else {}),
+        **({"delivery": delivery} if delivery is not None else {}),
         "artifact_id": f"result_{uuid.uuid4().hex}",
         "artifact_sha256": "",
         "created_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),

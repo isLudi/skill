@@ -81,6 +81,7 @@
         "pattern": "^(market_consultant|qingcheng|jingpin_department):scope:"
       }
     },
+    "output_requirement": {"type": "object", "required": ["caller", "purpose", "columns"], "properties": {"caller": {"type": "string"}, "purpose": {"enum": ["preview", "rows", "file"]}, "columns": {"type": "object", "minProperties": 1}, "grain_keys": {"type": "array", "items": {"type": "string"}}, "max_rows": {"type": "integer", "minimum": 1, "maximum": 1000}, "single_row": {"type": "boolean"}, "format": {"enum": ["csv", "xlsx"]}}, "additionalProperties": false},
     "execution_mode": {
       "enum": ["production", "exploratory"]
     },

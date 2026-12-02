@@ -77,6 +77,7 @@ def validate_download_bytes(
     expected_format: str,
     expected_rows: int | None = None,
     expected_columns: int | None = None,
+    max_rows: int | None = None,
 ) -> ArtifactInspection:
     inspection = inspect_download_bytes(
         content,
@@ -84,6 +85,9 @@ def validate_download_bytes(
         expected_rows=expected_rows,
         expected_columns=expected_columns,
     )
+    if max_rows is not None and inspection.valid and (inspection.data_rows is None or inspection.data_rows > max_rows):
+        raise DownloadArtifactError(_invalid(expected_format, "download_row_cap_exceeded",
+                                            f"Downloaded result exceeds the verified cap of {max_rows} rows."))
     if not inspection.valid:
         raise DownloadArtifactError(inspection)
     return inspection
@@ -95,9 +99,11 @@ def validate_download_file(
     expected_format: str,
     expected_rows: int | None = None,
     expected_columns: int | None = None,
+    max_rows: int | None = None,
 ) -> ArtifactInspection:
     return validate_download_bytes(
         path.read_bytes(),
+        max_rows=max_rows,
         expected_format=expected_format,
         expected_rows=expected_rows,
         expected_columns=expected_columns,
@@ -116,10 +122,10 @@ def _inspect_csv(
     if text is None:
         return _invalid("csv", "csv_decode_failed", "Downloaded CSV could not be decoded as UTF-8 or GB18030.")
     try:
-        rows = [row for row in csv.reader(io.StringIO(text)) if any(cell.strip() for cell in row)]
+        rows = list(csv.reader(io.StringIO(text)))
     except csv.Error as exc:
         return _invalid("csv", "csv_parse_failed", f"Downloaded CSV could not be parsed: {exc}")
-    if not rows:
+    if not rows or not any(cell.strip() for cell in rows[0]):
         return _invalid("csv", "empty_csv", "Downloaded CSV contains no header or data rows.", data_rows=0, columns=0)
     columns = len(rows[0])
     data_rows = max(len(rows) - 1, 0)

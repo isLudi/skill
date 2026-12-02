@@ -213,26 +213,39 @@ def test_operator_chinese_json_with_unset_parent_encoding(monkeypatch):
 
 
 def test_success_artifact_recovers_the_original_query_without_resubmission(monkeypatch,tmp_path):
-    def completed(command):
-        query_file = Path(command[command.index("--sql-file")+1])
-        query_hash = source.hashlib.sha256(query_file.read_text(encoding="utf-8").encode("utf-8")).hexdigest()
-        artifact_file = Path(command[command.index("--result-artifact")+1])
-        artifact_file.parent.mkdir(parents=True,exist_ok=True)
-        artifact_file.write_text(json.dumps({"artifact_type":"result_artifact","ok":True,"status":"Success",
-            "query_id":"123","sql_sha256":query_hash,"editor":{"sql_sha256":query_hash},
-            "submission":{"submitted_sql_sha256":query_hash},"validation":{"status":"passed"},"result":{}}),encoding="utf-8")
-        raise TypeError("scheduled child stdout was unavailable")
-    monkeypatch.setattr(source,"_operator_run",completed)
-    with pytest.raises(TypeError):
-        source._query("2064","select 1","20261009期",tmp_path)
-    monkeypatch.setattr(source,"_operator_run",lambda *args:pytest.fail("successful query must not be submitted again"))
+    sys.path.insert(0, str(source.OPERATOR))
+    import usql_web_query.query_receipt as receipts
+    from usql_web_query.query_contract import load_query_plan_contract
+    from usql_web_query.query_trace_bridge import prepare_query_trace
+    monkeypatch.setattr(receipts, "LEDGER_PATH", tmp_path/"ledger.db")
+    source_sql = (source.ROOT/"skills/qingcheng-dashboard-sql/resources/raw_sql/data_center_qingcheng_2064.sql").read_text(encoding="utf-8")
     fields = [*source.PROCESS_FIELDS,"__snapshot_dt","__snapshot_hour"]
-    data = sources([("甲","高一",.1)])["2064"]["rows"][0]
-    data.update(__snapshot_dt="20261011",__snapshot_hour="19")
-    monkeypatch.setattr(source,"_result_rows",lambda query_id:{"state":"success_with_rows", "preview":{
-        "headers":fields,"rows":[[data[field] for field in fields]],"no_more":True}})
-    result = source._query("2064","select 1","20261009期",tmp_path)
+    row = sources([("A","高一",.1)])["2064"]["rows"][0]
+    row.update(__snapshot_dt="20261011",__snapshot_hour="19")
+    calls = []
+    def child(command):
+        calls.append(command[2])
+        if command[2] == "read-result":
+            binding, task = receipts.read_receipt(Path(command[command.index("--receipt")+1]))
+            assert task == "123" and binding["output"]["purpose"] == "rows"
+            from types import SimpleNamespace
+            return SimpleNamespace(returncode=0, stdout=json.dumps({"ok":True,"query_id":task,"result_state":"success_with_rows",
+                "result_rows":{"headers":fields,"rows":[[row[k] for k in fields]],"complete":True},
+                "delivery":{"status":"ready","rows_sha256":"a"*64}}))
+        query_file = Path(command[command.index("--sql-file")+1])
+        plan = load_query_plan_contract(Path(command[command.index("--query-plan")+1]), query_file.read_text(encoding="utf-8"))
+        directory = Path(command[command.index("--artifacts-dir")+1])/"bound-attempt"
+        directory.mkdir(parents=True)
+        trace, path = prepare_query_trace(requested_path=None, artifacts_dir=directory, sql_sha256=plan.sql_sha256, query_plan_contract=plan)
+        receipts.reserve(directory, trace, path, "fixture", "web", "presto-lakehouse", "Presto_lakehouse", "b"*64, plan)
+        receipts.acknowledge(trace["trace_id"], "123")
+        raise TypeError("scheduled child stdout was unavailable")
+    monkeypatch.setattr(source,"_operator_run",child)
+    with pytest.raises(TypeError):
+        source._query("2064",source_sql,"20261009期",tmp_path)
+    result = source._query("2064",source_sql,"20261009期",tmp_path)
     assert result["query_id"] == "123" and result["complete"] is True
+    assert calls == ["run", "read-result"]
     assert json.loads((tmp_path/"query_attempt.json").read_text(encoding="utf-8"))["status"] == "outcome_recorded"
 
 

@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.13.0",
+  "schema_version": "1.14.0",
   "entrypoints": [
     {
       "entrypoint": "usql_web_query.py",
@@ -18,15 +18,17 @@
         },
         {
           "name": "doctor",
-          "effect": "local_read_only",
-          "authorization": "none",
-          "reference": "sql_query_execution.md"
+          "effect": "remote_read_only",
+          "authorization": "explicit_flags",
+          "reference": "agent_gateway_query.md",
+          "parameters": {"transport_choices": ["web", "agent-gateway"]}
         },
         {
           "name": "login",
           "effect": "local_write_explicit",
           "authorization": "explicit_command",
-          "reference": "sql_query_execution.md"
+          "reference": "agent_gateway_query.md",
+          "parameters": {"transport_choices": ["web", "agent-gateway"]}
         },
         {
           "name": "prepare-sql",
@@ -40,6 +42,7 @@
           "authorization": "explicit_command",
           "reference": "sql_query_execution.md",
           "parameters": {
+            "transport_choices": ["web", "agent-gateway", "auto"],
             "default_engine": "presto-lakehouse",
             "engine_choices": [
               "presto",
@@ -47,6 +50,25 @@
               "doris-presto"
             ]
           }
+        },
+        {
+          "name": "resume",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "agent_gateway_query.md"
+        },
+        {
+          "name": "read-result",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "agent_gateway_query.md"
+        },
+        {
+          "name": "probe",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "agent_gateway_query.md",
+          "parameters": {"transport_choices": ["web", "agent-gateway"]}
         },
         {
           "name": "run-with-fallback",

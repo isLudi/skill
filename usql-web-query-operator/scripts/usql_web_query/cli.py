@@ -29,6 +29,9 @@ from .commands.doctor import cmd_doctor
 from .commands.fetch_market_template_sql import cmd_fetch_market_template_sql
 from .commands.fetch_template_sql import cmd_fetch_template_sql
 from .commands.login import cmd_login
+from .commands.resume import cmd_resume
+from .commands.probe import cmd_probe
+from .query_contract import ALLOWED_QUERY_PLAN_DOMAINS
 from .commands.prepare_sql import cmd_prepare_sql
 from .commands.apply_template_creation import cmd_apply_template_creation
 from .commands.apply_data_center_dataset_creation import cmd_apply_data_center_dataset_creation
@@ -102,6 +105,18 @@ def _add_query_run_arguments(
         command.add_argument("--result-artifact", type=Path, default=None, help="Optional ResultArtifact path. Defaults to the run artifact directory.")
 
 
+def _add_gateway_options(command):
+    command.add_argument("--transport", choices=["web", "agent-gateway"], default="web")
+    command.add_argument("--username", help="Expected platform account.")
+    command.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+    command.add_argument("--artifacts-dir", type=Path, default=DEFAULT_ARTIFACTS)
+    command.add_argument("--engine", choices=QUERY_ENGINE_CHOICES, default=DEFAULT_QUERY_ENGINE)
+    command.add_argument("--timeout-ms", type=int, default=600_000)
+    command.add_argument("--submission-ack-timeout-ms", type=int, default=15_000)
+    command.add_argument("--result-api-timeout-ms", type=int, default=30_000)
+    command.set_defaults(download=False, password=None, sql_file=None)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -163,6 +178,9 @@ def build_parser() -> argparse.ArgumentParser:
         renewal.set_defaults(func=cmd_apply_data_center_schedule_renewal if renewal_apply else cmd_plan_data_center_schedule_renewal)
 
     doctor = subparsers.add_parser("doctor", help="Check local Playwright availability.")
+    _add_gateway_options(doctor)
+    doctor.add_argument("--verify-account", action="store_true", help="Check the platform account and exact driver.")
+    doctor.add_argument("--smoke", action="store_true", help="Explicitly run the fixed, table-free SELECT 1 diagnostic.")
     doctor.set_defaults(func=cmd_doctor)
 
     login = subparsers.add_parser("login", help="Authenticate and save browser storage state.")
@@ -175,6 +193,7 @@ def build_parser() -> argparse.ArgumentParser:
     login.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
     login.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL, help="Installed browser channel, e.g. msedge or chrome.")
     login.add_argument("--executable-path", default=None, help="Explicit browser executable path; overrides --browser-channel.")
+    login.add_argument("--transport", choices=["web", "agent-gateway"], default="web")
     login.set_defaults(func=cmd_login)
 
     prepare = subparsers.add_parser("prepare-sql", help="Write a separate query copy without leading comments; does not execute or rebind QueryPlan.")
@@ -182,9 +201,51 @@ def build_parser() -> argparse.ArgumentParser:
     prepare.add_argument("--output", type=Path, required=True)
     prepare.set_defaults(func=cmd_prepare_sql)
 
-    run = subparsers.add_parser("run", help="Run one SQL attempt in the web UI.")
+    run = subparsers.add_parser("run", help="Run one governed SQL attempt; Web is the default.")
     _add_query_run_arguments(run, include_single_attempt_paths=True)
+    run.add_argument("--transport", choices=["web", "agent-gateway", "auto"], default="web")
+    run.add_argument("--explain-route", action="store_true", help="Validate and explain routing locally, without submitting SQL.")
     run.set_defaults(func=cmd_run)
+
+    probe = subparsers.add_parser("probe", help="Inspect exact schema or run a bounded, plan-bound partition/enum probe.")
+    _add_gateway_options(probe)
+    probe.add_argument("--kind", choices=["schema", "partitions", "enum"], required=True)
+    probe.add_argument("--domain", choices=["unresolved", *sorted(ALLOWED_QUERY_PLAN_DOMAINS)], default="unresolved")
+    probe.add_argument("--table", required=True)
+    probe.add_argument("--field")
+    probe.add_argument("--partition-field")
+    probe.add_argument("--partition-type", choices=["yyyymmdd", "iso-string", "date", "integer"], default="yyyymmdd")
+    probe.add_argument("--start")
+    probe.add_argument("--end")
+    probe.add_argument("--scope-filter", action="append", default=[], metavar="FIELD=VALUE")
+    probe.add_argument("--limit", type=int, default=10)
+    probe.add_argument("--query-plan", type=Path)
+    probe.add_argument("--prepare-only", action="store_true")
+    probe.add_argument("--save-sql", type=Path, help="Write a new UTF-8 SQL file when preparing the plan.")
+    probe.add_argument("--fresh", action="store_true", help="Refresh metadata and run a new bounded probe.")
+    probe.add_argument("--datamap-state-path", type=Path, default=DEFAULT_DATAMAP_STATE)
+    probe.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
+    probe.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL)
+    probe.add_argument("--executable-path")
+    probe.add_argument("--headed", action="store_true")
+    probe.set_defaults(func=cmd_probe, new_tab=True, debug_artifacts=False, engine_ready_timeout_ms=10_000,
+                       editor_ready_timeout_ms=10_000, result_ui_timeout_ms=60_000)
+
+    for name in ("resume", "read-result"):
+        resume = subparsers.add_parser(name, help="Read a bound query task; read-result enforces the original output requirement.")
+        if name == "read-result":
+            resume.add_argument("--download", action="store_true", help="Write the authorized file on complete readback.")
+        resume.add_argument("--receipt", type=Path, required=True)
+        resume.add_argument("--username")
+        resume.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+        resume.add_argument("--artifacts-dir", type=Path, default=DEFAULT_ARTIFACTS)
+        resume.add_argument("--timeout-ms", type=int, default=600_000)
+        resume.add_argument("--result-api-timeout-ms", type=int, default=30_000)
+        resume.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
+        resume.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL)
+        resume.add_argument("--executable-path")
+        resume.add_argument("--headed", action="store_true")
+        resume.set_defaults(func=cmd_resume)
 
     run_with_fallback = subparsers.add_parser(
         "run-with-fallback",

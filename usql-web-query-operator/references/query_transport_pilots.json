@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "mode": "explicit_auto_only",
+  "eligible": [
+    {
+      "domain": "jingpin_department",
+      "engine": "presto-lakehouse",
+      "purpose": "rows",
+      "caller": "jingpin.verified-course-scope",
+      "plan_sha256": "999d37aa170ec171472f8050b0cf3a32050832e2aef4c6fd6210efbcaf2bc960"
+    },
+    {
+      "domain": "market_consultant",
+      "engine": "presto-lakehouse",
+      "purpose": "file",
+      "caller": "market_consultant.gray-file",
+      "plan_sha256": "4864e3adf2992b0ba6a0840a268c5b5781ac0a3c7e2ca91230d2be2de19e8e40"
+    },
+    {
+      "domain": "market_consultant",
+      "engine": "presto-lakehouse",
+      "purpose": "preview",
+      "caller": "market_consultant.period_conversion_preview",
+      "plan_sha256": "7c13c7fb1e4df7096a3ffd537a63252e9436d627fe5733f34c9575d6614114ab"
+    },
+    {
+      "domain": "market_consultant",
+      "engine": "presto-lakehouse",
+      "purpose": "rows",
+      "caller": "market_consultant.gray-rows",
+      "plan_sha256": "6c9b7fd2e5b8bec8381b8fcbaa51e1bd9a0931a73d126bcdb8a1dd341210d4e5"
+    },
+    {
+      "domain": "qingcheng",
+      "engine": "presto-lakehouse",
+      "purpose": "rows",
+      "caller": "qingcheng.period_leads",
+      "plan_sha256": "159bf8004b1713082780db104fa339b73f9db40aaf297e98d9f15ced54ac7964"
+    },
+    {
+      "domain": "qingcheng",
+      "engine": "presto-lakehouse",
+      "purpose": "file",
+      "caller": "qingcheng.gray-file",
+      "plan_sha256": "dd597dec1c9bf7b1cc9aa30268ca88aabade34f8b839837cc42c0c58ef326ed3"
+    },
+    {
+      "domain": "qingcheng",
+      "engine": "presto-lakehouse",
+      "purpose": "preview",
+      "caller": "qingcheng.gray-preview",
+      "plan_sha256": "b941f71ded3c7701ec7889c40bfd3558b06943fd0c57def9d00f7d082865ec57"
+    }
+  ]
+}

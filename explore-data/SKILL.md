@@ -1,6 +1,6 @@
 ---
 name: explore-data
-description: Profile and explore datasets, database tables, SQL query results, CSV/Excel/Parquet/JSON files, and internal Presto/USQL table samples to understand shape, grain, columns, null rates, distributions, duplicates, date coverage, suspicious values, candidate dimensions/metrics, join keys, and query permission boundaries. Use when Codex is asked to inspect a new table, generate a data profile, check nulls/outliers/duplicates, verify which internal tables can be queried through USQL RestAPI, identify department or row-scope restrictions, understand table quality before writing SQL, or decide which dimensions and metrics are suitable for analysis. For internal dashboard tables, coordinate with market-consultant-dashboard-sql and its USQL RestAPI rules.
+description: Profile and explore datasets, database tables, SQL query results, CSV/Excel/Parquet/JSON files, and internal Presto/USQL table samples to understand shape, grain, columns, null rates, distributions, duplicates, date coverage, suspicious values, candidate dimensions/metrics, join keys, and query permission boundaries. Use when Codex is asked to inspect a new table, generate a data profile, check nulls/outliers/duplicates, verify which internal tables can be queried through the governed USQL operator, identify department or row-scope restrictions, understand table quality before writing SQL, or decide which dimensions and metrics are suitable for analysis. For internal dashboard tables, coordinate with the relevant department SQL Skill and usql-web-query-operator.
 ---
 
 # Explore Data
@@ -11,7 +11,7 @@ Use this skill to build a compact, evidence-based profile of a dataset before de
 
 - Use this skill for data discovery, table profiling, field quality checks, candidate join-key discovery, and exploratory recommendations.
 - Use this skill for USQL permission-boundary discovery: which tables can be queried, which fields are blocked, where department or row-scope limits apply, and what evidence is needed to request more access.
-- Use `market-consultant-dashboard-sql` when the main task is governed dashboard SQL generation or SQL repair.
+- Use the resolved department SQL Skill for dashboard SQL generation or repair.
 - Use `validate-data` after an analysis exists and the task is to assess whether the methodology, result, chart, or conclusion is safe to share.
 - For spreadsheet deliverables, use `xlsx`; for file profiling only, this skill may inspect CSV/XLSX/Parquet/JSON data with Python.
 
@@ -21,8 +21,8 @@ Use this skill to build a compact, evidence-based profile of a dataset before de
 
 When the user gives an internal table name or asks to explore a company dashboard table:
 
-1. First check whether `../market-consultant-dashboard-sql/knowledge/tables/` or `../market-consultant-dashboard-sql/knowledge/01_table_index.md` already documents the table.
-2. If the user wants live data profiling, read `../market-consultant-dashboard-sql/knowledge/sql_patterns/usql_rest_api_python.md` and use the documented USQL RestAPI flow.
+1. Resolve the department or registered artifact first. Inspect the matching domain catalogue. With an unresolved domain, inspect neutral physical metadata only.
+2. Use the [operator's bounded probe](../usql-web-query-operator/references/agent_gateway_query.md) for exact schema, partition and enum checks. For business data require the matching exploratory QueryPlan. A schema read or an old result does not establish current row access.
 3. Use only read-only `SELECT` queries. Never run DDL, DML, deletes, inserts, updates, or writes.
 4. Avoid full table scans. Require or infer a tight `dt`, `hour`, date, department, or other range condition before querying large partitioned tables.
 5. For exploratory table samples, use `limit`; for large counts and distinct counts, prefer approximate or partition-scoped checks when exact scans are risky.
@@ -34,11 +34,11 @@ When the user gives an internal table name or asks to explore a company dashboar
 
 When the user's goal is to learn API permission boundaries, run the smallest safe checks in this order:
 
-1. Verify API connectivity with `select 1 as smoke_test`.
+1. To verify account and driver, use the gateway doctor. Only an explicit smoke diagnostic submits the fixed table-free query.
 2. For each candidate table, test a minimal scoped read such as `select 1 from <table> where <safe_partition_filter> limit 1`.
 3. If the table is readable, test scoped row counts and sample rows only within approved filters.
 4. Identify required filters from docs and errors: `dt`, `hour`, date, department, qici, project, business line, tenant, or other row-scope fields.
-5. Test likely department/range fields one at a time with conservative `limit` or grouped counts. Prefer fields already documented in `market-consultant-dashboard-sql`.
+5. Test likely department/range fields one at a time with conservative `limit` or grouped counts. Prefer fields documented by the resolved department.
 6. Classify failures as API config, table permission, field permission, row-scope restriction, parser false block, SQL syntax, missing partition/filter, or empty-but-readable result.
 7. Record enough evidence to support a permission request: table, field(s), intended business scope, minimum SQL attempted, error signature, and why access is needed. Do not record token values or full sensitive responses.
 
@@ -67,7 +67,7 @@ Identify:
 - Business question, if any.
 - Required filters: date partition, hour, department, project, qici, tenant, or other scope.
 - Whether the user wants a quick profile, data-quality scan, join-key investigation, or metric/dimension recommendation.
-- Whether the task is also a permission-boundary investigation for USQL RestAPI.
+- Whether the task is also a permission-boundary investigation for the governed USQL operator.
 
 If a live internal table has no safe range condition, ask for one or generate only metadata/sample-safe queries.
 
@@ -210,12 +210,7 @@ Recommend:
 
 ### 7. Update Knowledge When Permission Boundaries Are Learned
 
-When permission checks reveal reusable facts, update the relevant knowledge base only if the user asks to preserve the finding or the task is clearly about maintaining the skill:
-
-- Add table-specific notes to `../market-consultant-dashboard-sql/knowledge/tables/<table>.md` when a known table has USQL access constraints.
-- Add general API permission behavior to `../market-consultant-dashboard-sql/knowledge/sql_patterns/usql_rest_api_python.md`.
-- Append a dated entry to `../market-consultant-dashboard-sql/knowledge/update_log/changelog.md`.
-- Never write token values, account identifiers, cookies, raw credentials, or sensitive response payloads.
+Keep findings in the runtime receipt by default. If the user explicitly requests knowledge maintenance, use the resolved domain's governed adapter and current source Hash. Keep account-level and row-scope observations separate from stable physical facts. Do not write credentials, result rows or browser state into a Skill.
 
 ## Output Format
 

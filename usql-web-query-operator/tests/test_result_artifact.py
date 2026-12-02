@@ -128,7 +128,8 @@ class ResultArtifactTests(unittest.TestCase):
             ui_result_state="ui_timeout",
         )
         rendered = json.dumps(artifact, ensure_ascii=False)
-        self.assertEqual(artifact["schema_version"], "1.1.0")
+        self.assertEqual(artifact["schema_version"], "1.2.0")
+        self.assertEqual(artifact["transport"], "web")
         self.assertEqual(artifact["result"]["state"], "success_ui_missing_recovered")
         self.assertEqual(artifact["result"]["api_row_count_page"], 1)
         self.assertEqual(artifact["result"]["completion_source"], "result_api")

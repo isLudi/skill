@@ -724,6 +724,12 @@ def build_query_plan(
         "requires_preview": True,
         "execution_mode": spec.execution_mode,
     }
+    if spec.output_requirement is not None and not has_error:
+        from .output_requirement import output_requirement
+        requirement = output_requirement(spec.output_requirement)
+        policy["output_requirement"] = requirement
+        policy["binding"] = {"kind": "compiled_spec", "spec": spec.to_dict()}
+        policy["allow_download"] = requirement["purpose"] == "file"
     return QueryPlan(
         plan_id=_plan_id(spec),
         domain=spec.domain,

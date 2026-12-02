@@ -66,18 +66,24 @@ def enforce_query_prefix(sql: str) -> None:
         )
 
 def visible_download_limit(sql: str) -> int | None:
-    matches = re.findall(r"\blimit\s+(\d+)\b", sql, flags=re.I)
-    if not matches:
-        return None
-    return int(matches[-1])
+    import sqlglot
+    from sqlglot import exp
 
-def enforce_download_policy_before_run(sql: str, download: bool) -> None:
-    limit = visible_download_limit(sql)
-    if download and limit is not None and limit > 1000:
-        raise UsageError(
-            "Download is blocked by local policy: SQL must visibly contain "
-            "LIMIT 1000 or lower, or the result page must prove <= 1000 rows."
-        )
+    try:
+        statement = sqlglot.parse_one(sql, read="presto")
+    except sqlglot.errors.SqlglotError:
+        return None
+    limit = statement.args.get("limit")
+    value = limit.expression if isinstance(limit, exp.Limit) else None
+    return int(value.this) if isinstance(value, exp.Literal) and value.is_int and not value.is_string else None
+
+
+def enforce_download_policy_before_run(sql: str, download: bool, max_rows: int = 1000) -> None:
+    if download:
+        limit = visible_download_limit(sql)
+        if limit is not None and limit > max_rows:
+            raise UsageError(f"Download is blocked by local policy: outer LIMIT exceeds {max_rows} rows.")
+
 
 def _compact_sql_text(text: str | None) -> str:
     if not text:

@@ -347,3 +347,7 @@
 用户确认图书渠道已无线索进量，取消此前健康检查中报错的「⏰渠道专项讨论」图书学部播报（运营申请 `recvwk1l411M24`，群 `oc_a95c83e488e0dfcc777d5ffad849d8a4`）。`special_process_batch.json` 移除 `special_books`，`transformation_batch.json` 将 `partner_books.scheduled` 设为 `false`；图书不再取数、制图、发送或参与该渠道的失败重试。历史配置、缓存和回执保留，不能恢复先前的已上线状态。
 
 专项任务继续服务同群的私域、抖音私信、公海三个渠道，任务动作、调度、群 ID、图片、门槛和幂等键不变。伙伴过程、普通转化、山东直播间、SEC 和其他群保持原样；SEC 的「内部图书」是独立渠道，本次未停用。2026-11-20 已退出运行清单的武汉图书顾问群继续退役，不重新启用。
+
+## 2026-12-01 内部图书取数契约
+
+调度依照实际部署机的渠道清单选择来源。当前仓库 `internal_books.json` 的来源为 Base。保留的 Data Center SQL 分支在读取在线 2064/2460 后校验精确来源 Hash、固定投影和期次，再把部门 QueryPlan 与完整行集需求交给 operator。运行回执要求 `delivery.status=ready` 和完整行集，仍执行原有少于 1000 行、期次、年级、快照新鲜度及多源同快照校验。已有任务通过原回执 `read-result` 恢复，调度使用原任务锁和 UTF-8 隐藏子进程。默认通道为 Web。[操作说明](../../../../usql-web-query-operator/references/agent_gateway_query.md)

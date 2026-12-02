@@ -140,6 +140,9 @@ def validate_registry(registry: dict[str, Any]) -> dict[str, dict[str, str]]:
             reference_path = REFERENCES_DIR / item["reference"]
             if not reference_path.is_file():
                 raise ValueError(f"Command reference does not exist: {reference_path}")
+            transports = (item.get("parameters") or {}).get("transport_choices")
+            if transports and transports != _option_choices(PARSER_BUILDERS[entrypoint](), item["name"], "--transport"):
+                raise ValueError(f"Transport choices differ for {entrypoint} {item['name']}")
             registered_engine_choices = (item.get("parameters") or {}).get("engine_choices")
             if registered_engine_choices is not None:
                 parser_engine_choices = _option_choices(

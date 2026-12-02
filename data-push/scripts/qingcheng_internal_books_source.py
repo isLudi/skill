@@ -12,7 +12,7 @@ import uuid
 from zoneinfo import ZoneInfo
 
 from lark_delivery.common.runtime import CREATE_NO_WINDOW
-from lark_delivery.integrations.push_platform import guarded_command, platform_operation
+from lark_delivery.integrations.push_platform import file_lock, guarded_command, platform_operation
 
 ROOT = Path(__file__).resolve().parents[3]
 OPERATOR = ROOT / "skills/usql-web-query-operator/scripts"
@@ -118,12 +118,17 @@ def _recover_outcome(folder, attempt, query_hash):
             raise ValueError("Internal-books query result artifact escaped its own batch")
         artifact = json.loads(path.read_text(encoding="utf-8"))
         query_id = str(artifact.get("query_id", ""))
+        if artifact.get("schema_version"):
+            from usql_web_query.result_artifact import validate_result_artifact
+            validate_result_artifact(artifact)
         if (artifact.get("artifact_type") != "result_artifact" or artifact.get("ok") is not True
                 or artifact.get("status") != "Success" or not query_id.isdigit()):
             continue
-        if any(value != query_hash for value in (
-                artifact.get("sql_sha256"),artifact.get("editor",{}).get("sql_sha256"),
-                artifact.get("submission",{}).get("submitted_sql_sha256"))):
+        submitted = (artifact.get("submission") or {}).get("submitted_sql_sha256")
+        verified = [artifact.get("sql_sha256"), submitted]
+        if artifact.get("transport", "web") == "web":
+            verified.append((artifact.get("editor") or {}).get("sql_sha256"))
+        if any(value != query_hash for value in verified):
             raise ValueError("Internal-books completed query SQL hash differs")
         if artifact.get("validation",{}).get("status") != "passed" or artifact.get("result",{}).get("evidence_conflict"):
             raise ValueError("Internal-books completed query has invalid or conflicting evidence")
@@ -131,6 +136,31 @@ def _recover_outcome(folder, attempt, query_hash):
                                "recovered_from_result_artifact":str(path)}
     if len(completed) > 1:
         raise ValueError("Internal-books completed query identity is ambiguous")
+    if attempt.get("plan_file") and pinned:
+        # The receipt is issued before submit. It is also available after a worker crash.
+        job_root = (folder / pinned).resolve().parent
+        if not job_root.is_relative_to((folder/"operator").resolve()):
+            raise ValueError("Internal-books receipt escaped its own batch")
+        issued = list(job_root.glob("*/query_receipt.json"))
+        if len(issued) != 1:
+            raise ValueError("Internal-books original attempt has no unique receipt; no SQL resubmitted")
+        from usql_web_query.query_receipt import read_receipt
+        from usql_web_query.query_contract import load_query_plan_contract
+        bound, task = read_receipt(issued[0])
+        plan_path = (folder/attempt["plan_file"]).resolve()
+        if not plan_path.is_relative_to(folder.resolve()):
+            raise ValueError("Unexpected internal-books plan location")
+        plan = load_query_plan_contract(plan_path, (folder/"query.sql").read_text(encoding="utf-8"))
+        if bound["sql_sha256"] != query_hash or bound["plan_sha256"] != plan.source_sha256 or (completed and task not in completed):
+            raise ValueError("Internal-books receipt/plan mismatch")
+        proc = _operator_run([_python(), str(OPERATOR/"usql_web_query.py"), "read-result", "--receipt", str(issued[0]),
+                              "--artifacts-dir", str(job_root/"recovery")])
+        if proc.returncode:
+            raise ValueError("Internal-books accepted task result is unavailable")
+        value = json.loads(proc.stdout)
+        if value.get("query_id") != task or (value.get("delivery") or {}).get("status") != "ready":
+            raise ValueError("Internal-books accepted task did not deliver a complete result")
+        return {**value, "recovered_from_result_artifact": str(folder/pinned)}
     return next(iter(completed.values()),None)
 
 
@@ -141,6 +171,12 @@ def _operator_run(command):
 
 
 def _query(model, source_sql, period, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    with file_lock(folder/"query.lock"):
+        return _query_locked(model, source_sql, period, folder)
+
+
+def _query_locked(model, source_sql, period, folder):
     fields = PROCESS_FIELDS if model == "2064" else CONVERSION_FIELDS
     channel1 = "channel_map_1" if model == "2064" else "channel_1"
     sql = ("select " + ", ".join(fields) + ",\n"
@@ -153,10 +189,15 @@ def _query(model, source_sql, period, folder):
     sql_path, summary_path = folder/"query.sql", folder/"summary.json"
     attempt_path = folder/"query_attempt.json"
     query_hash = hashlib.sha256(sql.encode("utf-8")).hexdigest()
-    sql_path.write_text(sql, encoding="utf-8")
+    if sql_path.exists():
+        if sql_path.read_text(encoding="utf-8") != sql:
+            raise ValueError("Internal-books SQL changed inside an existing batch")
+    else:
+        sql_path.write_text(sql, encoding="utf-8", newline="\n")
     summary = json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists() else None
     previous_attempt = json.loads(attempt_path.read_text(encoding="utf-8")) if attempt_path.exists() else None
-    if previous_attempt and (previous_attempt.get("status") == "started" or not summary):
+    if previous_attempt and (previous_attempt.get("status") == "started" or not summary or
+                             (previous_attempt.get("plan_file") and not summary.get("ok"))):
         summary = _recover_outcome(folder,previous_attempt,query_hash)
         if not summary:
             raise ValueError("Internal-books prior query attempt has no outcome; review it before retrying")
@@ -181,27 +222,47 @@ def _query(model, source_sql, period, folder):
         raise ValueError(f"Internal-books source query remains unresolved: {summary['query_id']}")
     if not summary or not summary.get("ok"):
         artifact_path = Path("operator")/uuid.uuid4().hex/"result_artifact.json"
+        core = ROOT/"skills/_shared/text2sql_core"
+        if str(core) not in sys.path:
+            sys.path.insert(0, str(core))
+        if str(OPERATOR) not in sys.path:
+            sys.path.insert(0, str(OPERATOR))
+        from text2sql_core.reviewed_query import registered_query
+        reviewed_sql, plan = registered_query(ROOT/"skills", "qingcheng", "internal_books_"+model, {"period":period})
+        if sql != reviewed_sql:
+            raise ValueError("Live internal-books SQL differs from the registered source and wrapper")
+        plan_rel = artifact_path.parent/"plan.json"
+        _write(folder/plan_rel, plan)
         command = [_python(), str(OPERATOR/"usql_web_query.py"), "run", "--sql-file", str(sql_path),
+                   "--query-plan", str(folder/plan_rel),
                    "--no-download", "--require-limit", "--policy-mode", "audit",
                    "--required-partition-field", "dt", "--required-partition-field", "hour",
-                   "--timeout-ms", "600000", "--artifacts-dir", str(folder/"operator"),
+                   "--timeout-ms", "600000", "--artifacts-dir", str((folder/artifact_path).parent),
                    "--result-artifact",str(folder/artifact_path)]
         _write(attempt_path,{"model":model,"period":period,"status":"started",
-                             "query_sql_sha256":query_hash,"result_artifact":str(artifact_path)})
+                             "query_sql_sha256":query_hash,"result_artifact":str(artifact_path),"plan_file":str(plan_rel)})
         proc = _operator_run(command)
         try:
             summary = json.loads(proc.stdout)
         except (json.JSONDecodeError, TypeError) as exc:
-            summary = _recover_outcome(folder,{"result_artifact":str(artifact_path)},query_hash)
+            summary = _recover_outcome(folder,{"result_artifact":str(artifact_path),"plan_file":str(plan_rel)},query_hash)
             if not summary:
                 raise ValueError("Internal-books SQL operator did not return a valid result") from exc
         _write(summary_path, summary)
         _write(attempt_path,{"model":model,"period":period,"status":"outcome_recorded",
                              "query_id":summary.get("query_id"),"ok":summary.get("ok"),
-                             "query_sql_sha256":query_hash,"result_artifact":str(artifact_path)})
+                             "query_sql_sha256":query_hash,"result_artifact":str(artifact_path),"plan_file":str(plan_rel)})
     if summary.get("ok") is not True or not str(summary.get("query_id", "")).isdigit():
         raise ValueError(f"Internal-books {model} query not successful: {summary.get('error_category')}")
-    evidence = _result_rows(str(summary["query_id"]))
+    if summary.get("delivery") or summary.get("result_rows") is not None:
+        packet = summary.get("result_rows") or {}
+        if (summary.get("delivery") or {}).get("status") != "ready" or packet.get("complete") is not True:
+            raise ValueError("Internal-books result delivery is incomplete")
+        evidence = {"state":summary["result_state"], "preview":{**packet,"no_more":True},
+                    "delivery_sha256":summary["delivery"]["rows_sha256"]}
+    else:
+        # Pre-migration batches have no bound rows receipt.
+        evidence = _result_rows(str(summary["query_id"]))
     preview = evidence.get("preview") or {}
     if evidence.get("state") not in ("success_with_rows", "success_empty_verified", "success_empty_candidate") \
             or preview.get("no_more") is not True:

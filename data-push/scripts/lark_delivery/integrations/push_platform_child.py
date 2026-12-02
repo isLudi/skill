@@ -24,9 +24,15 @@ def main() -> None:
             or script != (OPERATOR_SCRIPTS / script.name).resolve()):
         raise ValueError("Unsupported platform CLI")
     allowed = ({"list-projects", "list-execution-history", "fetch-execution-log", "plan-task-publish"}
-               if script.name == "tiangong2_task.py" else {"run"})
+               if script.name == "tiangong2_task.py" else {"run", "read-result"})
     if len(command) < 2 or command[1] not in allowed:
         raise ValueError("Unsupported platform operation")
+    if command[1] == "read-result":
+        recovery_parser = argparse.ArgumentParser(add_help=False)
+        recovery_parser.add_argument("--download", action="store_true")
+        recovery, _ = recovery_parser.parse_known_args(command[2:])
+        if recovery.download:
+            raise ValueError("Push recovery can only read its original rowset")
     os.environ["CODEX_PUSH_GUARDED_PLATFORM"] = "1"
     os.environ["CODEX_PUSH_COORDINATOR_ROOT"] = str(coordinator_root())
     trace = trace_root()

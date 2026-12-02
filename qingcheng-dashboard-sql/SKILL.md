@@ -36,6 +36,8 @@ description: Resolve 青橙项目部 metrics and contracts; generate governed SQ
 | 执行、权限或平台错误 | 交给 operator 的对应操作 reference；失败回到原 QuerySpec，不切换领域 |
 | 将已确认的数据按渠道推送到群、图片/文案、@提醒与本地调度 | 交给 [data-push](../data-push/SKILL.md) 的 `qingcheng` 渠道适配器；未配置时先登记，不套用市场顾问部期次或指标 |
 
+[登记报告](references/fixed_query_recipes.json)包含按真实 `period_name` 的接量汇总，以及只使用已核验模型和固定期次投影的内部图书 SQL 分支。使用 `scripts/text2sql.py prepare-report` 准备绑定 SQL 与计划；调用方依照自身的现行事实源配置选择报表。
+
 ## 必要边界
 
 - 域未知时不套用本域语义；不同部门同名指标不能互相补齐。跨部门比较分别构造 QuerySpec，再在兼容粒度聚合。

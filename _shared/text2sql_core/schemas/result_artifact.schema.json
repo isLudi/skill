@@ -26,9 +26,27 @@
     "download",
     "validation"
   ],
+  "allOf": [{"if": {"properties": {"schema_version": {"enum": ["1.2.0", "1.3.0"]}}}, "then": {"required": ["transport", "engine_query_id"]}}],
   "properties": {
+    "transport": {"enum": ["web", "agent-gateway"]},
+    "route": {
+      "type":"object", "additionalProperties":false,
+      "required":["requested","selected","reason","engine","domain","purpose","caller","fallback"],
+      "properties":{"requested":{"enum":["web","agent-gateway","auto"]},"selected":{"enum":["web","agent-gateway",null]},
+        "reason":{"type":"string"},"engine":{"type":"string"},"domain":{"type":"string"},"purpose":{"enum":["preview","rows","file"]},
+        "caller":{"type":"string"},"fallback":{"type":"boolean"}}
+    },
+    "delivery": {
+      "type":"object","additionalProperties":false,"required":["status","purpose"],
+      "properties":{"status":{"enum":["ready","blocked","preview_only"]},"purpose":{"enum":["preview","rows","file"]},
+        "row_count":{"type":"integer","minimum":0,"maximum":1000},"complete":{"type":"boolean"},"columns":{"type":"array","items":{"type":"string"}},
+        "rows_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"comparison_sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+        "reason":{"type":"string"},"warning":{"type":"string"},"pages_read":{"type":"integer","minimum":0},
+        "rows_read":{"type":"integer","minimum":0},"truncated":{"type":["boolean","null"]}}
+    },
+    "engine_query_id": {"type": ["string", "null"]},
     "artifact_type": {"const": "result_artifact"},
-    "schema_version": {"const": "1.1.0"},
+    "schema_version": {"enum": ["1.1.0", "1.2.0", "1.3.0"]},
     "artifact_id": {"type": "string", "pattern": "^result_[0-9a-f]{32}$"},
     "artifact_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "created_at": {"type": "string", "format": "date-time"},
@@ -123,7 +141,7 @@
             null
           ]
         },
-        "source": {"enum": ["result_api", "result_api_and_ui", "ui", null]},
+        "source": {"enum": ["result_api", "result_api_and_ui", "ui", "gateway_api", null]},
         "headers": {"type": "array", "items": {"type": "string"}},
         "row_count_visible": {"type": ["integer", "null"], "minimum": 0},
         "no_more": {"type": ["boolean", "null"]},
@@ -135,10 +153,10 @@
         "api_row_count_page": {"type": ["integer", "null"], "minimum": 0},
         "api_total_rows": {"type": ["integer", "null"], "minimum": 0},
         "completion_source": {
-          "enum": ["result_api", "log_api", "history", "ui_result", "ui_error", "legacy_ui", null]
+          "enum": ["result_api", "log_api", "gateway_log", "history", "ui_result", "ui_error", "legacy_ui", null]
         },
         "evidence_conflict": {
-          "enum": ["api_zero_ui_rows", "api_failure_ui_rows", null]
+          "enum": ["api_zero_ui_rows", "api_failure_ui_rows", "api_pagination_conflict", null]
         },
         "ui_state": {
           "enum": ["ui_with_rows", "ui_panel_visible", "ui_empty_stable", "ui_timeout", null]

@@ -14,13 +14,20 @@ from .result_panel import result_page_has_no_data
 from .sql_utils import visible_download_limit
 
 
-def download_allowed(sql: str, result_preview: dict[str, Any] | None) -> tuple[bool, str]:
+def download_allowed(sql, result_preview, *, max_rows=1000, total_rows=None) -> tuple[bool, str]:
+    cap = min(1000, max_rows)
+    visible = (result_preview or {}).get("row_count_visible")
+    if isinstance(visible, int) and visible > cap:
+        return False, f"Visible result exceeds {cap} rows"
+    if type(total_rows) is int and total_rows >= 0:
+        return total_rows <= cap, f"Exact-query total={total_rows}, cap={cap}"
     limit = visible_download_limit(sql)
     if limit is not None:
-        return (limit <= 1000, f"SQL limit={limit}")
-    if result_preview and result_preview.get("no_more") and result_preview.get("row_count_visible", 1001) <= 1000:
-        return (True, "result page indicates no more rows and visible rows <= 1000")
-    return (False, "no SQL limit and result page did not prove <= 1000 rows")
+        return limit <= cap, f"Outer SQL limit={limit}, cap={cap}"
+    if (result_preview or {}).get("no_more") is True and type(visible) is int and 0 <= visible <= cap:
+        return True, "Complete bounded result"
+    return False, f"Result size not proven within {cap} rows"
+
 
 def _filename_from_disposition(value: str | None, fallback: str) -> str:
     if not value:
@@ -39,6 +46,7 @@ def _download_via_result_api(
     *,
     expected_rows: int | None = None,
     expected_columns: int | None = None,
+    max_rows: int = 1000,
 ) -> str | None:
     if not query_id:
         return None
@@ -70,6 +78,7 @@ def _download_via_result_api(
             expected_format="csv",
             expected_rows=expected_rows,
             expected_columns=expected_columns,
+            max_rows=max_rows,
         )
         fallback = f"usql_result_{query_id}.csv"
         filename = _filename_from_disposition(file_resp.headers.get("content-disposition"), fallback)
@@ -89,6 +98,7 @@ def _validate_saved_excel(
     *,
     expected_rows: int | None,
     expected_columns: int | None,
+    max_rows: int = 1000,
 ) -> str:
     try:
         validate_download_file(
@@ -96,6 +106,7 @@ def _validate_saved_excel(
             expected_format="xlsx",
             expected_rows=expected_rows,
             expected_columns=expected_columns,
+            max_rows=max_rows,
         )
     except DownloadArtifactError:
         target.unlink(missing_ok=True)
@@ -110,6 +121,7 @@ def click_download_button(
     *,
     expected_rows: int | None = None,
     expected_columns: int | None = None,
+    max_rows: int = 1000,
 ):
     """Download and validate a direct result artifact.
 
@@ -123,6 +135,7 @@ def click_download_button(
         query_id,
         expected_rows=expected_rows,
         expected_columns=expected_columns,
+        max_rows=max_rows,
     )
     if direct_download:
         return direct_download
@@ -153,6 +166,7 @@ def click_download_button(
                             target,
                             expected_rows=expected_rows,
                             expected_columns=expected_columns,
+                            max_rows=max_rows,
                         )
                     except DownloadArtifactError:
                         raise
@@ -226,4 +240,5 @@ def click_download_button(
         target,
         expected_rows=expected_rows,
         expected_columns=expected_columns,
+        max_rows=max_rows,
     )

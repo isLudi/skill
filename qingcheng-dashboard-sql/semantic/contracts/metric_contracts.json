@@ -1079,7 +1079,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/qingcheng_advisor_breakthrough_rate.md",
-      "source_sha256": "9c2c35f84a4f6994bbd560084d2ee564b71c42114ab05bb096c81ecc18e8d2a3",
+      "source_sha256": "0471747aac3ad43f8eecfdc9fc9c68486faa7c92a3f54264a7618ed2e5da8b72",
       "description": "2026-11-22用户确认：先在同一报表筛选及人员范围内按顾问账号汇总综合营收，以营收>0的顾问去重人数除以顾问去重总人数。包含零营收顾问；不扣退费，不用podan成交用户数或v_lead线索数。汇总重新合并账号营收并去重计人。",
       "sql_expression": "SUM(CASE WHEN {base}.advisor_revenue > 0 THEN 1 ELSE 0 END) / NULLIF(CAST(COUNT(*) AS DOUBLE), 0)",
       "output_alias": "advisor_breakthrough_rate",

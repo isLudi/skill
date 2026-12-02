@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from _shared.auth import fill_login_if_present
-from _shared.config import DATAMAP_API_BASE, DATAMAP_URL
+from _shared.config import DATAMAP_API_BASE, DATAMAP_URL, TIANGONG2_BASE_API_BASE
 from _shared.errors import UsageError
 
 
@@ -109,13 +109,28 @@ class DataMapClient:
         self.context = page.context
         self.state_path = state_path
 
-    def ensure_authenticated(self, username: str | None, password: str | None) -> None:
+    def verify_actor(self, expected: str, *, allow_signed_out: bool = False) -> bool:
+        response = self.context.request.get(f"{TIANGONG2_BASE_API_BASE}/cas/getAuth", timeout=15_000, max_redirects=0)
+        try:
+            body = response.json() if response.ok else {}
+        except ValueError:
+            body = {}
+        account = (body.get("data") or {}).get("name") if isinstance(body, dict) and body.get("status") == "success" else None
+        if allow_signed_out and not account:
+            return False
+        if not isinstance(account, str) or account.casefold() != expected.casefold():
+            raise UsageError("Data Map account unavailable or differs from the expected account.")
+        return True
+
+    def ensure_authenticated(self, username: str | None, password: str | None, *, expected: str | None = None) -> None:
         self.page.goto(DATAMAP_URL, wait_until="domcontentloaded", timeout=45_000)
         self.page.wait_for_timeout(1500)
         if "cas.baijia.com" in self.page.url or "login" in self.page.url.lower():
             fill_login_if_present(self.page, username, password)
             self.page.wait_for_load_state("domcontentloaded", timeout=45_000)
             self.page.wait_for_timeout(3000)
+            if expected:
+                self.verify_actor(expected)
             self.state_path.parent.mkdir(parents=True, exist_ok=True)
             self.context.storage_state(path=str(self.state_path))
         if "cas.baijia.com" in self.page.url or "login" in self.page.url.lower():
@@ -136,7 +151,7 @@ class DataMapClient:
             raise UsageError(f"Data Map API returned an unexpected payload: {endpoint}")
         return data
 
-    def search_table(self, table_name: str) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+    def search_table(self, table_name: str, *, exact: bool = False) -> tuple[dict[str, Any] | None, dict[str, Any]]:
         queries = [table_name]
         short_name = table_name.rsplit(".", 1)[-1]
         if short_name != table_name:
@@ -145,16 +160,24 @@ class DataMapClient:
         attempts: list[dict[str, Any]] = []
         for query in queries:
             payload = {"topicIds": [], "searchContent": query, "pageNo": 1, "pageSize": 10}
-            result = self.post_json("searchTableList", payload)
-            rows, _ = _extract_rows_and_total(result.get("data"))
-            selected = _select_table_row(table_name, rows)
+            rows = []
+            while True:
+                result = self.post_json("searchTableList", payload)
+                batch, total = _extract_rows_and_total(result.get("data"))
+                rows.extend(batch)
+                if not exact or (total is not None and len(rows) >= total) or (total is None and len(batch) < payload["pageSize"]):
+                    break
+                if not batch or payload["pageNo"] >= 20:
+                    raise UsageError("Data Map exact lookup did not finish paging.")
+                payload["pageNo"] += 1
+            selected = _select_table_row(table_name, rows, exact=exact)
             attempts.append({"query": query, "rows": rows[:10], "raw_status": result.get("status")})
             if selected:
                 return selected, {"attempts": attempts}
         return None, {"attempts": attempts}
 
-    def fetch_table(self, table_name: str) -> dict[str, Any]:
-        selected, search_summary = self.search_table(table_name)
+    def fetch_table(self, table_name: str, *, exact: bool = False) -> dict[str, Any]:
+        selected, search_summary = self.search_table(table_name, exact=exact)
         if not selected:
             return {"found": False, "search": search_summary}
         table_id = selected.get("id") or selected.get("tableId")
@@ -193,8 +216,10 @@ class DataMapClient:
                 if column and column.name not in seen:
                     seen.add(column.name)
                     columns.append(column)
-            if not rows or total is None or len(columns) >= total:
+            if (total is not None and len(columns) >= total) or (total is None and len(rows) < page_size):
                 break
+            if not rows:
+                raise UsageError("Data Map column page ended before the reported total.")
             page_no += 1
             if page_no > 20:
                 raise UsageError(f"Data Map {endpoint} pagination exceeded safety limit for tableId={table_id}.")
@@ -206,7 +231,8 @@ class DataMapClient:
         return data if isinstance(data, str) else ""
 
 
-def _select_table_row(table_name: str, rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+def _select_table_row(table_name: str, rows: list[dict[str, Any]], *, exact: bool = False) -> dict[str, Any] | None:
+    matches = []
     for row in rows:
         names = {
             str(row.get("name") or "").strip(),
@@ -216,8 +242,14 @@ def _select_table_row(table_name: str, rows: list[dict[str, Any]]) -> dict[str, 
         short_name = str(row.get("name") or row.get("tableName") or "").strip()
         if db and short_name and "." not in short_name:
             names.add(f"{db}.{short_name}")
-        if table_name in names:
-            return row
+        if table_name.casefold() in {name.casefold() for name in names}:
+            if not exact:
+                return row
+            matches.append(row)
+    if exact:
+        if len(matches) > 1:
+            raise UsageError("Qualified Data Map table matched more than one object.")
+        return matches[0] if matches else None
     return rows[0] if rows else None
 
 

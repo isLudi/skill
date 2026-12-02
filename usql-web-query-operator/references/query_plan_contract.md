@@ -2,7 +2,7 @@
 
 `run --query-plan` 和显式 `run-with-fallback --query-plan` 为 SQL 页面执行增加一个可选的只读前置契约。它用于确认上游业务 SQL skill 产出的 QueryPlan 与每次提交的 SQL 完全对应，并且已经达到可执行状态。
 
-该能力只验证计划，不生成或修改 SQL，不修复 QueryPlan，也不打开任何新的看板、模板、临时表、数据集或权限写入能力。不传 `--query-plan` 时，`run` 保持原有行为。
+该能力只验证计划，不生成或修改 SQL，不修复 QueryPlan，也不打开任何新的看板、模板、临时表、数据集或权限写入能力。Web 通道允许沿用原有无计划入口。显式网关与 auto 要求精确 QueryPlan。预览、完整小结果和文件按原计划的输出契约及实际调用权限执行，详见[输出与路由](agent_gateway_query.md)。
 
 ## 命令
 
@@ -24,7 +24,7 @@ QueryPlan 根对象必须满足：
 | 字段 | 必需值或规则 |
 |---|---|
 | `schema_version` | 必须等于 `2.0.0` |
-| `domain` | 只允许 `market_consultant` 或 `qingcheng` |
+| `domain` | 只允许 `market_consultant`、`qingcheng` 或 `jingpin_department` |
 | `status` | 必须等于 `executable` |
 | `unresolved_slots` | 必须存在且为空数组 |
 | `diagnostics` | 必须存在且为数组，不得包含 `severity=error` |
@@ -56,7 +56,7 @@ SQL Hash 不做去空格、去注释、大小写转换或结尾分号归一化�
 携带 QueryPlan 的 `--download` 必须同时满足：
 
 1. `execution_policy.allow_download=true`；
-2. SQL 明显包含 `LIMIT 1000` 或更低限制，或者成功结果页能证明结果不超过 1000 行。
+2. 最终结果受计划的 max_direct_download_rows 和 1000 行共同约束。SQL 最外层明确包含 `LIMIT 1000` 或更低限制，或者成功结果页能证明结果不超过 1000 行。
 
 QueryPlan 只会收紧下载权限，不会放宽原有 1000 行限制。未携带 QueryPlan 时，现有下载策略保持不变。超过 1000 行且已获明确授权的具体 SQL，应继续走 `template-download` 及其独立清理流程。
 

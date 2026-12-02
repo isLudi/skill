@@ -91,6 +91,11 @@ def _parser() -> argparse.ArgumentParser:
     sql_group.add_argument("--sql-file", type=Path)
     validate_sql.add_argument("--spec", type=Path)
     validate_sql.add_argument("--allow-unknown-tables", action="store_true")
+    prepare = subparsers.add_parser("prepare-report", help="Prepare an exact registered department report and output contract.")
+    prepare.add_argument("--report", required=True)
+    prepare.add_argument("--param", action="append", default=[], metavar="NAME=VALUE")
+    prepare.add_argument("--sql-output", required=True, type=Path)
+    prepare.add_argument("--plan-output", required=True, type=Path)
     return parser
 
 
@@ -149,6 +154,35 @@ def main_for_domain(
         return 2
 
     registry = ContractRegistry.load(skill_root, domain)
+    if args.command == "prepare-report":
+        from .reviewed_query import registered_query
+        params = {}
+        for pair in args.param:
+            k, sep, v = pair.partition("=")
+            if not sep or k in params:
+                raise ValueError("Invalid or duplicate report parameter.")
+            params[k] = v
+        for path in (args.sql_output, args.plan_output):
+            if path.resolve().is_relative_to(skill_root.parent.resolve()) or path.exists():
+                raise ValueError("Choose fresh runtime paths for the SQL and plan.")
+        if args.sql_output.resolve() == args.plan_output.resolve():
+            raise ValueError("SQL and plan must have distinct paths.")
+        sql, plan = registered_query(skill_root.parent, domain, args.report, params)
+        created = []
+        try:
+            for path, text in ((args.sql_output, sql), (args.plan_output, json.dumps(plan, ensure_ascii=False, indent=2) + "\n")):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with path.open("x", encoding="utf-8", newline="\n") as dest:
+                    created.append(path)
+                    dest.write(text)
+                if path.read_text(encoding="utf-8") != text:
+                    raise ValueError("Prepared report readback mismatch.")
+        except (OSError, ValueError):
+            for path in created:
+                path.unlink(missing_ok=True)
+            raise
+        return 0
+
     if args.command == "summary":
         payload = {
             "domain": domain,

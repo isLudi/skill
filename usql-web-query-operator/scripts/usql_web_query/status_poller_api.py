@@ -22,17 +22,15 @@ LOG_API = "https://uanalysis.baijia.com/uanalysis-sql/api/log/get"
 
 
 def _non_negative_int(value: Any) -> int | None:
-    if isinstance(value, bool):
-        return None
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed >= 0 else None
+    if type(value) is int:
+        return value if value >= 0 else None
+    if isinstance(value, str) and re.fullmatch(r"[0-9]{1,20}", value):
+        return int(value)
+    return None
 
 
 def _result_total_rows(data: dict[str, Any]) -> int | None:
-    for key in ("total", "totalCount", "rowCount", "count", "totalNum"):
+    for key in ("total", "totalCount", "rowCount", "count", "totalNum", "records"):
         parsed = _non_negative_int(data.get(key))
         if parsed is not None:
             return parsed
@@ -149,10 +147,21 @@ def fetch_query_result_evidence(
         return evidence
     meta = data.get("meta")
     raw_rows = data.get("data")
+    if not isinstance(raw_rows, list) or not isinstance(meta, (list, dict)):
+        evidence["state"] = "result_api_pending"
+        return evidence
     headers = _result_headers(meta, raw_rows)
     rows = _result_rows(raw_rows, headers, max_rows)
     raw_row_count = len(raw_rows) if isinstance(raw_rows, list) else 0
     total_rows = _result_total_rows(data)
+    more = data.get("hasMore")
+    evidence["has_more"] = more if type(more) is bool else None
+    if ((more is not None and type(more) is not bool)
+            or (total_rows is not None and (total_rows < raw_row_count
+                or (type(more) is bool and more != (total_rows > raw_row_count))))
+            or (not raw_row_count and (more is True or (total_rows is not None and total_rows > 0)))):
+        evidence.update(state="result_api_conflict", total_rows=total_rows, row_count_page=raw_row_count)
+        return evidence
     evidence.update(
         {
             "state": (
@@ -172,7 +181,7 @@ def fetch_query_result_evidence(
                 "no_more": (
                     total_rows <= raw_row_count
                     if total_rows is not None
-                    else raw_row_count < max(max_rows, 1)
+                    else more is False
                 ),
             },
         }
@@ -187,6 +196,7 @@ def wait_for_query_result_evidence(
     timeout_ms: int = 30_000,
     poll_interval_ms: int = 500,
     max_rows: int = 5,
+    completion_source: str | None = None,
 ) -> dict[str, Any]:
     deadline = time.monotonic() + max(timeout_ms, 0) / 1000
     remaining_ms = max(int((deadline - time.monotonic()) * 1000), 1)
@@ -200,10 +210,20 @@ def wait_for_query_result_evidence(
         "success_with_rows",
         "success_empty_verified",
         "result_api_failed",
+        "result_api_conflict",
         "result_api_error",
     }
-    while latest.get("state") not in terminal_states and time.monotonic() < deadline:
-        page.wait_for_timeout(max(poll_interval_ms, 50))
+    while latest.get("state") not in terminal_states:
+        if (latest.get("state") == "success_empty_candidate" and latest.get("has_more") is False
+                and completion_source in {"log_api", "history"}):
+            latest["state"] = "success_empty_verified"
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        page.wait_for_timeout(min(max(poll_interval_ms, 50), max(1, int(remaining * 1000))))
+        if time.monotonic() >= deadline:
+            break
         remaining_ms = max(int((deadline - time.monotonic()) * 1000), 1)
         latest = fetch_query_result_evidence(
             page,

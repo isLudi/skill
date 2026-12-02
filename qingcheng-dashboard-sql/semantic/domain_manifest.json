@@ -196,7 +196,7 @@
     "source_files": [
       {
         "source_path": "semantic/contracts/metric_contracts.json",
-        "sha256": "12f454a79dafdd284602323ab7da4c9fb585409040ca2b7a1180dad31af7fc08"
+        "sha256": "4bc1cc8db530cdf12fdd95b8e01aab242b1771b2f449526af23aad89d3e70f5a"
       },
       {
         "source_path": "semantic/contracts/dimension_contracts.json",
@@ -2402,8 +2402,8 @@
       {
         "id": "qingcheng:metrics:qingcheng_advisor_breakthrough_rate",
         "source_path": "knowledge/metrics/qingcheng_advisor_breakthrough_rate.md",
-        "sha256": "9c2c35f84a4f6994bbd560084d2ee564b71c42114ab05bb096c81ecc18e8d2a3",
-        "bytes": 4565,
+        "sha256": "0471747aac3ad43f8eecfdc9fc9c68486faa7c92a3f54264a7618ed2e5da8b72",
+        "bytes": 4513,
         "title": "青橙顾问破蛋率（2026-11-22确认）",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -2776,8 +2776,8 @@
       {
         "id": "qingcheng:metrics:qingcheng_dashboard_metric_formula_linkage",
         "source_path": "knowledge/metrics/qingcheng_dashboard_metric_formula_linkage.md",
-        "sha256": "de2c1a133a7360b835fb73d180194b4a09bbc9171284872e977d79878766c51a",
-        "bytes": 15450,
+        "sha256": "7e744b295958dca2bca0e51edfaabf46e4b368a0186ca45aa0d2fa74756cd254",
+        "bytes": 15353,
         "title": "Qingcheng dashboard metric formulas and SQL linkage",
         "table_refs": [],
         "raw_sql_refs": [
@@ -6086,8 +6086,8 @@
     },
     {
       "source_path": "knowledge/metrics/qingcheng_advisor_breakthrough_rate.md",
-      "sha256": "9c2c35f84a4f6994bbd560084d2ee564b71c42114ab05bb096c81ecc18e8d2a3",
-      "bytes": 4565,
+      "sha256": "0471747aac3ad43f8eecfdc9fc9c68486faa7c92a3f54264a7618ed2e5da8b72",
+      "bytes": 4513,
       "category": "metrics"
     },
     {
@@ -6248,8 +6248,8 @@
     },
     {
       "source_path": "knowledge/metrics/qingcheng_dashboard_metric_formula_linkage.md",
-      "sha256": "de2c1a133a7360b835fb73d180194b4a09bbc9171284872e977d79878766c51a",
-      "bytes": 15450,
+      "sha256": "7e744b295958dca2bca0e51edfaabf46e4b368a0186ca45aa0d2fa74756cd254",
+      "bytes": 15353,
       "category": "metrics"
     },
     {

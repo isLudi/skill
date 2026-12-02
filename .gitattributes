@@ -21,6 +21,9 @@ usql-web-query-operator/references/*.json text eol=lf
 usql-web-query-operator/scripts/read_dashboard/** text eol=lf
 usql-web-query-operator/tests/** text eol=lf
 
+# Hash-bound report wrappers must reproduce on Windows deployment machines.
+qingcheng-dashboard-sql/references/fixed_queries/*.sql text eol=lf
+
 # Canonical SQL is an exact production-source snapshot; preserve its remote hash.
 market-consultant-dashboard-sql/resources/raw_sql/*.sql whitespace=-blank-at-eol,-space-before-tab
 qingcheng-dashboard-sql/resources/raw_sql/*.sql whitespace=-blank-at-eol,-space-before-tab
