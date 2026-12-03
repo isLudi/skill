@@ -1,7 +1,7 @@
-"""Build local-only process previews for the three new Qingcheng partner channels.
+"""Build local-only process previews for the Qingcheng partner channels.
 
-Channels: partner_books (TuShu consultant), partner_local (Bendi-hua consultant),
-supervisor_local (Bendi-hua supervisor). Reads complete same-revision Base
+Channels: local consultant/supervisor and Shandong/Jiangsu live consultants.
+Reads complete same-revision Base
 snapshots produced by fetch_qingcheng_process_source and the operator Base
 export, then renders images through the production renderer and composes the
 reviewed message text. No network calls, no sending, no scheduling.
@@ -13,6 +13,7 @@ import argparse
 import html
 import json
 from pathlib import Path
+
 
 from preview_qingcheng_public_pool_process import (
     _aggregate,
@@ -44,10 +45,11 @@ def _config(path: Path) -> dict:
             {"metric": "8min", "direction": "desc", "value": "unrounded"},
             {"metric": "8min", "direction": "最低", "rank": "最后1名", "tie_handling": "all_tied_minimum"}):
         raise ValueError("Partner process preview config differs")
-    if [entry["id"] for entry in cfg["channels"]] != ["partner_local", "supervisor_local", "partner_shandong_live"]:
+    if [entry["id"] for entry in cfg["channels"]] != ["partner_local", "supervisor_local", "partner_shandong_live", "partner_jiangsu_live"]:
         raise ValueError("Partner channel list or order differs")
     layout = {"partner_local": (False, "8min_minimum"), "supervisor_local": (True, "8min_minimum_grade_text"),
-              "partner_shandong_live": (True, "8min_minimum_by_grade")}
+              "partner_shandong_live": (True, "8min_minimum_by_grade"),
+              "partner_jiangsu_live": (True, "8min_minimum_by_grade")}
     for entry in cfg["channels"]:
         if (entry["split_grade"], entry["process_reminder"]) != layout[entry["id"]]:
             raise ValueError(f"Partner channel layout differs: {entry['id']}")
@@ -124,6 +126,9 @@ def build(sources: dict[str, Path], operator: Path, output: Path, *,
     summary = {"status": "preview_only", "reports": []}
     cards = []
     for entry in cfg["channels"]:
+        if not entry.get("scheduled", True):
+            summary["reports"].append({"id": entry["id"], "status": "skipped_schedule_disabled"})
+            continue
         request = _request(entry, cfg, by_id)
         match = cfg["source"]["matches"][entry["id"]]
         rows, manifest = _read_snapshot(sources[entry["id"]], {"source": {"match": match}})
@@ -192,7 +197,7 @@ def build(sources: dict[str, Path], operator: Path, output: Path, *,
             "main{max-width:2100px;margin:auto}section{background:white;margin:22px 0;padding:20px;border-radius:12px}"
             "pre{white-space:pre-wrap;background:#f2f8f3;padding:14px;border-radius:8px;font:16px 'Microsoft YaHei',sans-serif}"
             "img{max-width:100%;border:1px solid #c3cfe2}</style>"
-            "<main><h1>青橙伙伴渠道（本地化/山东直播间）· 过程数据本地预览</h1>"
+            "<main><h1>青橙伙伴渠道（本地化/山东直播间/江苏直播间）· 过程数据本地预览</h1>"
             + "".join(cards) + "</main></html>")
     (output / "index.html").write_text(page, encoding="utf-8")
     (output / "batch.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -202,12 +207,14 @@ def build(sources: dict[str, Path], operator: Path, output: Path, *,
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-shandong", type=Path, required=True)
+    parser.add_argument("--source-jiangsu", type=Path, required=True)
     parser.add_argument("--source-local", type=Path, required=True)
     parser.add_argument("--operator", type=Path, required=True)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     sources = {"partner_shandong_live": args.source_shandong,
+               "partner_jiangsu_live": args.source_jiangsu,
                "partner_local": args.source_local,
                "supervisor_local": args.source_local}
     summary = build(sources, args.operator, args.output, config_path=args.config)

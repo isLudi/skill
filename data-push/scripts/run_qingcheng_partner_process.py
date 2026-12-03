@@ -45,9 +45,9 @@ SKILL = Path(__file__).resolve().parents[1]
 WORKSPACE = SKILL.parents[1]
 CONFIG_PATH = SKILL / "config/departments/qingcheng/partner_process_batch.json"
 STATE = WORKSPACE / "runtime/qingcheng-partner-process-batch"
-CHANNEL_IDS = ("partner_local", "supervisor_local", "partner_shandong_live")
+CHANNEL_IDS = ("partner_local", "supervisor_local", "partner_shandong_live", "partner_jiangsu_live")
 FETCH_KEY = {"partner_local": "partner_local", "supervisor_local": "partner_local",
-             "partner_shandong_live": "partner_shandong_live"}
+             "partner_shandong_live": "partner_shandong_live", "partner_jiangsu_live": "partner_jiangsu_live"}
 
 
 def _config(*, validate_channels: bool = True) -> dict:
@@ -72,9 +72,10 @@ def _config(*, validate_channels: bool = True) -> dict:
     if [entry["id"] for entry in cfg["channels"]] not in (list(CHANNEL_IDS), [*CHANNEL_IDS,"internal_books"]):
         raise ValueError("Partner channels or their delivery order differ")
     if cfg["source"]["matches"] != {
-            "partner_local": {"一级渠道": "本地化", "渠道": ["河南APP", "河南私域", "河南未加好友", "安徽APP", "APP"]},
-            "supervisor_local": {"一级渠道": "本地化", "渠道": ["河南APP", "河南私域", "河南未加好友", "安徽APP", "APP"]},
-            "partner_shandong_live": {"一级渠道": "付费", "渠道": "山东直播间"}}:
+            "partner_local": {"一级渠道": ["本地化", "APP"], "渠道": ["河南APP", "河南私域", "河南未加好友", "安徽APP", "APP", "河南", "安徽"]},
+            "supervisor_local": {"一级渠道": ["本地化", "APP"], "渠道": ["河南APP", "河南私域", "河南未加好友", "安徽APP", "APP", "河南", "安徽"]},
+            "partner_shandong_live": {"一级渠道": "付费", "渠道": "山东直播间"},
+            "partner_jiangsu_live": {"一级渠道": "付费", "渠道": "江苏直播间"}}:
         raise ValueError("Partner source routing differs")
     bars = cfg["visual"]["metric_bars"]
     if (set(bars) != {"好友率", "等待时长", "8min", "24h首call"}
@@ -93,12 +94,14 @@ def _config(*, validate_channels: bool = True) -> dict:
 
 def _validate_entry(entry: dict) -> None:
     expected = {
-        "partner_local": ("本地化", "顾问", "oc_7e4ac041d00e583b49749b9a0d01a64c", 3, ["河南APP", "河南私域", "河南未加好友", "安徽APP", "APP"]),
-        "supervisor_local": ("本地化", "主管", "oc_be403f4efca7f1adcb0d18a066308627", 5, ["河南APP", "河南私域", "河南未加好友", "安徽APP", "APP"]),
+        "partner_local": ("本地化", "顾问", "oc_7e4ac041d00e583b49749b9a0d01a64c", 3, ["河南APP", "河南私域", "河南未加好友", "安徽APP", "APP", "河南", "安徽"]),
+        "supervisor_local": ("本地化", "主管", "oc_be403f4efca7f1adcb0d18a066308627", 5, ["河南APP", "河南私域", "河南未加好友", "安徽APP", "APP", "河南", "安徽"]),
         "partner_shandong_live": ("山东直播间", "顾问", "oc_44a0a613badf0d70cfd574d3aafc0917", 3, ["山东直播间"]),
+        "partner_jiangsu_live": ("江苏直播间", "顾问", "oc_c1d219ed6cdf0ba46de1215bf3ee6c8c", 3, ["江苏直播间"]),
     }
     layout = {"partner_local": (False, "8min_minimum"), "supervisor_local": (True, "8min_minimum_grade_text"),
-              "partner_shandong_live": (True, "8min_minimum_by_grade")}
+              "partner_shandong_live": (True, "8min_minimum_by_grade"),
+              "partner_jiangsu_live": (True, "8min_minimum_by_grade")}
     if tuple(entry[field] for field in ("name", "level", "target_chat_id",
                                         "minimum_effective_leads", "audit_secondary_channels")) != expected[entry["id"]]:
         raise ValueError(f"Partner channel routing differs: {entry['id']}")
@@ -431,6 +434,9 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
     results = {}
     for entry in cfg["channels"]:
         try:
+            if not entry.get("scheduled", True):
+                results[entry["id"]] = {"status": "skipped_schedule_disabled", "reason": "Channel paused by user"}
+                continue
             results[entry["id"]] = _existing(output / entry["id"] / "send_receipt.json")
         except Exception as exc:
             results[entry["id"]] = {"status":"blocked","error":str(exc)}

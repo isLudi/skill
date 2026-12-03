@@ -457,7 +457,11 @@ def build(process_source: Path, conversion_source: Path, output: Path,
     unknown = set(requested) - {channel["id"] for channel in config["channels"]}
     if unknown:
         raise ValueError(f"Unknown channels: {sorted(unknown)}")
-    allowed_channels = {cfg["match"]["一级渠道"] for cfg in config["channels"] if cfg["id"] in requested}
+    allowed_channels = set()
+    for channel_cfg in config["channels"]:
+        if channel_cfg["id"] in requested:
+            primary = channel_cfg["match"]["一级渠道"]
+            allowed_channels.update(primary if isinstance(primary, list) else [primary])
     _validate_channel(process_all, allowed_channels, table="process")
     _validate_channel(conversion_all, allowed_channels, table="conversion")
 

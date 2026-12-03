@@ -52,12 +52,12 @@ STATE = WORKSPACE / "runtime/qingcheng-transformation-batch"
 # ⏰渠道专项讨论（同群）；本地化无 dept 申请，_channel_levels 按 profiles 自动跳过。
 # 2026-10-08：学部独立 13:50 调度；普通主管/顾问保留两分钟错峰。
 LEVELS = ("supervisor", "consultant", "dept")
-CHANNEL_IDS = ["public_pool", "private", "douyin_dm", "partner_books", "partner_local", "partner_shandong_live", "internal_books"]
+CHANNEL_IDS = ["public_pool", "private", "douyin_dm", "partner_books", "partner_local", "partner_shandong_live", "partner_jiangsu_live", "internal_books"]
 SEND_SCRIPT = SKILL / "scripts/send_qingcheng_transformation.py"
 
 # 2026-11-26 图书渠道退出调度；其他渠道及两个 audience 的日历保持原样。
 EXPECTED_SCHEDULED = {"public_pool": True, "private": True, "douyin_dm": True,
-                      "partner_books": False, "partner_local": True, "partner_shandong_live": True}
+                      "partner_books": False, "partner_local": True, "partner_shandong_live": False, "partner_jiangsu_live": True}
 
 # “无转化产出”判定字段：任一非 0 即视为有转化产出。2026-10-02 起仅用于
 # 诊断记录（conversion_has_output），不再触发跳过——所有窗口恒推送。
@@ -327,7 +327,7 @@ def _deliver_groups(batch: dict, batch_result: dict, output: Path, slot: datetim
                 version = None
                 if group["status"] != resend.REVERIFY:
                     probe_file = review_dir / f"probe_{level}_process.ndjson"
-                    options = {"allow_empty": True} if channel in {"partner_books", "partner_shandong_live"} else {}
+                    options = {"allow_empty": True} if channel in {"partner_books", "partner_shandong_live", "partner_jiangsu_live"} else {}
                     current_process_rev = retry_transport(lambda: probe_revision(channel, period, probe_file, **options))
                     current_conversion_rev = retry_transport(
                         lambda: _probe_conversion_rev(channel, review_dir / f"probe_{level}_conversion.ndjson"))
@@ -429,7 +429,7 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
                             channel_result["groups"][level] = {"status": resend.REVERIFY}
                             continue
                     process_source = channel_dir / level / "source_process.ndjson"
-                    options = {"allow_empty": True} if channel in {"partner_books", "partner_shandong_live"} else {}
+                    options = {"allow_empty": True} if channel in {"partner_books", "partner_shandong_live", "partner_jiangsu_live"} else {}
                     manifest = (shared_fetch(channel, period, process_source, fetcher=fetch, **options)
                                 if confirm_send else fetch(channel, period, process_source, **options))
                     channel_result["process_rev"] = manifest["rev"]

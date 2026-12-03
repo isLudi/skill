@@ -24,6 +24,7 @@ sys.path.insert(0, str(SKILL_ROOT / "scripts"))
 from governed_temp_table_sync import (  # noqa: E402
     WorkflowError,
     _command_argv,
+    _load_source_baselines,
     apply_local,
     assert_plan_source_quality_current,
     build_selection_spec,
@@ -1155,6 +1156,64 @@ class MergeWorkflowTests(unittest.TestCase):
         self.assertEqual(set(family["slices"]), {"20261009期", "20261016期"})
         self.assertEqual(family["row_count"], 391)
         self.assertIn("market_plan_id", updated["families"])
+
+    def test_missing_baseline_with_recorded_update_does_not_revert_to_seed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state_path = root / "state" / "source_slice_baselines.json"
+            seed_path = root / "seed.json"
+            seed_path.write_text(json.dumps({"families": {"market_attendance_schedule": {}}}), encoding="utf-8")
+            receipt_path = root / "earlier-run" / "upload_receipt.json"
+            write_artifact(
+                receipt_path,
+                {
+                    "artifact_type": "GovernedDepartmentTempTableUploadReceipt",
+                    "status": "success",
+                    "source_baseline_update": {
+                        "path": str(state_path),
+                        "updated_family_ids": ["market_attendance_schedule"],
+                    },
+                },
+                "receipt_sha256",
+            )
+            with self.assertRaisesRegex(WorkflowError, "missing despite a prior recorded update"):
+                _load_source_baselines(seed_path, state_path)
+
+            altered = json.loads(receipt_path.read_text(encoding="utf-8"))
+            altered["status"] = "tampered"
+            receipt_path.write_text(json.dumps(altered), encoding="utf-8")
+            with self.assertRaisesRegex(WorkflowError, "earlier upload receipt cannot be verified"):
+                _load_source_baselines(seed_path, state_path)
+
+            state_path.parent.mkdir()
+            current = {"families": {"market_attendance_schedule": {"row_count": 10523}}}
+            state_path.write_text(json.dumps(current), encoding="utf-8")
+            state, context = _load_source_baselines(seed_path, state_path)
+            self.assertEqual(state, current)
+            self.assertEqual(context["kind"], "runtime_state")
+
+    def test_fresh_baseline_can_use_seed_when_no_update_exists_for_its_state(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state_path = root / "state" / "source_slice_baselines.json"
+            seed_path = root / "seed.json"
+            seed = {"families": {"market_attendance_schedule": {}}}
+            seed_path.write_text(json.dumps(seed), encoding="utf-8")
+            write_artifact(
+                root / "earlier-run" / "upload_receipt.json",
+                {
+                    "artifact_type": "GovernedDepartmentTempTableUploadReceipt",
+                    "status": "success",
+                    "source_baseline_update": {
+                        "path": str(root / "other" / "state.json"),
+                        "updated_family_ids": ["market_attendance_schedule"],
+                    },
+                },
+                "receipt_sha256",
+            )
+            state, context = _load_source_baselines(seed_path, state_path)
+            self.assertEqual(state, seed)
+            self.assertEqual(context["kind"], "seed")
 
     def test_target_equivalent_backlog_keeps_change_limit_for_real_edits(self) -> None:
         family = {

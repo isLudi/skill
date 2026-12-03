@@ -2151,6 +2151,35 @@ def _load_source_baselines(
         selected_kind = "runtime_state"
         selected_path = state_path
     else:
+        # The seed is only a first-use baseline. If an earlier upload recorded
+        # an update to this state, silently falling back loses accepted slices.
+        # Check the standard per-run receipts without treating another isolated
+        # state's receipts as evidence for this one.
+        runtime_root = state_path.parent.parent
+        for receipt_path in runtime_root.glob("*/upload_receipt.json"):
+            try:
+                candidate = json.loads(receipt_path.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError):
+                continue
+            if not isinstance(candidate, dict):
+                continue
+            update = candidate.get("source_baseline_update")
+            if not isinstance(update, dict) or not update.get("updated_family_ids"):
+                continue
+            if not isinstance(update.get("path"), str) or Path(update["path"]).resolve() != state_path.resolve():
+                continue
+            try:
+                receipt = load_artifact(receipt_path, "receipt_sha256")
+            except (OSError, UnicodeError, json.JSONDecodeError, WorkflowError) as exc:
+                raise WorkflowError(
+                    f"Source baseline state is missing and its earlier upload receipt "
+                    f"cannot be verified: {receipt_path}"
+                ) from exc
+            if receipt.get("artifact_type") == "GovernedDepartmentTempTableUploadReceipt":
+                raise WorkflowError(
+                    "Source baseline state is missing despite a prior recorded update; "
+                    "restore a verified baseline before planning instead of using the seed."
+                )
         selected = seed
         selected_kind = "seed"
         selected_path = seed_path

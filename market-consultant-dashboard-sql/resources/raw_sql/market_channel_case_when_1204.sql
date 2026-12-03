@@ -97,6 +97,11 @@ when third_department_name = '直播部' and sku_id_name like '%河南专版%' t
 
 
 
+when flow_pool_name = '吾师-陕西中考百事通' then '北京直播陕西'
+
+when flow_pool_name = '山西备考总复习-知行远航' or rule_name like '%北京直播山西%'then '北京直播山西'
+
+
 when third_department_name = '直播部' and sku_id_name like '%浙江首考%' then '浙江首考'
 
 

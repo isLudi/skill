@@ -223,13 +223,18 @@
       "id": "partner_local",
       "name": "本地化",
       "match": {
-        "一级渠道": "本地化",
+        "一级渠道": [
+          "本地化",
+          "APP"
+        ],
         "渠道": [
           "河南APP",
           "河南私域",
           "河南未加好友",
           "安徽APP",
-          "APP"
+          "APP",
+          "河南",
+          "安徽"
         ]
       },
       "split_grade": {
@@ -268,6 +273,27 @@
       "profiles": {
         "consultant": {
           "target_chat_id": "oc_44a0a613badf0d70cfd574d3aafc0917",
+          "level": "顾问",
+          "minimum_effective_leads": 3
+        }
+      },
+      "scheduled": false,
+      "pause_reason": "2026-11-30用户明确停播山东直播间，适用于当前及未来全部期次；仅在用户通知后恢复。"
+    },
+    {
+      "id": "partner_jiangsu_live",
+      "name": "江苏直播间",
+      "match": {
+        "一级渠道": "付费",
+        "渠道": "江苏直播间"
+      },
+      "split_grade": true,
+      "show_total": true,
+      "consultant_request": "partner_jiangsu_live_consultant_request.json",
+      "allow_empty_conversion": true,
+      "profiles": {
+        "consultant": {
+          "target_chat_id": "oc_c1d219ed6cdf0ba46de1215bf3ee6c8c",
           "level": "顾问",
           "minimum_effective_leads": 3
         }

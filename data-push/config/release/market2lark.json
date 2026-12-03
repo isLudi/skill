@@ -3,15 +3,15 @@
   "domain": "market_consultant",
   "execution_surface": "local",
   "task_key": "market_consultant.leads",
-  "release_name": "market2lark-236204",
-  "channel_mapping_version": "1127",
+  "release_name": "market2lark-238372",
+  "channel_mapping_version": "1204",
   "target_table_id": "tbljWRvaqKTdrCx4",
   "schedule_interval_hours": 4,
   "schedule_start_minute": 0,
   "schedule_anchor_hour": 13,
   "source_hash_algorithm": "sha256-utf8-ver-getCode",
-  "bound_execution_id": 184924176,
-  "bound_execution_start": "2026-11-28T09:00:13+08:00",
+  "bound_execution_id": 185647392,
+  "bound_execution_start": "2026-12-01T21:00:13+08:00",
   "upstream": {
     "project_id": 308,
     "folder": "吕帅",
@@ -20,36 +20,63 @@
     "task_id": 47252,
     "nezha_task_id": 66504,
     "schedule_id": 53831,
-    "exec_file_id": 909661,
-    "verified_version_id": 236204,
-    "verified_source_sha256": "289db4f763a0110d82ea3313fc1ea5cdaa5f9558235e13f1bc6ac3491ffed486",
+    "exec_file_id": 915692,
+    "verified_version_id": 238372,
+    "verified_source_sha256": "b75bc89592913dff3f26cbcc24e03db3428a1fd500e123ae9dea433d58e89c57",
     "log_protocol": "two_period_clear_then_replace_v1_retry",
     "owner": "lvshuai01"
   },
   "release_review": {
-    "reference": "C:\\Users\\lvshuai01\\.codex\\runtime\\market-channel-20261128\\base_readback_schedule_receipt.json",
+    "reference": "C:\\Users\\lvshuai01\\.codex\\runtime\\market-channel-20261201\\base_readback_schedule_receipt.json",
     "association": "explicitly_reviewed_mapping",
-    "verified_at": "2026-11-28T01:29:38.411659+00:00",
+    "verified_at": "2026-12-01T13:19:04.962934+00:00",
     "target_table_id": "tbljWRvaqKTdrCx4",
-    "rows": 15369,
+    "rows": 20603,
     "business_periods": [
       "20261127期",
       "20261204期"
     ],
     "stage_logs": [
       {
-        "stage_id": 186579467,
-        "sha256": "e6ee496fa0c75f895fe906220e04092787f9854053da70344e753e329ae6ce92"
+        "stage_id": 187247063,
+        "sha256": "5bc04f18f17a96cf4ed2bd2df0c6ab0bd4d3cc07cc3886e8450945d42b22a65d"
       }
     ],
-    "version_id": 236204,
-    "version_label": "V34",
-    "published_at": "2026-11-28 07:18:40",
-    "source_sha256": "289db4f763a0110d82ea3313fc1ea5cdaa5f9558235e13f1bc6ac3491ffed486",
-    "exec_file_id": 909661,
-    "execution_id": 184924176,
-    "execution_period": "2026-11-28T09:00:00+08:00",
-    "execution_start": "2026-11-28T09:00:13+08:00",
-    "channel_mapping_version": "1127"
+    "version_id": 238372,
+    "version_label": "V36",
+    "published_at": "2026-12-01 19:18:28",
+    "source_sha256": "b75bc89592913dff3f26cbcc24e03db3428a1fd500e123ae9dea433d58e89c57",
+    "exec_file_id": 915692,
+    "execution_id": 185647392,
+    "execution_period": "2026-12-01T21:00:00+08:00",
+    "execution_start": "2026-12-01T21:00:13+08:00",
+    "channel_mapping_version": "1204"
+  },
+  "pending_release": {
+    "release_name": "market2lark-236388",
+    "upstream": {
+      "verified_version_id": 236388,
+      "verified_source_sha256": "4dbd83f5dfe247e2dff5971a28c390ce65330461254c633788f49953ea045bf9",
+      "exec_file_id": "pending"
+    },
+    "bound_execution_id": "pending",
+    "bound_execution_start": "pending",
+    "release_review": {
+      "association": "pending",
+      "version_id": 236388,
+      "version_label": "V35",
+      "published_at": "2026-11-29 22:00:14",
+      "source_sha256": "4dbd83f5dfe247e2dff5971a28c390ce65330461254c633788f49953ea045bf9",
+      "publication_status": "已发布",
+      "exec_file_id": "pending",
+      "execution_id": "pending",
+      "execution_period": "pending",
+      "execution_start": "pending",
+      "stage_logs": "pending",
+      "base_readback": "pending",
+      "channel_mapping_version": "1127",
+      "expected_first_scheduled_slot": "2026-11-30T01:00:00+08:00",
+      "reference": "C:\\Users\\lvshuai01\\Documents\\Codex\\2026-11-08\\new-chat\\work\\phone-codex\\outputs\\market2lark_alignment\\published-readback.json"
+    }
   }
 }

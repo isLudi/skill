@@ -104,7 +104,7 @@ def test_batch_passes_its_requested_period_to_every_channel(monkeypatch, tmp_pat
     assert calls == [((item["id"],), period_date + "期", (level,))
                      for item in batch["channels"] if item["scheduled"]
                      for level in MODULE._channel_levels(item["id"])]
-    assert all(group["status"] == ("skipped_schedule_disabled" if channel == "partner_books" else "prepared")
+    assert all(group["status"] == ("skipped_schedule_disabled" if channel in {"partner_books", "partner_shandong_live"} else "prepared")
                for channel, item in result["channels"].items() for group in item["groups"].values())
 
 
@@ -123,7 +123,7 @@ def test_restored_supervisor_style_uses_batch_period_instead_of_preview_default(
              (period, "高二", "并列主管乙", 50)]
     process, conversion = [], []
     for i, (row_period, grade, name, income) in enumerate(cases):
-        row = {**channel["match"], "渠道": channel["match"]["渠道"][i % 2],
+        row = {"一级渠道": "本地化", "渠道": channel["match"]["渠道"][i % 2],
                "期次": row_period, "年级": grade, "主管": name,
                "顾问账号": f"account_{i}", "顾问": f"顾问{i}",
                "分区日期": "20261008", "分区小时": "12"}

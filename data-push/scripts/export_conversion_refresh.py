@@ -21,7 +21,7 @@ from pathlib import Path
 from lark_delivery.common.runtime import run_lark
 from lark_delivery.integrations.push_platform import shared_ndjson_snapshot
 from fetch_qingcheng_process_source import (
-    PRIVATE_CHANNELS, PUBLIC_POOL_CHANNELS, MERGED_POOL_CHANNELS, _remove_page_artifacts,
+    PRIVATE_CHANNELS, PUBLIC_POOL_CHANNELS, MERGED_POOL_CHANNELS, LOCAL_PRIMARY_CHANNELS, _remove_page_artifacts,
 )
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -38,8 +38,9 @@ FILTERS = {
     # 伙伴渠道与公海同构：服务端只按一级渠道裁剪，二级渠道（武汉图书/河南本地化）
     # 由 transformation_preview.json 的 match 在本地强校验。
     "partner_books": {"logic": "and", "conditions": [["一级渠道", "==", "图书"]]},
-    "partner_local": {"logic": "and", "conditions": [["一级渠道", "==", "本地化"]]},
+    "partner_local": {"logic": "or", "conditions": [["一级渠道", "==", name] for name in LOCAL_PRIMARY_CHANNELS]},
     "partner_shandong_live": {"logic": "and", "conditions": [["一级渠道", "==", "付费"], ["渠道", "==", "山东直播间"]]},
+    "partner_jiangsu_live": {"logic": "and", "conditions": [["一级渠道", "==", "付费"], ["渠道", "==", "江苏直播间"]]},
 }
 
 
@@ -78,6 +79,8 @@ def export_conversion(channel: str, period: str, output: Path, *, cache_dir: Pat
         run_lark(args, cwd=WORKSPACE, timeout=240)
         manifest = json.loads(page_file.with_suffix(".manifest.json").read_text(encoding="utf-8"))
         page_rows = [json.loads(line) for line in page_file.read_text(encoding="utf-8").splitlines() if line]
+        if channel == "partner_local" and any(row.get("一级渠道") not in LOCAL_PRIMARY_CHANNELS for row in page_rows):
+            raise ValueError("Conversion localization source contains an unreviewed primary channel")
         if channel == "public_pool" and any(
                 row.get("一级渠道") != "公海" or row.get("渠道") not in MERGED_POOL_CHANNELS
                 for row in page_rows):

@@ -97,6 +97,7 @@ when rr.rule_name like '%北京直播江苏%' then '北京直播江苏'
 
 
 
+WHEN rr.rule_name LIKE '%北京直播山西%' THEN '北京直播山西'
 WHEN rr.rule_name LIKE '%浙江首考%' THEN '浙江首考'
 
 

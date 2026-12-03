@@ -24,11 +24,13 @@ PRIMARY = {"public_pool": "公海", "private": "私域", "douyin_dm": "抖音私
            "sec_public": "公域", "sec_order_reuse": "公海",
            "special_books": "图书", "special_public_pool": "公海",
            "partner_books": "图书", "partner_local": "本地化", "internal_books": "图书",
-           "partner_shandong_live": "付费"}
+           "partner_shandong_live": "付费", "partner_jiangsu_live": "付费"}
+LIVE_CHANNELS = {"partner_shandong_live": "山东直播间", "partner_jiangsu_live": "江苏直播间"}
 PRIVATE_CHANNELS = ("私域表单", "私域品效", "表单浙江", "表单江苏")
 PUBLIC_POOL_CHANNELS = ("顾问未加好友", "0元信息流")
 MERGED_POOL_CHANNELS = (*PUBLIC_POOL_CHANNELS, "SEC未加好友", "SEC首期掉海", "SEC招生退费", "SEC内部复用",
                         "SEC一对一复用", "SECAI提效复用", "SEC进校复用")
+LOCAL_PRIMARY_CHANNELS = ("本地化", "APP")
 PAGE_SIZE = 2000
 SLOT_DIR_RE = re.compile(r"^\d{8}-\d{4}$")
 DEFAULT_SLOT_RETENTION_DAYS = 7
@@ -102,9 +104,15 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
         condition.append(["渠道", "==", "公域学霸"])
     elif channel == "internal_books":
         condition.append(["渠道", "==", "内部图书"])
-    elif channel == "partner_shandong_live":
-        condition.append(["渠道", "==", "山东直播间"])
+    elif channel in LIVE_CHANNELS:
+        condition.append(["渠道", "==", LIVE_CHANNELS[channel]])
     filtered = json.dumps({"logic": "and", "conditions": condition}, ensure_ascii=True)
+    if channel == "partner_local":
+        # The table contains two periods. Read both reviewed primary aliases in
+        # one revision, then retain the requested period locally; tuple filters
+        # do not support a nested (primary A OR primary B) AND period group.
+        filtered = json.dumps({"logic": "or", "conditions": [
+            ["一级渠道", "==", name] for name in LOCAL_PRIMARY_CHANNELS]}, ensure_ascii=True)
     rows = []
     page_files: list[Path] = []
     revision = None
@@ -125,7 +133,9 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
             raise ValueError("Base revision changed during pagination")
         revision = manifest["rev"]
         for row in page_rows:
-            if row.get("一级渠道") != PRIMARY[channel] or row.get("期次") != period:
+            allowed_primary = LOCAL_PRIMARY_CHANNELS if channel == "partner_local" else (PRIMARY[channel],)
+            if (row.get("一级渠道") not in allowed_primary
+                    or (channel != "partner_local" and row.get("期次") != period)):
                 raise ValueError("Server filter returned another channel or period")
             if channel in {"public_pool", "special_public_pool"} and row.get("渠道") not in MERGED_POOL_CHANNELS:
                 raise ValueError("Public-pool secondary channel changed")
@@ -135,8 +145,8 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
                 raise ValueError("SEC public secondary channel changed")
             if channel == "internal_books" and row.get("渠道") != "内部图书":
                 raise ValueError("Internal-books secondary channel changed")
-            if channel == "partner_shandong_live" and row.get("渠道") != "山东直播间":
-                raise ValueError("Shandong-live secondary channel changed")
+            if channel in LIVE_CHANNELS and row.get("渠道") != LIVE_CHANNELS[channel]:
+                raise ValueError("Livestream secondary channel changed")
             if secondary_channel is not None and row.get("渠道") != secondary_channel:
                 raise ValueError("SEC report secondary channel changed")
             if row.get("渠道") in excluded_secondary_channels:
@@ -149,7 +159,7 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
             if snapshot is not None and point != snapshot:
                 raise ValueError("Raw Base rows span multiple snapshots")
             snapshot = point
-        rows.extend(page_rows)
+        rows.extend(row for row in page_rows if row.get("期次") == period)
         if manifest.get("has_more") is False:
             break
         if not page_rows or manifest.get("has_more") is not True:
@@ -158,7 +168,7 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
     else:
         raise ValueError("Base pagination exceeded the reviewed bound")
     empty_scope_verified = False
-    if not rows and allow_empty and channel in {"partner_books", "partner_shandong_live"}:
+    if not rows and allow_empty and channel in {"partner_books", *LIVE_CHANNELS}:
         # An empty channel still needs a current-period snapshot at the same
         # Base revision. Never infer freshness from an old period or a clock.
         witness = output.with_name(output.stem + ".period_snapshot.ndjson")
@@ -243,6 +253,10 @@ def probe_revision(channel: str, period: str, output: Path, *, secondary_channel
     if channel not in PRIMARY or not re.fullmatch(r"20\d{6}期", period):
         raise ValueError("Channel or period is invalid")
     conditions = [["一级渠道", "==", PRIMARY[channel]], ["期次", "==", period]]
+    if channel == "partner_local":
+        # This probe verifies the whole table revision; the complete source read
+        # separately proves the requested primary aliases and business period.
+        conditions = [["期次", "==", period]]
     if excluded_secondary_channels:
         if (channel != "sec_order_reuse" or secondary_channel is not None
                 or tuple(excluded_secondary_channels) != PUBLIC_POOL_CHANNELS):
@@ -258,8 +272,8 @@ def probe_revision(channel: str, period: str, output: Path, *, secondary_channel
         conditions.append(["渠道", "==", "公域学霸"])
     elif channel == "internal_books":
         conditions.append(["渠道", "==", "内部图书"])
-    elif channel == "partner_shandong_live":
-        conditions.append(["渠道", "==", "山东直播间"])
+    elif channel in LIVE_CHANNELS:
+        conditions.append(["渠道", "==", LIVE_CHANNELS[channel]])
     output.parent.mkdir(parents=True, exist_ok=True)
     run_lark(["base", "+record-list", "--base-token", BASE_TOKEN, "--table-id", TABLE_ID,
               "--filter-json", json.dumps({"logic": "and", "conditions": conditions}, ensure_ascii=True),
@@ -267,7 +281,7 @@ def probe_revision(channel: str, period: str, output: Path, *, secondary_channel
               "--as", "user", "--overwrite"], cwd=WORKSPACE, timeout=120)
     manifest = json.loads(output.with_suffix(".manifest.json").read_text(encoding="utf-8"))
     count = manifest.get("records_count")
-    verified_empty = allow_empty and channel in {"partner_books", "partner_shandong_live"} and count == 0 and manifest.get("has_more") is False
+    verified_empty = allow_empty and channel in {"partner_books", *LIVE_CHANNELS} and count == 0 and manifest.get("has_more") is False
     if ((manifest.get("base_token"), manifest.get("table_id")) != (BASE_TOKEN, TABLE_ID)
             or (count != 1 and not verified_empty) or not isinstance(manifest.get("rev"), int)):
         raise ValueError("Raw Base revision probe failed")

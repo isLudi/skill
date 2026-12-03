@@ -1886,3 +1886,53 @@
 
 - 按精确源 Hash 审阅修订本地知识文档，刷新契约和生成目录；不改变业务口径。
 - 保留历史 Query、线上/历史 SQL 快照及原有业务边界；未上传、删除或修改任何线上表/数据集。
+
+## 2026-12-01 数据中心 stable canonical SQL 同步
+
+- 按已审阅同步计划原子更新 model_id：`2054, 2132, 2253, 2293, 2310, 2344, 2345, 2349, 2350, 2353, 2423, 2424, 2461, 2623, 2634, 2683, 2688, 2774, 2809, 2812, 2836, 2883, 2885, 2886, 2890, 3039`；每个 model_id 只保留稳定 canonical 路径。
+- 写入后已强制重建反向索引和目录，并运行唯一版本审计、域内 integrity 与完整 Text2SQL 栈验证。
+
+## 2026-12-01 模板取数 stable canonical SQL 同步（模板 7689）
+
+- 线上 `published` 模板 `业财用户出单明细`（id `7689`）回读 SQL SHA-256 为 `e04af9184a11a8b3627214734ae32c1d962d53d03e1daa553fd6d3253403c64f`，只保留稳定入口 `resources/raw_sql/template_query_market_finance_order_detail.sql`。
+- 本次清理日期后缀历史副本 0 个；历史 SQL 文本不进入知识库，也不作为路由入口。
+- 保存后已重建反向索引、共享 catalog、唯一版本审计、域内 integrity 和完整 Text2SQL 栈。
+
+## 2026-12-01 模板取数 stable canonical SQL 同步（模板 7808）
+
+- 线上 `published` 模板 `市场运营专用_多维全链路分析`（id `7808`）回读 SQL SHA-256 为 `67e7e37bd18a4cb996280dff3c83f2d59d11dbd1c9170d61996850d9af13d382`，只保留稳定入口 `resources/raw_sql/template_query_market_wide_analysis.sql`。
+- 本次清理日期后缀历史副本 0 个；历史 SQL 文本不进入知识库，也不作为路由入口。
+- 保存后已重建反向索引、共享 catalog、唯一版本审计、域内 integrity 和完整 Text2SQL 栈。
+
+## 2026-12-01 模板取数 stable canonical SQL 同步（模板 8866）
+
+- 线上 `published` 模板 `AI分析市场顾问部分周期转化数据`（id `8866`）回读 SQL SHA-256 为 `6a2fa0d5cf4837ff953aec6e3744b8d1cdb0638197b4dc90f8c11489e95a1581`，只保留稳定入口 `resources/raw_sql/template_query_market_period_conversion.sql`。
+- 本次清理日期后缀历史副本 0 个；历史 SQL 文本不进入知识库，也不作为路由入口。
+- 保存后已重建反向索引、共享 catalog、唯一版本审计、域内 integrity 和完整 Text2SQL 栈。
+
+## 2026-12-01 模板取数 stable canonical SQL 同步（模板 8882）
+
+- 线上 `published` 模板 `AI分析市场顾问部多科用户成单数据`（id `8882`）回读 SQL SHA-256 为 `033763f2c29c80e9af6652445dfef203f21fa42662c016c79de5d7aa3ec5546e`，只保留稳定入口 `resources/raw_sql/template_query_market_multi_subject_order_user.sql`。
+- 本次清理日期后缀历史副本 0 个；历史 SQL 文本不进入知识库，也不作为路由入口。
+- 保存后已重建反向索引、共享 catalog、唯一版本审计、域内 integrity 和完整 Text2SQL 栈。
+
+## 2026-12-01 模板取数 stable canonical SQL 同步（模板 8948）
+
+- 线上 `published` 模板 `馒头_订单明细_流水时间`（id `8948`）回读 SQL SHA-256 为 `844cfdb352b242842ff3afecf5e49e36a6f924f5cac43e554d4b1578bfefc333`，只保留稳定入口 `resources/raw_sql/template_query_market_mantou_order_detail_trade_time.sql`。
+- 本次清理日期后缀历史副本 0 个；历史 SQL 文本不进入知识库，也不作为路由入口。
+- 保存后已重建反向索引、共享 catalog、唯一版本审计、域内 integrity 和完整 Text2SQL 栈。
+
+## 2026-12-01 模板取数 stable canonical SQL 同步（模板 9002）
+
+- 线上 `published` 模板 `AI分析市场顾问部_宽表`（id `9002`）回读 SQL SHA-256 为 `dfcaad21fc30d4159d57f6c497021a222490629ccbb732184c0c6e7d05fb91df`，只保留稳定入口 `resources/raw_sql/template_query_market_wide.sql`。
+- 本次清理日期后缀历史副本 0 个；历史 SQL 文本不进入知识库，也不作为路由入口。
+- 保存后已重建反向索引、共享 catalog、唯一版本审计、域内 integrity 和完整 Text2SQL 栈。
+
+
+## 2026-12-01 21:20:16 20261204渠道映射与生产验收
+
+- 较1127仅新增陕西、山西两条，211条WHEN、147个分支标签、含ELSE148个；原209条及相对顺序、历史保护和注释保留。原始SHA 0ec56c7315c512c205fe1fe3afb036a90d60856fe2ab00c853c2187f843c81aa，融合SHA 556708e4b567c0662c5fee81d7116b38318d337df3e9268e6b8ddf0f56380e6c，收尾rev 50。
+- 49个定向例子、21,228组边界及8处专用CASE的120个例子通过；专用分类只补入可独立表达的山西规则名OR条件，无流量池代理。22个共享及4个纯专用数据集更新、3669原SQL刷新，27个目标新SUCCESS；当前目标均未过期，未续期。2054实时36字段、起始期次及扫描下限不变；2344两处各213条CASE、19字段不变。部门、NULL、Join、分区、财务及CASE外SQL保持。
+- 3个共享模板候选实测、原ID发布及发布后查询成功，3个维表模板查询成功；参数及申请关系保留。通过官方适配器同步27个数据集和6个模板canonical。
+- market2lark version 238372、exec_file 915692、源码 b75bc89592913dff3f26cbcc24e03db3428a1fd500e123ae9dea433d58e89c57；唯一立即执行185633773及自然SCHEDULE成功，最新Base绑定执行185647392，全量20603行、45字段、11页，分期为20261127期12905行、20261204期7698行。受控adopt为1204，7个线索消费者解析新版本，9个实际Windows路由、原配置和独立进量绑定保持；本轮无手动群消息。
+- 更新1204当前片段、清单、指标说明、契约来源Hash和生成索引/catalog；渠道等价性仍为pending_confirmation，历史记录及0726_legacy保留。

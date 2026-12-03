@@ -90,7 +90,7 @@ def _require_delivery_deadline(value: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", required=True,
-                        choices=("private", "douyin_dm", "public_pool", "partner_books", "partner_local", "partner_shandong_live"))
+                        choices=("private", "douyin_dm", "public_pool", "partner_books", "partner_local", "partner_shandong_live", "partner_jiangsu_live"))
     parser.add_argument("--level", choices=("supervisor", "consultant", "dept"), required=True)
     parser.add_argument("--review-dir", type=Path, required=True)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
@@ -117,6 +117,8 @@ def main() -> None:
     channel_cfg = next((c for c in config["channels"] if c["id"] == args.channel), None)
     if channel_cfg is None:
         raise ValueError(f"Channel not configured: {args.channel}")
+    if args.send and channel_cfg.get("scheduled", True) is False:
+        raise ValueError(f"Channel is paused: {args.channel}")
     profile = channel_cfg["profiles"][args.level]
     level, chat_id = profile["level"], profile["target_chat_id"]
     receipt = args.review_dir / f"{args.level}_transformation_send_{args.idempotency_key}.json"

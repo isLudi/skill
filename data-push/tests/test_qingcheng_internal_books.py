@@ -110,12 +110,12 @@ def test_invalid_partner_channel_state_does_not_block_siblings(monkeypatch,tmp_p
     monkeypatch.setattr(partner,"_config",lambda **kwargs:cfg)
     monkeypatch.setattr(partner,"_slot",lambda *args:SLOT)
     def existing(path):
-        if failure == "receipt" and path.parent.name == "partner_shandong_live":
+        if failure == "receipt" and path.parent.name == "partner_jiangsu_live":
             raise ValueError("one malformed channel receipt")
         return None
     monkeypatch.setattr(partner,"_existing",existing)
     def validate(entry):
-        if failure == "request" and entry["id"] == "partner_shandong_live":
+        if failure == "request" and entry["id"] == "partner_jiangsu_live":
             raise ValueError("one malformed channel request")
     monkeypatch.setattr(partner,"_validate_entry",validate)
     monkeypatch.setattr(partner,"_upstream_audit",lambda *args:{"raw_channel_counts":{"河南APP":10,"武汉图书":10}})
@@ -125,7 +125,7 @@ def test_invalid_partner_channel_state_does_not_block_siblings(monkeypatch,tmp_p
     delivered = []
     monkeypatch.setattr(partner,"_deliver",lambda entry,*args:delivered.append(entry["id"]) or {"status":"sent_verified"})
     result = partner._run_base(now=SLOT,output=tmp_path)
-    assert result["channels"]["partner_shandong_live"]["status"] == "blocked"
+    assert result["channels"]["partner_jiangsu_live"]["status"] == "blocked"
     assert delivered == ["partner_local","supervisor_local"]
 
 
