@@ -4,8 +4,12 @@
 
 > 物理表字段由 `usql-web-query-operator sync-datamap-fields` 从天工数据地图同步，临时表继续由本 Skill 的 SQL/表格证据维护。库名前缀或业务口径待确认时，生成生产 SQL 前必须人工确认。除状态栏明确标注权限待开通的表外，其余表已在 Web 查询环境（Playwright）中使用。
 
+本次新增的两个CRM迁移候选已登记数据地图结构和迁移边界。具体查询权限、快照覆盖与业务等价性以独立验证为准；字段登记不表示生产消费者已切换。
+
 | 完整表名 | 中文名 | 数据粒度 | 分区字段 | 小时表 | 库名前缀状态 | 字段校验状态 |
 |---|---|---|---|---|---|---|
+| bdg_ba.app_crm_trace_lead_full_link_data_hf | CRM全量留痕小时宽表 | trace_id-小时全量快照，唯一性待实测 | dt, hour | 是 | 数据地图已确认 | 字段结构已核对；迁移边界已登记，完整业务口径分场景验证 |
+| bdg_ba.dim_crm_lead_info_hf | CRM线索信息维表 | lead_id-小时全量快照，唯一性待实测 | dt, hour | 是 | 数据地图已确认 | 字段结构已核对；迁移边界已登记，完整业务口径分场景验证 |
 | bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df | 线索成本转化沟通行课全链路数据 | 线索-渠道-转化全链路明细，小时快照粒度待确认。 | dt, hour | 是 | 已确认 | 字段目录已补全；已确认可用期次联合键和渠道组逻辑关联，仍需按具体数据集校验历史覆盖 |
 | bdg_ba.dws_crm_order_income_refund_period_detail_hf | 订单业绩收退款流水期归因明细 | 正价课现金流水/MBR 事实源，订单+交易时间+收退款类型粒度 | dt, hour | 是 | 已确认 | 数据地图表 ID 36724；与 GMV 促销流水分支 UNION ALL，禁止金额明细直连 |
 | dw.dim_employee_chain | 员工信息表 | 员工-部门路径-任职时间段粒度，字段来自 Word 文档 | dt | 否 | 已确认 | 已根据 `E:\2000_work\GAOTU\员工信息表.docx` 补全 33 个非分区字段，主键唯一性待确认 |

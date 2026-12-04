@@ -159,7 +159,7 @@
     "cross_department_comparison_requires_two_specs": true
   },
   "counts": {
-    "knowledge_files": 161,
+    "knowledge_files": 163,
     "raw_sql_files": 64,
     "by_category": {
       "dashboard_web_profiles": 38,
@@ -171,7 +171,7 @@
       "raw_sql": 64,
       "reverse_index": 4,
       "sql_patterns": 19,
-      "tables": 36,
+      "tables": 38,
       "temp_tables": 11,
       "update_log": 1
     }
@@ -1630,10 +1630,12 @@
       {
         "id": "market_consultant:governance:01_table_index",
         "source_path": "knowledge/01_table_index.md",
-        "sha256": "61e4123733c174d226966d66260b038c9cfe94a494914ccc8bde779ec0af67f6",
-        "bytes": 13333,
+        "sha256": "c2e428dbcff63e0c0b3c259f8ea7ec08f5534193e92828be0f3dbba5bbea7371",
+        "bytes": 14024,
         "title": "表索引",
         "table_refs": [
+          "bdg_ba.app_crm_trace_lead_full_link_data_hf",
+          "bdg_ba.dim_crm_lead_info_hf",
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
           "bdg_ba.dws_crm_order_income_refund_period_detail_hf",
           "da.app_dim_jp_channel_case_version_df",
@@ -4151,6 +4153,40 @@
         ]
       },
       {
+        "id": "market_consultant:tables:bdg_ba.app_crm_trace_lead_full_link_data_hf",
+        "source_path": "knowledge/tables/bdg_ba.app_crm_trace_lead_full_link_data_hf.md",
+        "sha256": "c344a7cfbffad10c9e8f2e5cc5bf272d312dceefaf9b6f0791ffe6593ac38130",
+        "bytes": 29497,
+        "title": "bdg_ba.app_crm_trace_lead_full_link_data_hf",
+        "table_refs": [
+          "bdg_ba.app_crm_trace_lead_full_link_data_hf",
+          "service_dw.dm_crm_trace_lead_full_link_data_hf"
+        ],
+        "raw_sql_refs": [],
+        "status": "documented",
+        "table_name": "bdg_ba.app_crm_trace_lead_full_link_data_hf",
+        "aliases": [
+          "bdg_ba.app_crm_trace_lead_full_link_data_hf"
+        ]
+      },
+      {
+        "id": "market_consultant:tables:bdg_ba.dim_crm_lead_info_hf",
+        "source_path": "knowledge/tables/bdg_ba.dim_crm_lead_info_hf.md",
+        "sha256": "ce7ca0070607c057a6b9ca7711fac044f14a1a8815eff3059189c082e758fa6f",
+        "bytes": 22236,
+        "title": "bdg_ba.dim_crm_lead_info_hf",
+        "table_refs": [
+          "bdg_ba.dim_crm_lead_info_hf",
+          "service_dw.dm_crm_lead_stats_detail_hf"
+        ],
+        "raw_sql_refs": [],
+        "status": "documented",
+        "table_name": "bdg_ba.dim_crm_lead_info_hf",
+        "aliases": [
+          "bdg_ba.dim_crm_lead_info_hf"
+        ]
+      },
+      {
         "id": "market_consultant:tables:bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
         "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
         "sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d",
@@ -4939,10 +4975,12 @@
       {
         "id": "market_consultant:update_log:changelog",
         "source_path": "knowledge/update_log/changelog.md",
-        "sha256": "2825b6e58f1a7cde189b5c7e535ee325a1a72a562d1950fd7c1a5d0dccffedb0",
-        "bytes": 234749,
+        "sha256": "3b89f596d31faea8dd79d6be2082e42451b26ae050d48421708b57cb12e618d9",
+        "bytes": 235921,
         "title": "更新记录",
         "table_refs": [
+          "bdg_ba.app_crm_trace_lead_full_link_data_hf",
+          "bdg_ba.dim_crm_lead_info_hf",
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
           "bdg_ba.dws_crm_order_income_refund_period_detail_hf",
           "da.app_dim_jp_channel_case_version_df",
@@ -4998,6 +5036,16 @@
   },
   "reverse_lookup": {
     "table_to_sources": {
+      "bdg_ba.app_crm_trace_lead_full_link_data_hf": [
+        "knowledge/01_table_index.md",
+        "knowledge/tables/bdg_ba.app_crm_trace_lead_full_link_data_hf.md",
+        "knowledge/update_log/changelog.md"
+      ],
+      "bdg_ba.dim_crm_lead_info_hf": [
+        "knowledge/01_table_index.md",
+        "knowledge/tables/bdg_ba.dim_crm_lead_info_hf.md",
+        "knowledge/update_log/changelog.md"
+      ],
       "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df": [
         "knowledge/01_table_index.md",
         "knowledge/03_range_limit_rules.md",
@@ -5506,6 +5554,7 @@
         "knowledge/reverse_index/table_to_dashboards.md",
         "knowledge/sql_patterns/outbound_call_process_export_template.md",
         "knowledge/sql_patterns/template_query_market_wide_reading_guide.md",
+        "knowledge/tables/bdg_ba.dim_crm_lead_info_hf.md",
         "knowledge/tables/service_dw.dm_crm_lead_stats_detail_hf.md",
         "resources/raw_sql/data_center_market_2054.sql",
         "resources/raw_sql/data_center_market_2132.sql",
@@ -5519,6 +5568,7 @@
         "knowledge/joins/common_join_keys.md",
         "knowledge/joins/table_relationships.md",
         "knowledge/sql_patterns/ai_call_dashboard_dataset_probe_20261019.md",
+        "knowledge/tables/bdg_ba.app_crm_trace_lead_full_link_data_hf.md",
         "knowledge/tables/service_dw.dm_crm_trace_lead_full_link_data_hf.md"
       ],
       "service_dw.dwd_crm_assign_private_detail_hf": [
@@ -6306,8 +6356,8 @@
     },
     {
       "source_path": "knowledge/01_table_index.md",
-      "sha256": "61e4123733c174d226966d66260b038c9cfe94a494914ccc8bde779ec0af67f6",
-      "bytes": 13333,
+      "sha256": "c2e428dbcff63e0c0b3c259f8ea7ec08f5534193e92828be0f3dbba5bbea7371",
+      "bytes": 14024,
       "category": "governance"
     },
     {
@@ -6983,6 +7033,18 @@
       "category": "tables"
     },
     {
+      "source_path": "knowledge/tables/bdg_ba.app_crm_trace_lead_full_link_data_hf.md",
+      "sha256": "c344a7cfbffad10c9e8f2e5cc5bf272d312dceefaf9b6f0791ffe6593ac38130",
+      "bytes": 29497,
+      "category": "tables"
+    },
+    {
+      "source_path": "knowledge/tables/bdg_ba.dim_crm_lead_info_hf.md",
+      "sha256": "ce7ca0070607c057a6b9ca7711fac044f14a1a8815eff3059189c082e758fa6f",
+      "bytes": 22236,
+      "category": "tables"
+    },
+    {
       "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
       "sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d",
       "bytes": 45379,
@@ -7260,8 +7322,8 @@
     },
     {
       "source_path": "knowledge/update_log/changelog.md",
-      "sha256": "2825b6e58f1a7cde189b5c7e535ee325a1a72a562d1950fd7c1a5d0dccffedb0",
-      "bytes": 234749,
+      "sha256": "3b89f596d31faea8dd79d6be2082e42451b26ae050d48421708b57cb12e618d9",
+      "bytes": 235921,
       "category": "update_log"
     },
     {

@@ -4,8 +4,12 @@
 
 ## 1. 物理表
 
+本次新增的两个CRM迁移候选已登记数据地图结构和迁移边界。具体查询权限、快照覆盖与业务等价性以独立验证为准；字段登记不表示生产消费者已切换。
+
 | 表名 | 中文名称 | 主要用途 | 分区字段 | 小时字段 | 状态 | 详情 |
 |---|---|---|---|---|---|---|
+| `bdg_ba.app_crm_trace_lead_full_link_data_hf` | CRM全量留痕小时宽表 | 旧表迁移候选；业务口径待本域独立验证 | `dt` | `hour` | 结构已登记，迁移边界及本域适用性需分别验证 | `knowledge/tables/bdg_ba.app_crm_trace_lead_full_link_data_hf.md` |
+| `bdg_ba.dim_crm_lead_info_hf` | CRM线索信息维表 | 旧表迁移候选；业务口径待本域独立验证 | `dt` | `hour` | 结构已登记，迁移边界及本域适用性需分别验证 | `knowledge/tables/bdg_ba.dim_crm_lead_info_hf.md` |
 | `bdg_ba.dwd_crm_crm_order_income_refund_info_hf` | CRM订单归因流水表 | 按原 Excel 复刻青橙月度流水的候选源 | `dt` | `hour` | 数据地图核验；业务同义性待全月对账 | `knowledge/tables/bdg_ba.dwd_crm_crm_order_income_refund_info_hf.md` |
 | `bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df` | 线索成本 GMV 沟通学习全链路表 | 青橙有效线索主表 | `dt` | `hour` | 已从 SQL 入库，字段待表结构确认 | `knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md` |
 | `bdg_ba.dws_crm_order_income_refund_period_detail_hf` | 订单业绩收退款流水期归因明细 | 正价课现金流水/MBR 事实源；青橙部门范围待本域独立验证 | `dt` | `hour` | 数据地图和市场模板物理关系已确认 | `knowledge/tables/bdg_ba.dws_crm_order_income_refund_period_detail_hf.md` |
