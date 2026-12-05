@@ -29,6 +29,8 @@ def validate_definition(definition):
             or definition['sender'] != {'identity':'bot','name':'管家','open_id':'ou_f3907e865135732c15a1dfce27828411'}):
         raise ValueError('Unreviewed volume identity or target')
     spec, schedule = definition['volume_report'], definition['schedule']
+    if spec.get('display_columns') != [c for c in volume.IMAGE_COLUMNS if c!='线索留存率']:
+        raise ValueError('APP/outbound volume must use the reviewed six display columns')
     if definition['channel_id'] == 'outbound_volume' and (
             spec.get('source_values') != list(volume.OUTBOUND_RULE_CHANNELS)
             or spec.get('included_grades') != ['高一','高二','高三']):
@@ -89,7 +91,7 @@ def prepare(definition, target, *, state_dir=None, slot=None, period=None, repor
     if included:
         rows = [row for row in rows if row['年级'] in included]
     image = directory/('app-volume.png' if definition['channel_id']=='app_volume' else 'outbound-volume.png')
-    geometry = volume.render_image(rows, image)
+    geometry = volume.render_image(rows, image, columns=definition['volume_report'].get('display_columns'))
     comparable = [row for row in rows if row['量级完成度'] is not None]
     slowest = min(comparable, key=lambda row: (row['量级完成度'],
         volume.GRADE_ORDER.get(row['年级'], len(volume.GRADE_ORDER)))) if comparable else None

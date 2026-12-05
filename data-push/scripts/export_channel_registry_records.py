@@ -25,7 +25,7 @@ WEEKDAYS = ("周一", "周二", "周三", "周四", "周五", "周六", "周日"
 DEFAULT_GRADES = ("初一", "初二", "初三", "高一", "高二", "高三")
 
 DISPLAY_NAMES = {
-    "supervisor_chenruichun": "陈瑞春IP",
+    "supervisor_chenruichun": "朱汉祺IP",
     "self_incubated_koc_5": "自孵化KOC-5元纯课",
     "business_koc_math": "商务KOC数学",
 }
@@ -107,13 +107,16 @@ def _channels(config):
 
 def _match_mode(config):
     match = config.get("source", {}).get("channel_match", {})
-    if match.get("match_mode") == "contains":
+    if match.get("match_mode") in {"contains", "contains_any"}:
         return "名称包含"
     return "多个精确值" if len(_raw_channels(config)) > 1 else "精确匹配"
 
 
 def _raw_channels(config):
     """Describe raw source members even when several produce one logical report."""
+    match = config.get("source", {}).get("channel_match", {})
+    if match.get("match_mode") == "contains_any":
+        return list(match["keywords"])
     values = config.get("source", {}).get("channel_match", {}).get("values", {})
     result = []
     for channel in _channels(config):
@@ -333,7 +336,9 @@ def _technical_record(channel_ref: str, config):
         "channel_match_field": match.get("field", ""),
         "channel_match_mode": match.get("match_mode", "values"),
         "channel_match_case_sensitive": bool(match.get("case_sensitive", False)),
-        "channel_match_values": _compact(match.get("values") or {"keyword": match.get("keyword", "")}),
+        "channel_match_values": _compact(match.get("values") or
+            ({"keywords": match["keywords"]} if match.get("match_mode") == "contains_any" else
+             {"keyword": match.get("keyword", "")})),
         "reminder_rule": source.get("reminder_rule", ""),
         "reminder_population": source.get("reminder_population", ""),
         "mention_target": source.get("mention_target", ""),

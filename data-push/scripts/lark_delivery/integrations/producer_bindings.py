@@ -72,7 +72,7 @@ def read_binding_document(task_key, *, expected_domain, config_root=None):
     if not market and upstream["table_id"] != target_table:
         raise ValueError(f"Upstream target table differs: {task_key}")
     if not market and "audit_field_count" in upstream:
-        supported = (33, 50, 51) if task_key == "qingcheng.process" else (31, 48, 49)
+        supported = (33, 50, 51, 56) if task_key == "qingcheng.process" else (31, 48, 49)
         if type(upstream["audit_field_count"]) is not int or upstream["audit_field_count"] not in supported:
             raise ValueError(f"Invalid upstream audit field count: {task_key}")
     try:

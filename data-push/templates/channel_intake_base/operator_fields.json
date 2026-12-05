@@ -941,5 +941,16 @@
   {
     "type": "updated_by",
     "name": "更新人"
+  },
+  {
+    "name": "接收方式",
+    "type": "text",
+    "description": "个人私聊或群聊；空白沿用群聊。"
+  },
+  {
+    "name": "接收人",
+    "type": "user",
+    "multiple": true,
+    "description": "明确选择个人私聊时填写；每位接收人独立投递。"
   }
 ]

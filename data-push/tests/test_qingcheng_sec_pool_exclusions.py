@@ -1,4 +1,4 @@
-"""The SEC pool consultant excludes only the two ordinary-pool secondaries."""
+"""The SEC pool excludes ordinary-pool secondaries and the two standalone reports."""
 from collections import Counter
 from copy import deepcopy
 from datetime import datetime
@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import fetch_qingcheng_process_source as source
 import run_qingcheng_sec_process as sec
 
-EXCLUDED = ("顾问未加好友", "0元信息流")
+EXCLUDED = ("顾问未加好友", "0元信息流", "SEC进校复用", "SEC一对一复用")
 RETAINED = ("SEC未加好友", "SEC首期掉海", "SEC招生退费", "SEC内部复用")
 PERIOD = "20261120期"
 SNAPSHOT = ["20261117", "09"]
@@ -115,23 +115,27 @@ def test_excluded_leads_cannot_enter_image_totals_or_reminders(monkeypatch, tmp_
     review = sec._build_report(entry, rows(), {"period": PERIOD, "snapshot": SNAPSHOT, "rev": 42}, scoped, tmp_path)
     assert review["raw_rows"] == 4 and review["eligible_rows"] == 4
     assert sum(r["metrics"]["有效线索"] for r in rendered) == 20
-    assert {r["顾问账号"] for r in rendered} == {f"advisor{i}" for i in range(2, 6)}
-    assert all(p["account"] not in {"advisor0", "advisor1"} for group in review["reminders"] for p in group["people"])
+    assert {r["顾问账号"] for r in rendered} == {f"advisor{i}" for i in range(len(EXCLUDED),len(EXCLUDED)+len(RETAINED))}
+    assert all(p["account"] not in {f"advisor{i}" for i in range(len(EXCLUDED))}
+               for group in review["reminders"] for p in group["people"])
 
 
 @pytest.mark.parametrize("has_pool_rows", [True, False])
 def test_all_excluded_rows_skip_only_this_report(monkeypatch, tmp_path, has_pool_rows):
     entry, cfg, scoped = target()
     cfg["additional_reports"] = []
+    for report in cfg["reports"]:
+        if report["id"] in {"sec_school_reuse_consultant", "sec_one_to_one_reuse_consultant"}:
+            report["scheduled"] = True
     monkeypatch.setattr(sec, "_config", lambda **kwargs: deepcopy(cfg))
-    counts = {"顾问未加好友": 3, "0元信息流": 5} if has_pool_rows else {}
+    counts = {name:3 for name in EXCLUDED} if has_pool_rows else {}
     audit = {"snapshot": SNAPSHOT, "base_revision": 42, "raw_channel_counts": {**counts, "公域学霸": 1},
              "primary_secondary_counts": {"公海": counts, "公域": {"公域学霸": 1}}}
     monkeypatch.setattr(sec, "_latest_verified_snapshot", lambda *a: audit)
     touched = []
     def read(key, period, folder, *args):
         touched.append(folder.name)
-        assert key == "sec_public"
+        assert folder.name != "sec_order_reuse_consultant"
         return [], {"period": period, "snapshot": SNAPSHOT, "rev": 42}
     monkeypatch.setattr(sec, "_source_rows", read)
     monkeypatch.setattr(sec, "_build_report", lambda *a: {"period": PERIOD})
@@ -148,7 +152,7 @@ def test_ordinary_public_pool_still_contains_both_ordinary_secondaries(monkeypat
     path = tmp_path / "ordinary.ndjson"
     source.fetch("public_pool", PERIOD, path)
     selected = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    assert {r["渠道"] for r in selected} == set(EXCLUDED)
+    assert {r["渠道"] for r in selected} == set(source.PUBLIC_POOL_CHANNELS)
 
 
 def test_delivery_revision_probe_uses_the_same_report_exclusions(monkeypatch, tmp_path):

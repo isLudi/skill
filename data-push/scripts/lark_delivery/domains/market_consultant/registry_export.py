@@ -133,5 +133,16 @@ def records(ref,definition,kind,link_map=None):
                 fields['weekend_next_process_enabled'] = True
                 fields['weekend_next_process_minimum_post_leads'] = first['minimum_post_leads']
                 fields['process_weekdays'] = '[0,1,2,3,4,5,6]'
+        route=first.get('delivery_target')
+        if route:
+            if kind=='operator':
+                fields['目标群']=[{'id':route['chat_id']}]
+                fields['接收方式']='群聊'
+                fields['接收人']=[]
+                fields['运营备注']+='仅目标群调整；按年级最低值文字提醒和原生@按原规则保留。'
+            else:
+                fields['target_id']=route['id']
+                fields['chat_id']=route['chat_id']
+                fields['chat_display_name']=route['display_name']
         result.append(fields)
     return result

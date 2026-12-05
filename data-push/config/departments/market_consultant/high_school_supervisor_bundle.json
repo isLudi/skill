@@ -242,6 +242,12 @@
         "ties": "全部提醒",
         "member_unresolved": "plain_name_fallback",
         "preview_identity_resolution": "names_only_not_at_verified"
+      },
+      "delivery_target": {
+        "id": "app_gaoyang",
+        "chat_id": "oc_9dc33c5731ce57c03d0589a2ac1d2e99",
+        "display_name": "【APP】&【高阳】市场业务对接",
+        "enabled": true
       }
     },
     {
@@ -297,6 +303,12 @@
         "ties": "全部提醒",
         "member_unresolved": "plain_name_fallback",
         "preview_identity_resolution": "names_only_not_at_verified"
+      },
+      "delivery_target": {
+        "id": "tmk_gaoyang",
+        "chat_id": "oc_6eb68afaf15aa7ca366a50704868aabc",
+        "display_name": "【自营TMK】&【高阳】",
+        "enabled": true
       }
     }
   ],

@@ -5,6 +5,7 @@ import copy
 import errno
 import hashlib
 import json
+import logging
 import math
 import os
 import posixpath
@@ -50,6 +51,13 @@ REPLACE_INITIAL_DELAY_SECONDS = 0.25
 REPLACE_MAX_DELAY_SECONDS = 2.0
 RETRYABLE_REPLACE_ERRNOS = {errno.EACCES, errno.EPERM}
 RETRYABLE_REPLACE_WINERRORS = {5, 32, 33}
+LARK_READ_COMMANDS = {
+    ("im", "+messages-mget"),
+    ("im", "+messages-search"),
+    ("im", "+chat-messages-list"),
+    ("im", "+messages-resources-download"),
+}
+LARK_READ_RETRY_DELAYS_SECONDS = (1.0, 2.0, 4.0)
 
 
 class WorkflowError(RuntimeError):
@@ -695,7 +703,7 @@ def fetch_registered_source_bundle(
     cli: str | None = None,
 ) -> dict[str, Any]:
     executable = cli or resolve_lark_cli()
-    response = run_json_command(
+    response = run_lark_read_command(
         executable,
         [
             "im", "+messages-mget", "--message-ids", bundle["message_id"],
@@ -809,6 +817,56 @@ def run_json_command(
         message = error.get("message") or payload.get("message") or "command failed"
         raise WorkflowError(f"{message} (exit={completed.returncode})")
     return payload
+
+
+def run_lark_read_command(
+    executable: str,
+    args: list[str],
+    *,
+    cwd: Path | None = None,
+    timeout: int = 120,
+) -> dict[str, Any]:
+    command = tuple(args[:2])
+    if command not in LARK_READ_COMMANDS:
+        raise WorkflowError("Lark retry is restricted to registered read commands.")
+
+    download_path: Path | None = None
+    download_existed = False
+    if command == ("im", "+messages-resources-download"):
+        if cwd is None or "--output" not in args:
+            raise WorkflowError("A scoped download output is required for Lark reads.")
+        index = args.index("--output")
+        if index + 1 >= len(args):
+            raise WorkflowError("A scoped download output is required for Lark reads.")
+        download_path = (cwd / args[index + 1]).resolve()
+        if download_path.parent != cwd.resolve():
+            raise WorkflowError("Lark download output escaped the plan directory.")
+        download_existed = download_path.exists()
+
+    for attempt in range(len(LARK_READ_RETRY_DELAYS_SECONDS) + 1):
+        try:
+            return run_json_command(executable, args, cwd=cwd, timeout=timeout)
+        except (WorkflowError, subprocess.TimeoutExpired) as exc:
+            is_timeout = isinstance(exc, subprocess.TimeoutExpired) or (
+                "tls handshake timeout" in str(exc).casefold()
+            )
+            partial_download = download_path is not None and (
+                download_existed or download_path.exists()
+            )
+            if (
+                not is_timeout
+                or partial_download
+                or attempt == len(LARK_READ_RETRY_DELAYS_SECONDS)
+            ):
+                raise
+            logging.getLogger(__name__).warning(
+                "Lark read %s timed out; retrying (%d/%d).",
+                command[1],
+                attempt + 1,
+                len(LARK_READ_RETRY_DELAYS_SECONDS),
+            )
+            time.sleep(LARK_READ_RETRY_DELAYS_SECONDS[attempt])
+    raise AssertionError("unreachable")
 
 
 def _windows_lark_cli_launchers() -> list[Path]:
@@ -1067,7 +1125,7 @@ def list_chat_messages_bot(
         ]
         if page_token:
             command.extend(["--page-token", page_token])
-        result = run_json_command(
+        result = run_lark_read_command(
             cli,
             command,
             timeout=180,
@@ -1131,7 +1189,7 @@ def discover_live_messages(
             ]
         )
         try:
-            result = run_json_command(cli, command, timeout=120)
+            result = run_lark_read_command(cli, command, timeout=120)
             items = list(result.get("data", {}).get("messages", []))
             raw_messages.extend(items)
         except (WorkflowError, subprocess.TimeoutExpired):
@@ -1146,7 +1204,7 @@ def discover_live_messages(
             )
     explicit_message_ids = explicit_message_ids or set()
     if explicit_message_ids:
-        exact = run_json_command(
+        exact = run_lark_read_command(
             cli,
             [
                 "im",
@@ -1377,7 +1435,7 @@ def download_message(
     family_id = family["id"]
     output_name = f"{family_id}__{message['message_id']}.xlsx"
     cli = resolve_lark_cli()
-    payload = run_json_command(
+    payload = run_lark_read_command(
         cli,
         [
             "im",
@@ -1431,7 +1489,7 @@ def prepare_source_bundle_inputs(
             for index, item in enumerate(relevant_files, start=1):
                 output_name = f"source_bundle_{bundle['id']}_{index:02d}.xlsx"
                 requested_path = (output_dir / output_name).resolve()
-                payload = run_json_command(
+                payload = run_lark_read_command(
                     cli,
                     [
                         "im", "+messages-resources-download",

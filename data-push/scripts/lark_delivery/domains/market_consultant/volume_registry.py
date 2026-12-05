@@ -8,7 +8,8 @@ def operator_record(ref, definition):
     spec = definition['volume_report']
     business_channels = spec.get('business_channels', [channel])
     source_values = spec.get('source_values', [channel])
-    metrics = ['预估量级','实际进量','线索留存率','人均带班','量级完成度']
+    columns=spec.get('display_columns',list(IMAGE_COLUMNS))
+    metrics = [c for c in columns if c not in {'期次','年级'}]
     return {'申请编号':ref, '申请部门':['市场顾问部'],
         '申请状态':['已上线' if definition['schedule']['enabled'] else '待上线'],
         '渠道标准名称':channel+'进量播报', '原始渠道示例':'；'.join(business_channels), '目标群':[{'id':target['chat_id']}],
@@ -23,6 +24,6 @@ def operator_record(ref, definition):
         '提醒对象':['不提醒'],
         '过程文字提醒名次':['不适用'], '转化文字提醒名次':['不适用'],
         '过程指标（逐项勾选）':metrics, '转化指标（逐项勾选）':[],
-        '过程指标展示顺序（选填）':'、'.join(IMAGE_COLUMNS), '转化指标展示顺序（选填）':'',
-        '展示总计行':True, '图片分组与排版':'一张分年级进量表，深蓝表头与总计行，线索留存率和量级完成度使用进度条。',
+        '过程指标展示顺序（选填）':'、'.join(columns), '转化指标展示顺序（选填）':'',
+        '展示总计行':True, '图片分组与排版':'一张分年级进量表，深蓝表头与总计行；'+('线索留存率和量级完成度使用进度条。' if '线索留存率' in columns else '仅量级完成度使用进度条，不展示线索留存率。'),
         '运营备注':'每天播报进量数据。按年级汇总原始分子、分母后计算，总计同口径重算，文字提示完成度最低的一个年级。'}

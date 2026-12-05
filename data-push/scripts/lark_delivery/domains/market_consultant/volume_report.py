@@ -206,8 +206,12 @@ def build_total_row(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def render_image(rows: list[dict[str, Any]], output: Path) -> dict[str, Any]:
-    widths = (190, 120, 150, 150, 155, 145, 155)
+def render_image(rows: list[dict[str, Any]], output: Path, *, columns=None) -> dict[str, Any]:
+    columns=tuple(IMAGE_COLUMNS if columns is None else columns)
+    if columns not in (IMAGE_COLUMNS,tuple(c for c in IMAGE_COLUMNS if c!='线索留存率')):
+        raise ValueError('Unreviewed volume display columns')
+    sizes=dict(zip(IMAGE_COLUMNS,(190,120,150,150,155,145,155)))
+    widths=tuple(sizes[column] for column in columns)
     row_height, header_height = 68, 76
     rendered_rows = [*rows, build_total_row(rows)]
     width, height = sum(widths), header_height + row_height * len(rendered_rows)
@@ -215,7 +219,7 @@ def render_image(rows: list[dict[str, Any]], output: Path) -> dict[str, Any]:
     draw = ImageDraw.Draw(image)
     font, bold_font, header_font = _find_font(24), _find_font(24, True), _find_font(25, True)
     x = 0
-    for column, cell_width in zip(IMAGE_COLUMNS, widths):
+    for column, cell_width in zip(columns, widths):
         draw.rectangle((x, 0, x + cell_width, header_height), fill=REPORT_COLORS["header"],
                        outline=REPORT_COLORS["grid"], width=1)
         _center_text(draw, (x, 0, x + cell_width, header_height), column, header_font,
@@ -224,7 +228,7 @@ def render_image(rows: list[dict[str, Any]], output: Path) -> dict[str, Any]:
     for index, row in enumerate(rendered_rows):
         is_total = row["年级"] == "总计"
         top, x = header_height + index * row_height, 0
-        for column, cell_width in zip(IMAGE_COLUMNS, widths):
+        for column, cell_width in zip(columns, widths):
             draw.rectangle((x, top, x + cell_width, top + row_height),
                            fill=REPORT_COLORS["header"] if is_total else REPORT_COLORS["body"],
                            outline=REPORT_COLORS["grid"], width=1)
@@ -247,8 +251,9 @@ def render_image(rows: list[dict[str, Any]], output: Path) -> dict[str, Any]:
     image.save(output, format="PNG")
     return {"width": width, "height": height, "row_count": len(rows), "total_row_count": 1,
             "total_row": rendered_rows[-1], "sort": "年级固定升序，总计置底",
-            "grade_order": list(REPORT_GRADE_ORDER), "progress_bar_fields": list(REPORT_BAR_COLORS),
-            "progress_bar_colors": REPORT_BAR_COLORS, "colors": REPORT_COLORS}
+            "grade_order": list(REPORT_GRADE_ORDER), "display_columns":list(columns),
+            "progress_bar_fields": [c for c in REPORT_BAR_COLORS if c in columns],
+            "progress_bar_colors": {c:v for c,v in REPORT_BAR_COLORS.items() if c in columns}, "colors": REPORT_COLORS}
 
 
 def build_markdown(period: str, rows: list[dict[str, Any]], abnormal: Mapping[str, Mapping[str, Any]]) -> str:

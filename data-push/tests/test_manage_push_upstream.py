@@ -70,7 +70,7 @@ def test_reviewed_traffic_field_count_is_bound_to_the_release():
     assert _updated_binding(updated, evidence, args) is None
 
 
-@pytest.mark.parametrize("kind,fields", [("process", 33), ("process", 50), ("process", 51), ("conversion", 31), ("conversion", 48), ("conversion", 49)])
+@pytest.mark.parametrize("kind,fields", [("process", 33), ("process", 50), ("process", 51), ("process", 56), ("conversion", 31), ("conversion", 48), ("conversion", 49)])
 def test_qingcheng_evidence_accepts_only_reviewed_field_counts(kind, fields):
     target = "tblTrafficFields"
     periods = {period: {"row_count": 1, "channel_counts": {"私域表单": 1}, "snapshots": [["20261115", "14"]]}

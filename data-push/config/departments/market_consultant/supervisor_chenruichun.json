@@ -2,9 +2,9 @@
   "schema_version": 1,
   "domain": "market_consultant",
   "channel_id": "supervisor_chenruichun",
-  "channel": "陈瑞春",
+  "channel": "朱汉祺IP",
   "channels": [
-    "陈瑞春"
+    "朱汉祺IP"
   ],
   "adapter": "market-chenruichun-daily-v1",
   "source": {
@@ -15,8 +15,11 @@
     "raw_table_name": "市场顾问原始数据",
     "channel_match": {
       "field": "渠道",
-      "match_mode": "contains",
-      "keyword": "陈瑞春",
+      "match_mode": "contains_any",
+      "keywords": [
+        "朱博士",
+        "朱汉祺"
+      ],
       "case_sensitive": true
     },
     "report_profile": "supervisor-video49",
@@ -37,8 +40,8 @@
   "targets": [
     {
       "id": "chenruichun_core",
-      "chat_id": "oc_510ee233f666207fbda3a4ec473bf388",
-      "display_name": "💪1030期【春春】大麦「市场顾问部」",
+      "chat_id": "oc_a9d8b5c199c4602466eab5be43f7db3c",
+      "display_name": "🔥1204期【朱博士IP】对接群「市场顾问部」",
       "enabled": true
     }
   ],
@@ -61,7 +64,7 @@
       "高三"
     ],
     "excluded_grades": [],
-    "minimum_post_leads": 6,
+    "minimum_post_leads": 5,
     "show_totals": true,
     "column_order": {
       "process": [
@@ -126,7 +129,7 @@
   "components": [
     {
       "id": "chenruichun_all",
-      "label": "陈瑞春",
+      "label": "朱汉祺IP",
       "grain": "顾问"
     }
   ]

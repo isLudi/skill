@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fetch_qingcheng_process_source import fetch, probe_revision, prune_old_slot_dirs, shared_fetch
+from fetch_qingcheng_process_source import SEC_POOL_EXCLUDED_CHANNELS, fetch, probe_revision, prune_old_slot_dirs, shared_fetch
 from lark_delivery.integrations.push_platform import shared_base_snapshot
 from qingcheng_sec_source import latest_verified_snapshot, prepare_source_rows
 from qingcheng_schedule import require_delivery_window
@@ -40,7 +40,8 @@ CONFIG_PATH = SKILL / "config/departments/qingcheng/sec_process_batch.json"
 REQUEST_DIR = CONFIG_PATH.parent
 STATE = WORKSPACE / "runtime/qingcheng-sec-process-batch"
 REPORT_IDS = ("sec_no_friend_supervisor", "sec_first_period_drop_supervisor",
-              "sec_public_consultant", "sec_order_reuse_consultant", "sec_public_supervisor")
+              "sec_public_consultant", "sec_order_reuse_consultant", "sec_public_supervisor",
+              "sec_school_reuse_consultant", "sec_one_to_one_reuse_consultant")
 GRADES = ["高一", "高二", "高三", "初三"]
 COLUMNS = {"期次", "年级", "主管", "顾问", "带班人数", "退前线索", "有效线索",
            "好友率", "等待时长", "24h首call", "沟通率", "外呼时长", "外呼频次", "总通时"}
@@ -66,7 +67,7 @@ def _config(*, validate_reports: bool = True) -> dict:
     if cfg["source"]["snapshot_policy"] != "latest_complete_current_period":
         raise ValueError("SEC snapshot policy differs")
     if [entry["id"] for entry in cfg["reports"]] != list(REPORT_IDS):
-        raise ValueError("The five SEC reports or their delivery order differ")
+        raise ValueError("The SEC reports or their delivery order differ")
     if cfg["source"]["sources"] != {
             "sec_public": {"match": {"一级渠道": "公域", "渠道": "公域学霸", "部门": "SEC"}},
             "sec_order_reuse": {"match": {"一级渠道": "公海"}}}:
@@ -90,6 +91,8 @@ def _validate_entry(entry: dict) -> None:
         "sec_public_consultant": ("sec_public", None, "公域", "顾问", 3, True, "invite_then_text", "oc_a8e793c81080ebf5b14dd22bd83a05a1"),
         "sec_order_reuse_consultant": ("sec_order_reuse", None, "公海", "顾问", 3, True, "invite_then_text", "oc_a8e793c81080ebf5b14dd22bd83a05a1"),
         "sec_public_supervisor": ("sec_public", None, "公域", "主管", 5, False, "invite_then_text", "oc_a9e3165a2509e9878fae04dc8394f6b0"),
+        "sec_school_reuse_consultant": ("sec_order_reuse", "SEC进校复用", "SEC进校复用", "顾问", 3, True, "invite_then_text", "oc_a8e793c81080ebf5b14dd22bd83a05a1"),
+        "sec_one_to_one_reuse_consultant": ("sec_order_reuse", "SEC一对一复用", "SEC一对一复用", "顾问", 3, True, "invite_then_text", "oc_a8e793c81080ebf5b14dd22bd83a05a1"),
     }
     if tuple(entry[field] for field in ("source", "secondary_channel", "channel_name", "level",
                                         "minimum_leads", "split_grade", "unresolved_mention_action", "chat_id")) != expected[entry["id"]]:
@@ -97,9 +100,13 @@ def _validate_entry(entry: dict) -> None:
     expected_department = "SEC" if entry["secondary_channel"] else None
     if entry.get("department") != expected_department:
         raise ValueError(f"SEC report department differs: {entry['id']}")
-    expected_exclusions = ["顾问未加好友", "0元信息流"] if entry["id"] == "sec_order_reuse_consultant" else []
+    expected_exclusions = list(SEC_POOL_EXCLUDED_CHANNELS) if entry["id"] == "sec_order_reuse_consultant" else []
     if entry.get("excluded_secondary_channels", []) != expected_exclusions:
         raise ValueError(f"SEC report secondary exclusions differ: {entry['id']}")
+    if type(entry.get("scheduled", True)) is not bool:
+        raise ValueError(f"SEC report scheduled state must be boolean: {entry['id']}")
+    if type(entry.get("show_total", True)) is not bool:
+        raise ValueError(f"SEC report total-row setting must be boolean: {entry['id']}")
     _request(entry)
 
 
@@ -122,6 +129,9 @@ def _request(entry: dict) -> dict:
             or (entry["level"] == "主管" and "主管" not in columns)
             or (entry["level"] == "顾问" and "顾问" not in columns)):
         raise ValueError(f"SEC Base display columns differ: {entry['id']}")
+    total_choice = request["report"].get("process_show_total")
+    if total_choice is not None and total_choice is not entry.get("show_total", True):
+        raise ValueError(f"SEC Base total-row choice differs: {entry['id']}")
     return request
 
 
@@ -222,7 +232,8 @@ def _build_report(entry: dict, source_rows: list[dict], manifest: dict, cfg: dic
     _table_image(grouped, columns, image, entry["level"], manifest["period"], entry["channel_name"],
                  split_grade=entry["split_grade"],
                  bar_specs={field: (spec["min"], spec["max"], spec["color"]) for field, spec in bars.items()},
-                 integer_fields=frozenset(cfg["visual"]["integer_fields"]))
+                 integer_fields=frozenset(cfg["visual"]["integer_fields"]),
+                 show_total=entry.get("show_total", True))
     lines = [f"## 🔥 **【{manifest['period']}】{entry['channel_name']}渠道{entry['level']}过程数据播报**", "",
              "![过程数据](process.png)", ""]
     lines.extend(f"- {item['grade'] + '年级' if item['grade'] else ''}好友率较低的{entry['level']}："
@@ -359,7 +370,8 @@ def _reverify(entry: dict, cfg: dict, prior: dict, receipt_path: Path) -> dict:
     return {"status": "sent_verified", "message_id": message_id, "receipt": str(receipt_path)}
 
 
-def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, output: Path, slot: datetime) -> dict:
+def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, output: Path, slot: datetime, *,
+             require_native_mentions: bool = False) -> dict:
     receipt_path = output / "send_receipt.json"
     settled = _receipt_status(receipt_path)
     if settled:
@@ -382,6 +394,8 @@ def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, output: Path,
     resolved, display, text_only = _resolve(entry, review, member_ids,
                                             chat_id=entry["chat_id"],
                                             sender_open_id=cfg["sender"]["open_id"])
+    if require_native_mentions and text_only:
+        raise ValueError("This explicit group preview requires verified native mentions; retry the failed read before sending")
     image = output / review["image"]
     image_key = upload_image(image, "bot", 90)
     markdown = _render(review, resolved, display, text_only, image_key)
@@ -455,6 +469,11 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
     results = {}
     for entry in cfg["reports"]:
         try:
+            if type(entry.get("scheduled", True)) is not bool:
+                raise ValueError("SEC report scheduled state must be boolean")
+            if not entry.get("scheduled", True):
+                results[entry["id"]] = {"status": "skipped_schedule_disabled", "reason": "Awaiting preview review"}
+                continue
             _validate_entry(entry)
             results[entry["id"]] = _receipt_status(output / entry["id"] / "send_receipt.json")
         except Exception as exc:
@@ -609,7 +628,9 @@ def main() -> None:
         if "internal_books" in cfg.get("additional_reports", []):
             additional.append(internal_books_definition(cfg)[0]["id"])
         print(json.dumps({"status": "valid", "task": cfg["windows_task_name"],
-                          "reports": [entry["id"] for entry in cfg["reports"]] + additional}, ensure_ascii=True))
+                          "reports": [entry["id"] for entry in cfg["reports"]] + additional,
+                          "active_reports": [entry["id"] for entry in cfg["reports"] if entry.get("scheduled", True)] + additional,
+                          "pending_reports": [entry["id"] for entry in cfg["reports"] if not entry.get("scheduled", True)]}, ensure_ascii=True))
         return
     with run_scope(CONFIG_PATH, "sec_process_batch") as scope:
         scope.event("run_started", confirmed=True)
@@ -619,7 +640,7 @@ def main() -> None:
                           "reports": result["reports"]}, ensure_ascii=True, indent=2))
         scope.adopt(result)
         failed = any(value["status"] not in {"sent_verified", resend.UNVERIFIABLE,
-                                             "skipped_no_source_rows", "skipped_no_eligible_rows"}
+                                             "skipped_no_source_rows", "skipped_no_eligible_rows", "skipped_schedule_disabled"}
                      for value in result["reports"].values())
         scope.exit_code = 1 if failed else 0
         if failed:

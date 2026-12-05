@@ -4,6 +4,7 @@ import errno
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -41,6 +42,8 @@ from governed_temp_table_sync import (  # noqa: E402
     read_records,
     replace_file_with_retry,
     resolve_lark_cli,
+    run_json_command,
+    run_lark_read_command,
     select_messages,
     select_source_records_for_merge,
     sha256_file,
@@ -199,6 +202,94 @@ def _inject_dual_external_link(workbook_path: Path, external_path: Path) -> None
             _xml_bytes(external_relationships),
         )
     temporary_path.replace(workbook_path)
+
+
+class LarkReadRetryTests(unittest.TestCase):
+    def test_registered_reads_retry_tls_timeout_and_preserve_arguments(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            cwd = Path(directory)
+            for operation in (
+                "+messages-mget",
+                "+messages-search",
+                "+chat-messages-list",
+                "+messages-resources-download",
+            ):
+                with self.subTest(operation=operation):
+                    args = ["im", operation]
+                    if operation == "+messages-resources-download":
+                        args.extend(["--output", "source.xlsx"])
+                    with mock.patch(
+                        "governed_temp_table_sync.run_json_command",
+                        side_effect=[WorkflowError("net/http: TLS handshake timeout"), {"ok": True}],
+                    ) as run, mock.patch("governed_temp_table_sync.time.sleep") as sleep:
+                        self.assertEqual(run_lark_read_command("lark-cli", args, cwd=cwd), {"ok": True})
+                    self.assertEqual(run.call_count, 2)
+                    self.assertEqual(run.call_args_list[0], run.call_args_list[1])
+                    sleep.assert_called_once_with(1.0)
+
+    def test_read_timeout_has_bounded_attempts(self) -> None:
+        with mock.patch(
+            "governed_temp_table_sync.run_json_command",
+            side_effect=subprocess.TimeoutExpired("lark-cli", 60),
+        ) as run, mock.patch("governed_temp_table_sync.time.sleep") as sleep:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                run_lark_read_command("lark-cli", ["im", "+messages-mget"])
+        self.assertEqual(run.call_count, 4)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [1.0, 2.0, 4.0])
+
+    def test_permission_error_is_not_retried(self) -> None:
+        with mock.patch(
+            "governed_temp_table_sync.run_json_command",
+            side_effect=WorkflowError("permission denied"),
+        ) as run, mock.patch("governed_temp_table_sync.time.sleep") as sleep:
+            with self.assertRaisesRegex(WorkflowError, "permission denied"):
+                run_lark_read_command("lark-cli", ["im", "+messages-mget"])
+        self.assertEqual(run.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_partial_download_is_not_retried_or_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            cwd = Path(directory)
+            partial = cwd / "source.xlsx"
+
+            def fail_after_partial(*args: object, **kwargs: object) -> None:
+                partial.write_bytes(b"partial")
+                raise subprocess.TimeoutExpired("lark-cli", 60)
+
+            with mock.patch(
+                "governed_temp_table_sync.run_json_command", side_effect=fail_after_partial
+            ) as run, mock.patch("governed_temp_table_sync.time.sleep") as sleep:
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    run_lark_read_command(
+                        "lark-cli", ["im", "+messages-resources-download", "--output", "source.xlsx"], cwd=cwd
+                    )
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(partial.read_bytes(), b"partial")
+            sleep.assert_not_called()
+
+    def test_write_commands_cannot_use_read_retry_and_remain_single_attempt(self) -> None:
+        with mock.patch("governed_temp_table_sync.run_json_command") as run:
+            with self.assertRaisesRegex(WorkflowError, "restricted"):
+                run_lark_read_command("lark-cli", ["im", "+messages-reply"])
+            run.assert_not_called()
+        result = SimpleNamespace(
+            returncode=1,
+            stdout=json.dumps({"ok": False, "error": {"message": "TLS handshake timeout"}}),
+            stderr="",
+        )
+        with mock.patch("governed_temp_table_sync.subprocess.run", return_value=result) as run:
+            with self.assertRaisesRegex(WorkflowError, "TLS handshake timeout"):
+                run_json_command("lark-cli", ["im", "+messages-reply"])
+            self.assertEqual(run.call_count, 1)
+
+    def test_download_cannot_escape_plan_directory(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch("governed_temp_table_sync.run_json_command") as run:
+                with self.assertRaisesRegex(WorkflowError, "escaped"):
+                    run_lark_read_command(
+                        "lark-cli", ["im", "+messages-resources-download", "--output", "../source.xlsx"], cwd=Path(directory)
+                    )
+                run.assert_not_called()
 
 
 class MergeWorkflowTests(unittest.TestCase):

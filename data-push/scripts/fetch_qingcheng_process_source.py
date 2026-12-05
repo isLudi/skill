@@ -28,6 +28,8 @@ PRIMARY = {"public_pool": "公海", "private": "私域", "douyin_dm": "抖音私
 LIVE_CHANNELS = {"partner_shandong_live": "山东直播间", "partner_jiangsu_live": "江苏直播间"}
 PRIVATE_CHANNELS = ("私域表单", "私域品效", "表单浙江", "表单江苏")
 PUBLIC_POOL_CHANNELS = ("顾问未加好友", "0元信息流")
+SEC_POOL_EXCLUDED_CHANNELS = (*PUBLIC_POOL_CHANNELS, "SEC进校复用", "SEC一对一复用")
+SEC_REPORT_SECONDARY_CHANNELS = frozenset({"SEC未加好友", "SEC首期掉海", "SEC进校复用", "SEC一对一复用"})
 MERGED_POOL_CHANNELS = (*PUBLIC_POOL_CHANNELS, "SEC未加好友", "SEC首期掉海", "SEC招生退费", "SEC内部复用",
                         "SEC一对一复用", "SECAI提效复用", "SEC进校复用")
 LOCAL_PRIMARY_CHANNELS = ("本地化", "APP")
@@ -91,11 +93,11 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
     condition = [["一级渠道", "==", PRIMARY[channel]], ["期次", "==", period]]
     if excluded_secondary_channels:
         if (channel != "sec_order_reuse" or secondary_channel is not None
-                or tuple(excluded_secondary_channels) != PUBLIC_POOL_CHANNELS):
+                or tuple(excluded_secondary_channels) != SEC_POOL_EXCLUDED_CHANNELS):
             raise ValueError("Unreviewed SEC report secondary exclusions")
         condition.extend(["渠道", "!=", name] for name in excluded_secondary_channels)
     if secondary_channel is not None:
-        if channel != "sec_order_reuse" or secondary_channel not in {"SEC未加好友", "SEC首期掉海"}:
+        if channel != "sec_order_reuse" or secondary_channel not in SEC_REPORT_SECONDARY_CHANNELS:
             raise ValueError("Unreviewed SEC report secondary channel")
         condition.append(["渠道", "==", secondary_channel])
     if channel == "douyin_dm":
@@ -259,11 +261,11 @@ def probe_revision(channel: str, period: str, output: Path, *, secondary_channel
         conditions = [["期次", "==", period]]
     if excluded_secondary_channels:
         if (channel != "sec_order_reuse" or secondary_channel is not None
-                or tuple(excluded_secondary_channels) != PUBLIC_POOL_CHANNELS):
+                or tuple(excluded_secondary_channels) != SEC_POOL_EXCLUDED_CHANNELS):
             raise ValueError("Unreviewed SEC report secondary exclusions")
         conditions.extend(["渠道", "!=", name] for name in excluded_secondary_channels)
     if secondary_channel is not None:
-        if channel != "sec_order_reuse" or secondary_channel not in {"SEC未加好友", "SEC首期掉海"}:
+        if channel != "sec_order_reuse" or secondary_channel not in SEC_REPORT_SECONDARY_CHANNELS:
             raise ValueError("Unreviewed SEC report secondary channel")
         conditions.append(["渠道", "==", secondary_channel])
     if channel == "douyin_dm":

@@ -84,6 +84,13 @@ def read(definition, target, directory, slot=None):
 
 
 def guard(context):
+    if context.get('delivery_route'):
+        from .high_school_channel_routes import validate_context
+        validate_context(context)
+    elif context['definition'].get('channel_id')=='high_school_supervisor_bundle':
+        routed_ids={c['id'] for c in context['definition']['components'] if c.get('delivery_target')}
+        if routed_ids.intersection(context.get('component_ids',[])):
+            raise ValueError('This channel must use its registered destination group')
     if context['definition'].get('adapter') == 'market-volume-v1':
         from .volume_adapter import guard as volume_guard
         return volume_guard(context)

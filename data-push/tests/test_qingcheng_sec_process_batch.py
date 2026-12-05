@@ -70,7 +70,7 @@ def test_one_sec_report_failure_does_not_block_other_reports(monkeypatch, tmp_pa
     monkeypatch.setattr(sec, "_latest_verified_snapshot", lambda period, cfg: {
         "snapshot": ["20260929", "10"],
         "raw_channel_counts": {"公域学霸": 10, "SEC未加好友": 10, "SEC首期掉海": 10,
-                               "SEC招生退费": 0}})
+                               "SEC招生退费": 0, "SEC进校复用": 10, "SEC一对一复用": 10}})
     monkeypatch.setattr(sec, "_source_rows", lambda source, period, output, audit, cfg: (
         [{"渠道": "SEC未加好友"}], {"rev": 42, "snapshot": ["20260929", "10"], "period": period}))
     monkeypatch.setattr(sec, "_build_report", lambda entry, rows, manifest, cfg, output: {"period": manifest["period"]})
@@ -83,7 +83,10 @@ def test_one_sec_report_failure_does_not_block_other_reports(monkeypatch, tmp_pa
     monkeypatch.setattr(sec, "_deliver", deliver)
     result = sec.run(now=now, output=tmp_path)
     assert result["reports"]["sec_no_friend_supervisor"]["status"] == "blocked"
-    assert [result["reports"][report]["status"] for report in sec.REPORT_IDS[1:]] == ["sent_verified"] * 4
+    cfg = sec._config()
+    for entry in cfg["reports"][1:]:
+        assert result["reports"][entry["id"]]["status"] == (
+            "sent_verified" if entry.get("scheduled", True) else "skipped_schedule_disabled")
     assert json.loads((tmp_path / "batch.json").read_text(encoding="utf-8"))["reports"] == result["reports"]
 
 

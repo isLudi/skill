@@ -77,7 +77,8 @@ def test_sec_one_report_failure_does_not_block_any_sibling(monkeypatch, tmp_path
     monkeypatch.setattr(sec, "_config", lambda **kwargs: deepcopy(cfg))
     failed = "sec_no_friend_supervisor"
     monkeypatch.setattr(sec, "_latest_verified_snapshot", lambda *a: {"snapshot": SNAPSHOT,
-        "raw_channel_counts": {"公域学霸": 1, "SEC未加好友": 1, "SEC首期掉海": 1, "SEC内部复用": 1}})
+        "raw_channel_counts": {"公域学霸": 1, "SEC未加好友": 1, "SEC首期掉海": 1, "SEC内部复用": 1,
+                               "SEC进校复用": 1, "SEC一对一复用": 1}})
     def get_rows(key, period, folder, audit, scoped):
         if fault == "source" and folder.name == failed:
             raise ValueError("one source failed")
@@ -101,8 +102,10 @@ def test_sec_one_report_failure_does_not_block_any_sibling(monkeypatch, tmp_path
         (folder / ("send_receipt.json" if fault == "receipt" else "source_version.json")).write_text("{", encoding="utf-8")
     result = sec.run(now=SLOT, output=tmp_path)
     assert result["reports"][failed]["status"] == "blocked"
-    assert all(v["status"] == "sent_verified" for key, v in result["reports"].items() if key != failed)
-    assert set(delivered) >= set(sec.REPORT_IDS) - {failed}
+    pending = {entry["id"] for entry in cfg["reports"] if not entry.get("scheduled", True)}
+    assert all(v["status"] == ("skipped_schedule_disabled" if key in pending else "sent_verified")
+               for key, v in result["reports"].items() if key != failed)
+    assert set(delivered) >= set(sec.REPORT_IDS) - {failed} - pending
 
 
 def test_sec_versions_belong_to_each_message_and_verified_receipts_survive(monkeypatch, tmp_path):

@@ -7,7 +7,12 @@
   "status": "preview_only",
   "schedule_enabled": false,
   "source": {
-    "excluded_secondary_channels": ["顾问未加好友", "0元信息流"],
+    "excluded_secondary_channels": [
+      "顾问未加好友",
+      "0元信息流",
+      "SEC进校复用",
+      "SEC一对一复用"
+    ],
     "base_token": "QOVib6QCXaUvJ2s2PsbcnMmsnGg",
     "table_id": "tblXU4tla3bY36DE",
     "view_id": "vewO4yxS3O",

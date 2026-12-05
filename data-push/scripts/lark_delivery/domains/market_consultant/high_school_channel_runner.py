@@ -11,6 +11,9 @@ CLEAN = {'sent_verified','duplicate_suppressed','prepared','skipped_no_source_ro
 
 
 def round_once(definition,target,db,state,slot,token,time_guard,preflight,log):
+    if any(c.get('delivery_target') for c in definition['components']):
+        from .high_school_channel_routes import round_once as routed_round
+        return routed_round(definition,target,db,state,slot,token,time_guard,preflight,log)
     adapter = adapter_for(definition)
     delivery.init(db)
     outcomes,settled = {},set()

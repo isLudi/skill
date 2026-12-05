@@ -3,14 +3,14 @@
   "domain": "qingcheng",
   "execution_surface": "local",
   "task_key": "qingcheng.process",
-  "release_name": "qing2lark_guocheng-238376",
+  "release_name": "qing2lark_guocheng-239374",
   "target_table_id": "tblXU4tla3bY36DE",
   "schedule_interval_hours": 4,
   "schedule_start_minute": 40,
   "schedule_anchor_hour": 21,
   "source_hash_algorithm": "sha256-utf8-ver-getCode",
-  "bound_execution_id": 185633793,
-  "bound_execution_start": "2026-12-01T19:23:28+08:00",
+  "bound_execution_id": 186373849,
+  "bound_execution_start": "2026-12-05T14:39:46+08:00",
   "upstream": {
     "project_id": 308,
     "folder": "吕帅",
@@ -19,42 +19,42 @@
     "task_id": 47728,
     "nezha_task_id": 67318,
     "owner": "lvshuai01",
-    "published_version": "V64",
-    "version_id": 238376,
-    "exec_file_id": 915720,
-    "source_sha256": "e4db12f69ae03b7dd6f093dd837a16bdd7446544e6b73bd33d80e1f4ef9c9803",
+    "published_version": "V66",
+    "version_id": 239374,
+    "exec_file_id": 918752,
+    "source_sha256": "63dce6283aa08b4f8c57986497bc85bcff01c4f96d329780f97ba300ccf35fd9",
     "audit_schema": "market2lark-two-period-audit-v1",
     "table_id": "tblXU4tla3bY36DE",
-    "audit_field_count": 51
+    "audit_field_count": 56
   },
   "release_review": {
-    "reference": "C:\\Users\\lvshuai01\\.codex\\work\\qingcheng_app_province_20261201\\base_verification.json",
+    "reference": "C:\\Users\\lvshuai01\\.gemini\\antigravity\\scratch\\old_table_migration_20261204\\wave3_acceptance\\kyuubi_vs_base_reconciliation.json",
     "association": "explicitly_reviewed_mapping",
-    "verified_at": "2026-12-01T11:36:32.263304+00:00",
+    "verified_at": "2026-12-05T07:01:42.895291+00:00",
     "target_table_id": "tblXU4tla3bY36DE",
-    "rows": 16705,
+    "rows": 31425,
     "business_periods": [
       "20261127期",
       "20261204期"
     ],
-    "audit_field_count": 51,
+    "audit_field_count": 56,
     "stage_logs": [
       {
-        "stage_id": 187236235,
-        "sha256": "83e162078e40a9c4ddbfd79a44b923dbc0f0c0bcac5cccf8ea9c116a8673e0c8"
+        "stage_id": 187966963,
+        "sha256": "a9020f2b03717f49ba405597c41be4e3df06c1649c19ed8514bbf62aded62a34"
       }
     ],
-    "version_id": 238376,
-    "version_label": "V64",
-    "published_at": "2026-12-01 19:21:28",
-    "source_sha256": "e4db12f69ae03b7dd6f093dd837a16bdd7446544e6b73bd33d80e1f4ef9c9803",
-    "exec_file_id": 915720,
-    "execution_id": 185633793,
-    "execution_period": "2026-12-01T17:00:00+08:00",
-    "execution_start": "2026-12-01T19:23:28+08:00",
+    "version_id": 239374,
+    "version_label": "V66",
+    "published_at": "2026-12-05 14:38:54",
+    "source_sha256": "63dce6283aa08b4f8c57986497bc85bcff01c4f96d329780f97ba300ccf35fd9",
+    "exec_file_id": 918752,
+    "execution_id": 186373849,
+    "execution_period": "2026-12-05T14:00:00+08:00",
+    "execution_start": "2026-12-05T14:39:46+08:00",
     "controlled_execution_receipt": {
-      "path": "C:\\Users\\lvshuai01\\.codex\\runtime\\usql-web-query-operator\\tiangong2-task\\qingcheng-app-province-20261201\\qing2lark_guocheng\\execute-task-once\\task_execution_receipt_103625_20261201T112316Z_d3daac36aec2.json",
-      "sha256": "c4999f34ea47a8248be94c055b93040110f0ec44068e08a020d583df3ccf10cf"
+      "path": "C:\\Users\\lvshuai01\\.codex\\runtime\\usql-web-query-operator\\tiangong2-task\\execution-receipts\\task_execution_receipt_103625_20261205T063931Z_9af7f47734c3.json",
+      "sha256": "8456a46bb1d4f2b6e7a795bf85b5f138d193bd27e092f16702026479ee283c49"
     }
   }
 }

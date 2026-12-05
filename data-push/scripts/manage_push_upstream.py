@@ -292,7 +292,7 @@ def _market_evidence(bundle, binding, scope, period, execution, final_log, targe
 
 def _qingcheng_evidence(log, task_key, target):
     process = task_key == "qingcheng.process"
-    prefix, supported_fields, label = ("process", (33, 50, 51), "过程") if process else ("conversion", (31, 48, 49), "转化")
+    prefix, supported_fields, label = ("process", (33, 50, 51, 56), "过程") if process else ("conversion", (31, 48, 49), "转化")
     manifests = [json.loads(row) for row in re.findall(r"^" + prefix + r"表快照清单：(\{[^\r\n]+\})$", log, re.M)]
     if not manifests or any(manifest != manifests[0] for manifest in manifests[1:]):
         raise ValueError("missing or inconsistent Qingcheng snapshot manifest")

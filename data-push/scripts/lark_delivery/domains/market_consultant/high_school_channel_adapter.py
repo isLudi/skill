@@ -56,6 +56,8 @@ def prepare(definition, target, *, state_dir=None, report_type='auto', slot=None
                   and (channel is None or component['label'] == channel)]
     if len(components)!=1 or (component_ids is not None and component_ids != [components[0]['id']]):
         raise ValueError('Prepare exactly one registered logical channel')
+    from .high_school_channel_routes import validate_component
+    validate_component(components[0])
     at = datetime.now(TZ)
     section = scheduled_report_type(at) if report_type=='auto' else report_type
     if section not in {'process','result'}:
@@ -91,6 +93,9 @@ def dry_run(context):
     from . import grade_bundle_delivery as delivery
     people = delivery.resolve_people(context)
     payload = card.build(context,['LOCAL_PREVIEW_IMAGE_KEY'],people)
+    if context.get('delivery_route'):
+        from .high_school_channel_routes import validate_context
+        validate_context(context)
     return delivery.api(['im','+messages-send','--chat-id',context['target']['chat_id'],
         '--msg-type','interactive','--content',json.dumps(payload,ensure_ascii=True),
         '--as','bot','--format','json','--dry-run'])

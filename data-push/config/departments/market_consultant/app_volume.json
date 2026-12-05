@@ -28,7 +28,15 @@
     "channel_rule": "app_casefold_exact",
     "period_rule": "latest_available",
     "include_abnormal": false,
-    "grain": "年级"
+    "grain": "年级",
+    "display_columns": [
+      "期次",
+      "年级",
+      "预估量级",
+      "实际进量",
+      "人均带班",
+      "量级完成度"
+    ]
   },
   "sender": {
     "identity": "bot",

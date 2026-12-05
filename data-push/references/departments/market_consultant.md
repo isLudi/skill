@@ -18,7 +18,7 @@
 
 ### 现行本地推送设置（2026-10-29）
 
-2026-11-14登记8项本地任务，新群播报14条规则对应4个群任务，两个高阳团队、陈瑞春IP顾问播报及APP进量播报各有独立任务。Base常态登记18条业务申请及其关联技术记录，人工外呼进量另登记为试发后待上线。上周同期对比继续退役。
+2026-11-14登记8项本地任务，新群播报14条规则对应4个群任务，两个高阳团队、朱汉祺IP顾问播报（兼容原陈瑞春IP任务标识）及APP进量播报各有独立任务。Base常态登记18条业务申请及其关联技术记录，人工外呼进量另登记为试发后待上线。上周同期对比继续退役。
 
 | 配置键（market_consultant/） | 接收范围 | 北京时间 | 规则 |
 |---|---|---|---|
@@ -26,9 +26,9 @@
 | business_koc_math | 商务KOC高阳团队 | 13:20、17:20 | 保留原双渠道负责人/进量播报 |
 | grade9_supervisor_bundle | 初三主管群 | 14:00、19:00 | 初三一图，图内分江苏、安徽、广东、山东、两KOC渠道 |
 | localization_advisor_bundle | 本地化渠道顾问群 | 14:00、19:00 | 初三一图，图内分江苏、安徽、广东、山东 |
-| high_school_supervisor_bundle | 高中渠道核心主管群 | 14:00、19:00 | KOC渠道、APP、人工外呼各一条卡片；KOC合并外部与自孵化，只有周六、周日附加下期好友过程图 |
+| high_school_supervisor_bundle | KOC保留高中主管群；APP、人工外呼分发各自高阳对接群 | 14:00、19:00 | APP→APP高阳市场业务群；人工外呼→自营TMK高阳群；原文字提醒及@保留，KOC规则与周末下期过程保持原样 |
 | douyin_advisor_bundle | 抖音私信内部群 | 14:00、19:00 | 全部年级合并，顾问退后线索≥3；过程增加截面单效，5min＜40.00%标红并说明标准，无人员@提醒 |
-| supervisor_chenruichun | 陈瑞春IP春春沟通群 | 14:00、19:00 | 全部名称包含陈瑞春的渠道合并；高中顾问退后线索>5，过程16列、转化12列，年级总计与最低值并列提醒 |
+| supervisor_chenruichun | 朱博士IP对接群（标准名朱汉祺IP） | 14:00、19:00 | 名称包含朱博士或朱汉祺的来源合并；高中顾问退后线索≥5，过程16列、转化12列，年级总计与最低值并列提醒 |
 | app_volume | APP高阳市场业务对接群 | 17:20 | APP精确匹配并忽略大小写，按年级播报进量及总计，提示完成度最低的一个年级 |
 
 人工外呼进量另登记为一次试发配置 `outbound_volume`，业务来源合并为人工外呼与唐山TMK，目标为自营TMK高阳群。已完成本地预览及单次试发，Base常态状态为待上线，期望时点17:20。参数及实际规则渠道见[人工外呼进量](market_consultant/outbound_volume.md)。
@@ -47,7 +47,7 @@
 
 通过 `scripts/show_market_push_settings.py` 读取当前注册配置及启用状态；通过 `scripts/export_channel_registry_records.py --mode operator/technical` 生成对应Base候选。新4项由 `register_market_grade_bundle_tasks.ps1` 管理；陈瑞春IP由 `register_chenruichun_daily_push.ps1` 管理；`update_scheduled_push_tasks.ps1` 仅维护两个高阳团队。14/19点任务统一核验13/17点上游SCHEDULE与45字段完整指纹，不套用旧错峰。
 
-2026-10-29曾退役9项旧主管/顾问任务，其中陈瑞春IP于次日按新14/19点日程恢复；其余8项及同期对比继续退役。历史SQLite和执行日志保留。新群设置见[年级多渠道协议](market_consultant/grade_channel_bundle.md)，恢复渠道见[陈瑞春IP](market_consultant/supervisor_chenruichun.md)。
+2026-10-29曾退役9项旧主管/顾问任务，其中陈瑞春IP于次日按新14/19点日程恢复，并于2026-12-03由用户授权替换为[朱汉祺IP（朱博士IP群）](market_consultant/zhu_doctor_ip.md)；其余8项及同期对比继续退役。历史SQLite和执行日志保留。新群设置见[年级多渠道协议](market_consultant/grade_channel_bundle.md)。
 
 ### 本地提醒姓名兜底（2026-10-11）
 
@@ -62,7 +62,7 @@
 | 初三主管、本地化顾问、高中主管、抖音顾问 | [年级优先的多渠道播报](market_consultant/grade_channel_bundle.md) |
 | 山东本地化主管、顾问 | [原群内分渠道播报](market_consultant/shandong_localization.md) |
 | APP渠道进量 | [每天17:20的年级进量播报](market_consultant/app_volume.md) |
-| 陈瑞春IP恢复 | [顾问维度原口径、14/19点](market_consultant/supervisor_chenruichun.md) |
+| 朱汉祺IP（原陈瑞春IP任务） | [双关键词合并、≥5、14/19点](market_consultant/zhu_doctor_ip.md) |
 
 ## 2026-09-13 跨渠道指标归属故障
 

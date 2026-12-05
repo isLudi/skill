@@ -954,7 +954,7 @@ class LarkGateway:
         self.cli = workflow.resolve_lark_cli()
 
     def get_message(self, message_id: str) -> dict[str, Any]:
-        payload = workflow.run_json_command(
+        payload = workflow.run_lark_read_command(
             self.cli,
             [
                 "im",

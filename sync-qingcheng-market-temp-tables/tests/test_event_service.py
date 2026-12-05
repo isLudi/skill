@@ -587,8 +587,9 @@ class EventServiceTests(unittest.TestCase):
             production_source_message_ids={}, approver_ids_by_chat={MARKET_CHAT: [MARKET_SOURCE]},
         )
         replies = FakeReplies()
-        gateway = mock.Mock()
-        gateway.get_message.return_value = {
+        gateway = LarkGateway(config)
+        gateway.cli = "lark-cli"
+        source_message = {
             "message_id": "om_marketsource", "chat_id": MARKET_CHAT,
             "sender": {"id": MARKET_SOURCE, "name": "张君言"},
             "content": '<file key="file_cost" name="cost.xlsx"/>',
@@ -596,7 +597,13 @@ class EventServiceTests(unittest.TestCase):
         processor = EventProcessor(config, self.registry, self.ledger, replies, None, gateway, self.logger)
         request = event("om_marketprecheck", MARKET_SOURCE, "@管家 预检此表")
         request.update({"chat_id": MARKET_CHAT, "reply_to": "om_marketsource"})
-        self.assertEqual(processor.process(request), "job_queued")
+        with mock.patch.object(
+            workflow, "run_json_command",
+            side_effect=[workflow.WorkflowError("net/http: TLS handshake timeout"),
+                         {"data": {"messages": [source_message]}}],
+        ) as read, mock.patch.object(workflow.time, "sleep"):
+            self.assertEqual(processor.process(request), "job_queued")
+        self.assertEqual(read.call_count, 2)
         job = self.ledger.recent_jobs(1)[0]
         self.assertEqual(job["action"], "plan")
         self.assertEqual(job["family_ids"], ["market_cost"])
