@@ -7,6 +7,7 @@
 !.gitignore
 !.gitattributes
 !.system/.codex-system-skills.marker
+!.system/create-statusline/references/statusline.d.ts
 !LICENSE
 !*.cfg
 !*.ini

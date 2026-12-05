@@ -3,15 +3,15 @@
   "domain": "market_consultant",
   "execution_surface": "local",
   "task_key": "market_consultant.leads",
-  "release_name": "market2lark-238372",
+  "release_name": "market2lark-239375",
   "channel_mapping_version": "1204",
   "target_table_id": "tbljWRvaqKTdrCx4",
   "schedule_interval_hours": 4,
   "schedule_start_minute": 0,
   "schedule_anchor_hour": 13,
   "source_hash_algorithm": "sha256-utf8-ver-getCode",
-  "bound_execution_id": 185647392,
-  "bound_execution_start": "2026-12-01T21:00:13+08:00",
+  "bound_execution_id": 186394757,
+  "bound_execution_start": "2026-12-05T17:00:15+08:00",
   "upstream": {
     "project_id": 308,
     "folder": "吕帅",
@@ -20,36 +20,36 @@
     "task_id": 47252,
     "nezha_task_id": 66504,
     "schedule_id": 53831,
-    "exec_file_id": 915692,
-    "verified_version_id": 238372,
-    "verified_source_sha256": "b75bc89592913dff3f26cbcc24e03db3428a1fd500e123ae9dea433d58e89c57",
+    "exec_file_id": 918753,
+    "verified_version_id": 239375,
+    "verified_source_sha256": "b8b1056a48db2578514a37d95493820c53d89a46013f911193e2de4026745043",
     "log_protocol": "two_period_clear_then_replace_v1_retry",
     "owner": "lvshuai01"
   },
   "release_review": {
-    "reference": "C:\\Users\\lvshuai01\\.codex\\runtime\\market-channel-20261201\\base_readback_schedule_receipt.json",
+    "reference": "C:\\Users\\lvshuai01\\.gemini\\antigravity\\scratch\\old_table_migration_20261204\\wave3_acceptance\\47252_schedule_1700_reconciliation.json",
     "association": "explicitly_reviewed_mapping",
-    "verified_at": "2026-12-01T13:19:04.962934+00:00",
+    "verified_at": "2026-12-05T09:17:36.660517+00:00",
     "target_table_id": "tbljWRvaqKTdrCx4",
-    "rows": 20603,
+    "rows": 13992,
     "business_periods": [
-      "20261127期",
-      "20261204期"
+      "20261204期",
+      "20261211期"
     ],
     "stage_logs": [
       {
-        "stage_id": 187247063,
-        "sha256": "5bc04f18f17a96cf4ed2bd2df0c6ab0bd4d3cc07cc3886e8450945d42b22a65d"
+        "stage_id": 187985474,
+        "sha256": "08dffe93514aa06af0e36e4c4b70fdf8ca6d58cea779e15150c1f55775e90332"
       }
     ],
-    "version_id": 238372,
-    "version_label": "V36",
-    "published_at": "2026-12-01 19:18:28",
-    "source_sha256": "b75bc89592913dff3f26cbcc24e03db3428a1fd500e123ae9dea433d58e89c57",
-    "exec_file_id": 915692,
-    "execution_id": 185647392,
-    "execution_period": "2026-12-01T21:00:00+08:00",
-    "execution_start": "2026-12-01T21:00:13+08:00",
+    "version_id": 239375,
+    "version_label": "V37",
+    "published_at": "2026-12-05 14:43:13",
+    "source_sha256": "b8b1056a48db2578514a37d95493820c53d89a46013f911193e2de4026745043",
+    "exec_file_id": 918753,
+    "execution_id": 186394757,
+    "execution_period": "2026-12-05T17:00:00+08:00",
+    "execution_start": "2026-12-05T17:00:15+08:00",
     "channel_mapping_version": "1204"
   },
   "pending_release": {

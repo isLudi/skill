@@ -183,64 +183,7 @@ runtime 中保存：
 
 每次 `lark-cli` 升级都必须依次执行以下八步。任一步失败都阻断生产恢复，不得跳步、调序或使用历史成功回执替代当前版本验证。恢复生产只恢复升级前已审阅的配置和权限，不自动改变 `mode`、回复策略或两道写入门禁。
 
-### 事故基线：Windows 批处理启动器不可进入生产
-
-2026-08-01 升级到 `lark-cli 1.0.81` 后，本地和全局版本号及原生二进制 SHA-256 均一致，但 Python 解析器仍优先命中了工作区根目录的 `lark-cli.cmd`。服务随后通过 `cmd.exe /c` 传递 `--content`：帮助正文中的 `<表名或别名>` 被解释为输入重定向，状态正文中的 `|` 被解释为管道，导致事件和指令均已成功处理、出站回复却分别以 1/255 退出。
-
-因此，版本一致只证明包版本没有漂移，不能证明生产回复链路安全。Windows 上必须直接执行 npm 包内的 `node_modules\@larksuite\cli\bin\lark-cli.exe`；`.cmd` / `.bat` 解析结果属于阻断项。回复 dry-run 必须同时覆盖换行和 shell 元字符，不能只测普通三行文本。
-
-### 2026-08-16：1.0.87 升级加固
-
-- 本地 `.codex` 与全局 npm 包必须同时为 `1.0.87`，并核对两份原生 `lark-cli.exe` 的版本与 SHA-256。
-- Windows 解析器发现多个原生包且 `package.json` 版本不一致时必须直接阻断，禁止按当前目录或 PATH 顺序静默选择旧包。
-- 生产恢复前必须看到解析路径为包内原生 `lark-cli.exe`、`event_ready=true`、单一消费者；版本漂移、批处理 shim 或回复回归失败均保持停止。
-
-### 2026-08-20：1.0.88 升级记录
-
-- 全局包先升级到 `1.0.88` 后，本地 `.codex` 仍为 `1.0.87` 时，解析器正确阻断并保持生产停止；不得在版本漂移状态下试启动实时服务。
-- 对齐本地/全局 `package.json`、锁文件、原生 `lark-cli.exe` 版本与 SHA-256 后，`update --check --json` 必须返回 `already_up_to_date` 且 `skills_status.in_sync=true`。
-- 本次 `1.0.88` 通过 63 项 Skill 单测、Windows 多行/元字符回复 dry-run、`im +messages-mget` dry-run、事件消费 dry-run，以及独立 shadow `event_ready=true` 回归；shadow 停止后才恢复生产。
-
-### 2026-09-12：1.0.95 当前绑定记录
-
-- 官方 `lark-cli update --check --json` 返回 `already_up_to_date`；当前 npm 包与包内原生 exe 均为 `1.0.95`，原生 exe SHA-256 为 `403b56ab849b28b4072b46799bd898959dc55382c18d7f4e83cd65f49f570b3f`。
-- 临时表同步解析器和 `data-push` 运行时均回读到同一包内原生 `bin\lark-cli.exe`；Windows `.cmd` / `.bat` shim 仍被拒绝。
-- `im +messages-mget --dry-run`、`im +messages-reply --dry-run`（含多行与 `<target> | failed & retry > audit`、`%PATH% ^ (test)`）及 `event consume im.message.receive_v1 --dry-run` 已通过，未创建消息、Plan、Apply 或 Upload。
-- 本次升级前事件服务为 `shadow/not_started`，实时配置保持逐字节备份且未改变；六个 `data-push` Windows 任务保持 Disabled。生产恢复仍需完成本节固定八步及用户明确启用授权。
-- 按原 `shadow` 配置执行管理脚本重启时，新 CLI 的就绪门禁返回 `online_instance_cnt=1` / `failed_precondition`：平台检测到另一个远端事件连接。本机 `event status` 无运行 bus，重启后无残留服务进程；未强行启动第二个消费者，服务保持停止。
-
-### 2026-09-25：1.0.96 当前绑定记录
-
-- 官方 `lark-cli update --check --json` 返回 `already_up_to_date`；当前 npm 包与包内原生 exe 均为 `1.0.96`，原生 exe SHA-256 为 `f71aeff4a094fe3b401dcfc23d28bb9c1d7fe4923d144d15e01d1e917ba37ea`，`skills_status.in_sync=true`。
-- `sync-qingcheng-market-temp-tables` 与 `data-push` 运行时均回读到同一包内原生 `bin\\lark-cli.exe`；消息/事件 dry-run、原生 unittest 回归通过，`.cmd` / `.bat` shim 仍被拒绝。
-- 升级前生产配置 SHA-256 与重启后保持一致；`Codex-Governed-TempTables-LarkEvent` 由 Task Scheduler 的隐藏 `run-foreground` 动作恢复，当前 `status=running`、`event_ready=true`、单一消费者、`dropped=0`，两道生产写入门禁保持原值。
-
-### 2026-10-08：1.0.97 当前绑定记录
-
-- 官方 `lark-cli update --check --json` 返回 `already_up_to_date`；当前 npm 包与包内原生 exe 均为 `1.0.97`，原生 exe SHA-256 为 `69114a4f2ab03e127a6f0bd226a67d934e041023efdfbb62d83b859ace457e7c`，`skills_status.in_sync=true`。
-- `sync-qingcheng-market-temp-tables`、`data-push` 运行时和 `data-push/templates/refresh.py` 均回读到同一包内原生 `bin\\lark-cli.exe`；CLI dry-run 与受影响脚本回归通过，`.cmd` / `.bat` shim 仍被拒绝。
-- 本次升级与重启过程中未修改生产配置；任务计划程序 `Codex-Governed-TempTables-LarkEvent` 重新启动后为 `Running`，服务为 `production/event_ready=true`，单一 `im.message.receive_v1` 消费者、`dropped=0`，`online_instance_cnt=0`，两道生产写入门禁与回复开关保持原值。
-
-### 2026-10-22：1.0.98 更新与 shadow 端到端记录（生产恢复门禁未完成）
-
-- 官方更新将 `lark-cli` 从 `1.0.97` 升至 `1.0.98`；`update --check --json` 回读 `already_up_to_date`、`skills_status.in_sync=true`（官方 28 项）。包内原生 exe SHA-256：`0db306d22517dd843b598200057646942cec32b17f3b767ede984b6f167ea429`。
-- 临时表同步、`data-push` 通用运行时及模板刷新解析器均解析到同一包内原生 `bin\\lark-cli.exe`；CLI dry-run、两个生产脚本 `py_compile`、临时表 Skill 77 项单测通过。跨群离线帮助/状态回放未发送消息、未执行 Apply 或 Upload。
-- 独立市场群 shadow 使用筛选后的市场登记副本，仅监听市场顾问部临时表群；`event_ready=true`、一个消费者、`dropped=0`、`online_instance_cnt=0`，Apply、Upload、附件计划均关闭。用户授权的帮助/状态各一条均被消费并由 bot 回帖；回读确认 sender、`reply_to` 与帮助正文，账本为 2 条 `sent`、无任务、无待处理附件。状态回帖因空账本为“当前没有任务记录。”，未覆盖 `|` 字符，故第 7 步的强回归未通过；没有向青橙数据对接群发送消息。
-- shadow 已优雅停止，CLI event bus 随后无活动消费者并回读 `not_running`。正式配置 SHA-256 仍为 `2153c7ff34dbad8c318a89ea764aca13fdd6447fb8ead993e2b9f421167625b7`，未修改；截至该阶段计划任务为 Enabled/Ready，生产监听器尚未重启。六表离线回放及状态 `|` 覆盖当时仍未完成，因此当时保持生产停止。
-
-### 2026-10-22：1.0.98 正式恢复与双群预检验收
-
-- 当时用户确认市场顾问部没有评优架构来源，仍保留该文件族登记。此历史决定已由 2026-11-14 的移除决定取代。
-- 双群 shadow 使用隔离 runtime，`event_ready=true`、单一消费者、`received=4`、`dropped=0`；Apply、Upload 和附件自动计划关闭。青橙 `result_architecture` 与市场 `market_period_architecture` 各生成一条 `planned`；青橙帮助/状态回帖读回成功，分别覆盖 `< >` 与 `|`。shadow 随后优雅停止，CLI event bus 回读 `not_running`。
-- 生产配置未修改，SHA-256 为 `2153c7ff34dbad8c318a89ea764aca13fdd6447fb8ead993e2b9f421167625b7`。通过 Task Scheduler 启动 `Codex-Governed-TempTables-LarkEvent` 后，任务为 `Running/Enabled`，服务为 `production/event_ready=true`，CLI 为包内原生 `1.0.98`，`online_instance_cnt=0`，单一 `im.message.receive_v1` 消费者、`dropped=0`。
-- 正式监听器分别接收青橙和市场的一条只读预检指令；任务 `tt_20261022202321_714e3919`（`result_architecture`）与 `tt_20261022202324_4eafe950`（`market_period_architecture`）均完成并为 `planned`，机器人回复已读回。未执行 `apply-local` 或生产 Upload；18 个 `Codex-Lark-*Push` 计划任务保持 `Ready/Enabled`，本次未手动触发推送。
-- 本次按用户明确指定的验收目标完成服务重启与双群单表预检；这条记录不替代之后对实际存在来源表的质量门禁，也不代表已上传平台。
-
-### 2026-11-14：1.0.100 更新与共享总线恢复
-
-- 官方更新从 `1.0.98` 升至 `1.0.100`，`update --check --json` 为 `already_up_to_date`、28 项官方 Skill `in_sync=true`；包内原生 exe SHA-256 为 `935f51e02dab23e3266f3fc419f6d140c7c85ae5923712514adb06b7e2548b52`。临时表、`data-push`、模板刷新和 OES 本地解析器均回读该原生路径与版本。
-- 升级时按各自机制优雅停止临时表消费者及 Hermes 私聊网关，确认共享总线无活动消费者后停止总线。恢复后 `Codex-Governed-TempTables-LarkEvent` 为 `Running/Enabled`、`production/event_ready=true`，Hermes 私聊网关为 `connected`，watchdog 与恢复任务均已恢复；共享总线各有一个消费者，均 `dropped=0`。两项任务定义和临时表生产配置哈希与升级前一致。
-- 临时表 Skill 86 项单测、推送传输相关 11 项测试及 CLI 多行元字符 dry-run 通过。隔离 shadow 的青橙预检、帮助和状态回复均已回读；正式服务的青橙 `result_architecture` 预检任务 `tt_20261114133456_51a1ee05` 为 `planned` 且回复已回读，市场 `market_lead_goal` 在隔离 runtime 的预检为 `ready`。本次未执行 `apply-local` 或生产 Upload，也未手动触发定时群推送。
+> **Windows 生产硬门禁**：版本一致不代表回复链路安全。Windows 上必须直接解析 npm 包内的原生 `node_modules\@larksuite\cli\bin\lark-cli.exe`；解析为 `.cmd` / `.bat`、检测到本地/全局原生包版本漂移、缺少多行及 `< > | &` 元字符 dry-run、或未在登记群验证“帮助/状态”真实回复，均阻断生产恢复。历次事故与 `1.0.81`–`1.0.100` 升级绑定回执归档于 [audit_history.md](audit_history.md#lark-cli-升级与绑定历史记录)。
 
 ### 1. 冻结生产并记录基线
 
