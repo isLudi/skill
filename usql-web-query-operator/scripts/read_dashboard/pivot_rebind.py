@@ -686,6 +686,17 @@ def rebuild_pivot_unit_fields(
         if sync_source_format:
             raise UsageError("Target measure formats cannot be combined with source format synchronization.")
         _inherit_measure_formats(rebuilt, target_index["unitMeasureList"], format_ids)
+        # A full, in-place selection owns the header order too. Retaining the
+        # old header order here would move renamed columns back to old slots.
+        if (
+            measure_mode == "explicit"
+            and target_detail.get("unitId")
+            and target_detail["unitId"] == source_detail.get("unitId")
+            and format_ids == explicit_measures
+            and set(measure_names) == selected_measure_ids
+            and isinstance((rebuilt.get("format") or {}).get("fieldMeasureNameSortList"), list)
+        ):
+            rebuilt["format"]["fieldMeasureNameSortList"] = [m["showName"] for m in rebuilt["unitMeasureList"]]
 
     if sync_source_format:
         source_format = source_detail.get("format")

@@ -13,13 +13,23 @@ from _shared.errors import UsageError
 from .commands.capture_dashboard import cmd_capture_dashboard
 from .commands.capture_dashboard_build_evidence import cmd_capture_dashboard_build_evidence
 from .commands.check_dashboard_values import cmd_check_dashboard_values
+from .commands.check_pivot_tabs import cmd_check_pivot_tabs
 from .commands.capture_write_evidence import cmd_capture_write_evidence
 from .commands.conversion_ratio_draft import cmd_conversion_ratio_draft
 from .commands.advisor_rate import cmd_advisor_rate
 from .commands.outbound_2h import cmd_outbound_2h
+from .commands.outbound_stages import cmd_outbound_stages
+from .commands.pace_rates import cmd_pace_rates
 from .commands.apply_dashboard_change import cmd_apply_dashboard_change
 from .commands.apply_dashboard_build import cmd_apply_dashboard_build
 from .commands.append_pivot_draft import SELECTION_KEYS, cmd_append_pivot_draft
+from .commands.dataset_pivots import cmd_dataset_pivots
+from .commands.pivot_tabs import cmd_pivot_tabs
+from .commands.channel_tabs import cmd_channel_tabs
+from .commands.sec_columns import cmd_sec_columns
+from .commands.sec_daily_tabs import cmd_sec_daily_tabs
+from .commands.sec_process_display import cmd_sec_process_display
+from .commands.sec_calls import cmd_sec_calls
 from .commands.design_dashboard import cmd_design_dashboard
 from .commands.edit_public_filters import cmd_edit_public_filters
 from .commands.plan_dashboard_change import cmd_plan_dashboard_change
@@ -159,6 +169,18 @@ def build_parser() -> argparse.ArgumentParser:
     value_health.add_argument("--wait-ms", type=int, default=3_000)
     _add_value_probe_args(value_health)
     value_health.set_defaults(func=cmd_check_dashboard_values)
+
+    check_tabs = subparsers.add_parser(
+        "check-pivot-tabs", help="Verify ordered pivot tabs and unit bindings in a local edit profile without network access.",
+    )
+    check_tabs.add_argument("--profile", type=Path, required=True)
+    check_tabs.add_argument("--domain", choices=["market_consultant", "qingcheng"], required=True)
+    check_tabs.add_argument("--dashboard-id", required=True)
+    check_tabs.add_argument("--container-id", required=True)
+    check_tabs.add_argument("--title", required=True)
+    check_tabs.add_argument("--tab", nargs=2, action="append", required=True, metavar=("LABEL", "UNIT_ID"),
+                            help="Repeat once per tab in expected display order.")
+    check_tabs.set_defaults(func=cmd_check_pivot_tabs)
 
     profile_edit = subparsers.add_parser(
         "profile-edit-dashboard",
@@ -518,10 +540,33 @@ def build_parser() -> argparse.ArgumentParser:
         "apply-pivot-append",
         help="Append one reviewed pivot and its local filter to an existing draft and verify the saved result.",
     )
-    for append_parser in (append_plan, append_apply):
+    dataset_plan = subparsers.add_parser(
+        "plan-dataset-pivots", help="Check new SQL dataset, source pivots, formulas and draft append grid."
+    )
+    dataset_apply = subparsers.add_parser(
+        "apply-dataset-pivots", help="Append reviewed new-dataset pivots to an existing draft without publishing."
+    )
+    tabs_plan = subparsers.add_parser("plan-pivot-tabs", help="Review a native tab layout for three previously appended pivots.")
+    tabs_apply = subparsers.add_parser("apply-pivot-tabs", help="Group the verified pivots without changing units or publishing.")
+    sec_plan = subparsers.add_parser("plan-sec-columns", help="Review the four SEC pivot headers, formulas and filters.")
+    sec_apply = subparsers.add_parser("apply-sec-columns", help="Align the four SEC draft pivots with the reviewed field sheet.")
+    channel_plan = subparsers.add_parser("plan-channel-tabs", help="Review two fixed channel tabs and their shared filter targets.")
+    channel_apply = subparsers.add_parser("apply-channel-tabs", help="Verify in the named sandbox or save the exact market draft.")
+    channels = (channel_plan, channel_apply)
+    daily_plan = subparsers.add_parser("plan-sec-daily-tabs", help="Review the daily SEC advisor and supervisor tab layout.")
+    daily_apply = subparsers.add_parser("apply-sec-daily-tabs", help="Create the SEC daily supervisor pivot and save the isolated tab layout to draft.")
+    process_plan = subparsers.add_parser("plan-sec-process-display", help="Review the SEC process measure selection, numeric display and pivot download buttons.")
+    process_apply = subparsers.add_parser("apply-sec-process-display", help="Apply the exact SEC presentation plan to draft and compare filtered values.")
+    calls = {mode: subparsers.add_parser(f"{mode}-sec-calls", help="Align and verify the two shared SEC process call measures.")
+             for mode in ("plan", "apply", "publish", "verify")}
+    for append_parser in (append_plan, append_apply, dataset_plan, dataset_apply, tabs_plan, tabs_apply, sec_plan, sec_apply,
+                          daily_plan, daily_apply, process_plan, process_apply, *channels, *calls.values()):
         append_parser.add_argument("--dashboard-id", required=True)
         append_parser.add_argument("--expected-dashboard-name", required=True)
-        append_parser.add_argument("--domain", choices=["market_consultant", "qingcheng"], required=True)
+        domains = ["market_consultant", "qingcheng"] if append_parser in (append_plan, append_apply) else ["qingcheng"]
+        if append_parser in channels:
+            domains = ["market_consultant"]
+        append_parser.add_argument("--domain", choices=domains, required=True)
         append_parser.add_argument("--output", type=Path, required=True)
         append_parser.add_argument("--headed", action="store_true")
         append_parser.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
@@ -536,9 +581,62 @@ def build_parser() -> argparse.ArgumentParser:
     for key in SELECTION_KEYS:
         if key not in {"dashboard_id", "expected_dashboard_name"}:
             append_plan.add_argument("--" + key.replace("_", "-"), required=True)
-    append_apply.add_argument("--plan", type=Path, required=True)
-    append_apply.add_argument("--plan-sha256", required=True)
-    append_apply.add_argument("--confirm-production-write", action="store_true", required=True)
+    for mode, command in calls.items():
+        command.set_defaults(func=cmd_sec_calls, mode=mode)
+        if mode == "plan":
+            command.add_argument("--period", action="append", required=True, help="Repeat for two populated periods.")
+        if mode in ("publish", "verify"):
+            command.add_argument("--draft-registry", type=Path, help="Archived registry for the reviewed first SEC draft.")
+            command.add_argument("--release-registry-sha256", required=True)
+            command.add_argument("--plan", type=Path, required=True)
+            command.add_argument("--plan-sha256", required=True)
+            command.add_argument("--apply-receipt", type=Path, required=True)
+            command.add_argument("--receipt-sha256", required=True)
+        if mode == "publish":
+            command.add_argument("--confirm-publish", action="store_true", required=True)
+    for command in (append_apply, tabs_apply, sec_apply, daily_apply, process_apply, calls["apply"]):
+        command.add_argument("--plan", type=Path, required=True)
+        command.add_argument("--plan-sha256", required=True)
+        command.add_argument("--confirm-production-write", action="store_true", required=True)
+    for command in channels:
+        command.add_argument("--sandbox-receipt", type=Path)
+        command.add_argument("--check-period", required=True)
+        command.set_defaults(func=cmd_channel_tabs)
+    for command in (daily_plan, daily_apply):
+        command.add_argument("--day", action="append", required=True, help="Repeat for two populated comparison dates.")
+        command.set_defaults(func=cmd_sec_daily_tabs)
+    for command in (process_plan, process_apply):
+        command.add_argument("--headers", type=Path, required=True)
+        command.add_argument("--day", required=True)
+        command.add_argument("--period", required=True)
+        command.set_defaults(func=cmd_sec_process_display)
+    channel_apply.add_argument("--plan", type=Path, required=True)
+    channel_apply.add_argument("--plan-sha256", required=True)
+    confirm_channel = channel_apply.add_mutually_exclusive_group(required=True)
+    confirm_channel.add_argument("--confirm-sandbox-write", action="store_true")
+    confirm_channel.add_argument("--confirm-production-write", action="store_true")
+    for command in (sec_plan, sec_apply):
+        command.add_argument("--headers", type=Path, required=True)
+        command.add_argument("--extraction", type=Path, required=True)
+        command.add_argument("--staged-plan-sha256", help="Bind an unused grade filter from a verified restored SEC attempt.")
+        command.add_argument("--day", required=True)
+        command.add_argument("--period", required=True)
+        command.set_defaults(func=cmd_sec_columns)
+    for command in (tabs_plan, tabs_apply):
+        command.add_argument("--append-plan-sha256", required=True)
+        command.add_argument("--reference-tab-id", required=True)
+        command.add_argument("--title", required=True)
+        command.add_argument("--check-period", required=True)
+        command.add_argument("--expected-leads", type=int, required=True)
+        command.set_defaults(func=cmd_pivot_tabs)
+    for command in (dataset_plan, dataset_apply):
+        command.add_argument("--input", type=Path, required=True)
+        command.add_argument("--creation-plan", type=Path, required=True)
+        command.add_argument("--creation-receipt", type=Path, required=True)
+        command.add_argument("--staged-plan-sha256", help="Reconcile one proven pre-save allocation without a subject.")
+        command.set_defaults(func=cmd_dataset_pivots)
+    dataset_apply.add_argument("--plan-sha256", required=True)
+    dataset_apply.add_argument("--confirm-production-write", action="store_true", required=True)
 
     rebind_plan = subparsers.add_parser(
         "plan-period-date-rebind", help="Review one period filter and its charts' row dimensions without writes."
@@ -611,6 +709,28 @@ def build_parser() -> argparse.ArgumentParser:
     conversion_apply.add_argument("--plan-sha256", required=True)
     conversion_apply.add_argument("--confirm-sandbox-write", action="store_true")
     conversion_apply.add_argument("--confirm-production-write", action="store_true")
+
+    def add_rate_command(pace_mode, rates_name, rates_func, rates_help):
+        pace = subparsers.add_parser(f"{pace_mode}-{rates_name}", help=rates_help)
+        pace.add_argument("--domain", choices=["market_consultant"], required=True)
+        pace.add_argument("--dataset-receipt", type=Path, required=True)
+        pace.add_argument("--controls", type=Path, required=True)
+        pace.add_argument("--output", type=Path, required=True)
+        pace.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
+        pace.add_argument("--artifacts-dir", type=Path, default=DEFAULT_ARTIFACTS)
+        pace.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL)
+        pace.set_defaults(func=rates_func, mode=pace_mode)
+        if pace_mode == "apply":
+            pace.add_argument("--plan", type=Path, required=True)
+            pace.add_argument("--plan-sha256", required=True)
+            pace.add_argument("--confirm-production-write", action="store_true", required=True)
+
+    for mode in ("plan", "apply"):
+        add_rate_command(mode, "market-pace-rates", cmd_pace_rates,
+                         "Verify or append the two market allocation-day ratios in the operations dashboard draft.")
+    for mode in ("plan", "apply"):
+        add_rate_command(mode, "outbound-stages", cmd_outbound_stages,
+                         "Verify or append three service stage rates to the three market outbound pivot drafts.")
 
     for outbound_mode in ("plan", "apply"):
         outbound = subparsers.add_parser(f"{outbound_mode}-outbound-2h-draft", help="Append the approved Market Consultant 2h outbound ratio to the overall pivot draft; never publishes.")

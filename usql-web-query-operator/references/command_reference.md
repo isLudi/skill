@@ -47,6 +47,7 @@
 | `capture-dashboard` | Apply a period filter to one dashboard and save a focused screenshot. | `remote_read_only` | `explicit_command` | [platform_profile.md](platform_profile.md) |
 | `profile-dashboard` | Open one dashboard and store its component/filter/value structure. | `remote_read_only` | `explicit_command` | [platform_profile.md](platform_profile.md) |
 | `check-dashboard-values` | Run bounded value/unit health checks from a cached dashboard config profile. | `local_read_only` | `none` | [platform_profile.md](platform_profile.md) |
+| `check-pivot-tabs` | Verify ordered pivot tabs and unit bindings in a local edit profile without network access. | `local_read_only` | `none` | [platform_profile.md](platform_profile.md) |
 | `profile-edit-dashboard` | Read metric meanings and formulas from a Taitan dashboard edit page without modifying the dashboard. | `remote_read_only` | `explicit_command` | [platform_profile.md](platform_profile.md) |
 | `profile-edit-folder` | Profile edit pages under one folder with bounded subprocess concurrency and resume cache. | `remote_read_only` | `explicit_command` | [platform_profile.md](platform_profile.md) |
 | `profile-edit-all` | Profile governed market and Qingcheng edit pages with bounded concurrency and resume cache. | `remote_read_only` | `explicit_command` | [platform_profile.md](platform_profile.md) |
@@ -66,6 +67,22 @@
 | `sync-pivot-fields-draft` | Synchronize one existing pivot from a reviewed same-model source into a production draft; never publishes. | `draft_write` | `exact_manifest_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `plan-pivot-append` | Review one same-model pivot, local filter, formula mapping and bottom layout for an existing draft. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `apply-pivot-append` | Append one reviewed pivot and its local filter to an existing draft and verify the saved result. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `plan-dataset-pivots` | Check new SQL dataset, source pivots, formulas and draft append grid. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-dataset-pivots` | Append reviewed new-dataset pivots to an existing draft without publishing. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `plan-pivot-tabs` | Review a native tab layout for three previously appended pivots. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-pivot-tabs` | Group the verified pivots without changing units or publishing. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `plan-channel-tabs` | Review two fixed channel tabs and their shared filter targets. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-channel-tabs` | Verify in the named sandbox or save the exact market draft. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `plan-sec-daily-tabs` | Review the daily SEC advisor and supervisor tab layout. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-sec-daily-tabs` | Create the SEC daily supervisor pivot and save the isolated tab layout to draft. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `plan-sec-process-display` | Review the SEC process measure selection, numeric display and pivot download buttons. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-sec-process-display` | Apply the exact SEC presentation plan to draft and compare filtered values. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `plan-sec-calls` | Align and verify the two shared SEC process call measures. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-sec-calls` | Align and verify the two shared SEC process call measures. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `publish-sec-calls` | Align and verify the two shared SEC process call measures. | `publish` | `separate_publish_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `verify-sec-calls` | Align and verify the two shared SEC process call measures. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `plan-sec-columns` | Review the four SEC pivot headers, formulas and filters. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-sec-columns` | Align the four SEC draft pivots with the reviewed field sheet. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `plan-period-date-rebind` | Review one period filter and its charts' row dimensions without writes. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `apply-period-date-rebind` | Apply an exact draft rebind or verify and restore an authorized sandbox. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `plan-pivot-ratio-draft` | Review an existing pivot's physical-metric ratios and column order. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
@@ -79,6 +96,10 @@
 | `apply-qingcheng-advisor-rate` | Governed shared adviser breakthrough rate on the registered Qingcheng conversion board. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_write_capabilities.md](dashboard_write_capabilities.md) |
 | `publish-qingcheng-advisor-rate` | Governed shared adviser breakthrough rate on the registered Qingcheng conversion board. | `publish` | `separate_publish_confirmation` | [dashboard_write_capabilities.md](dashboard_write_capabilities.md) |
 | `verify-qingcheng-advisor-rate` | Governed shared adviser breakthrough rate on the registered Qingcheng conversion board. | `remote_read_only` | `explicit_command` | [dashboard_write_capabilities.md](dashboard_write_capabilities.md) |
+| `plan-market-pace-rates` | Verify or append the two market allocation-day ratios in the operations dashboard draft. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-market-pace-rates` | Verify or append the two market allocation-day ratios in the operations dashboard draft. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `plan-outbound-stages` | Verify or append three service stage rates to the three market outbound pivot drafts. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-outbound-stages` | Verify or append three service stage rates to the three market outbound pivot drafts. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `plan-outbound-2h-draft` | Append the approved Market Consultant 2h outbound ratio to the overall pivot draft; never publishes. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `apply-outbound-2h-draft` | Append the approved Market Consultant 2h outbound ratio to the overall pivot draft; never publishes. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 

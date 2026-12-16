@@ -1,0 +1,61 @@
+{
+  "artifact_type": "MarketChannelTabsReceipt",
+  "status": "sandbox_verified_restored",
+  "published": false,
+  "automatic_delete_attempted": false,
+  "plan_sha256": "a8d1aeca59686c9ae0392fa05365ba534cc05ac1420bfec723593a0aa5e1c282",
+  "receipt_sha256": "98e27b7b6964181b2a3422465f322234ba6e4258abdcac8c54d32b9fd009b415",
+  "pre_profile_sha256": "1da86b3c5a2feee9834445b40e2b0e5c268418c99b5823cbb61ab368010206da",
+  "post_profile_sha256": "254652ae1103853d7c19028682e64d1b42dbb82ca0aa4df2aa70121eace1c0ea",
+  "restored_profile_sha256": "1da86b3c5a2feee9834445b40e2b0e5c268418c99b5823cbb61ab368010206da",
+  "targets_per_filter": 5,
+  "preserved_units": 3,
+  "filter_count": 1,
+  "scope": "Isolated native tab test using one shared filter, two additional pivots and two hidden fixed channel predicates. Test baseline was independently profiled after the builder reported native placement and theme differences.",
+  "review": "Both local predicates were read back, selected periods returned data, absent periods returned none. Layout restoration pruned the added targets. The original full profile was restored. Production is restricted to model 2293 and four pre-existing exact market filter identities.",
+  "adapter_text_sha256": "b90eb6762bb8c901b49c1d2b0e66c5894d1fe5d5d21b8cc468ac0d6f05d986b6",
+  "request_evidence": [
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http_status": 200,
+      "schema_sha256": "b3ba6f214beb9e8587ccfd741f08f439b60b9b986de82bfe21a8d08d24a6638d",
+      "payload_sha256": "54ef923d8b07653efa260367f8bbd62a885ac9b244e321cd98e3c18c6721f0bc"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http_status": 200,
+      "schema_sha256": "191fea67b74c13a89c8db3667cb78be778bf66ae670c8476f8aac59edcba3e64",
+      "payload_sha256": "a21018ed1e14575c947cdbfc1f5709c3bf985505ceef36028d37c13ed31031f5"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http_status": 200,
+      "schema_sha256": "b3ba6f214beb9e8587ccfd741f08f439b60b9b986de82bfe21a8d08d24a6638d",
+      "payload_sha256": "20f25e55876bec3f35afcc98792045e0c96df47cfba40d17f26e0ffcf0c88086"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http_status": 200,
+      "schema_sha256": "191fea67b74c13a89c8db3667cb78be778bf66ae670c8476f8aac59edcba3e64",
+      "payload_sha256": "953be6817de425a16f08f03d73dbadd2ceb9a297bd3e141a2c9d003d8f5830c0"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/public/relation/unit",
+      "http_status": 200,
+      "schema_sha256": "7f8d9a97ddceba350ba9937c80a4517d4e5dc090e85639e667fe74b5abdaa354",
+      "payload_sha256": "9eec6432de2eea1561b1ceb242000c12755d3c895fef83b37125a7a96de067a9"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/save/dashboardHtml",
+      "http_status": 200,
+      "schema_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347",
+      "payload_sha256": "e9d34238256ec176a2d0a6da843478fbc12855f41c09500ddca2bb4053f74cf0"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/save/dashboardHtml",
+      "http_status": 200,
+      "schema_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347",
+      "payload_sha256": "57f9cfd18da3e7c7cda64f79f872aff54aba3f6021eb56dcab58ef18c331391e"
+    }
+  ]
+}

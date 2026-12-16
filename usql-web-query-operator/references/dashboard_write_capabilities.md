@@ -16,7 +16,9 @@ P4A 只建立写能力证据和白名单，不把自然语言请求直接变成�
 
 通用 P4B `apply-dashboard-change` 仍只支持九类既有对象窄修改。`sync_existing_pivot_fields_from_same_model_source` 是独立注册的专用 draft 能力，仅可经 `sync-pivot-fields-draft` 和其独立 manifest/receipt 流程调用，不进入通用 ChangePlan Apply。透视表 `rebuild_pivot_unit_by_copy` 仍为 `sandbox_verified/sandbox_only`，不能进入生产 Apply。这不是开放式写权限：每类生产操作都受窄约束，必须绑定完整 Profile、精确 Hash、目标双读、写后回读、最终全量画像和恢复策略。
 
-Registry 共 37 项，其中 27 项 `verified/allowlisted`、3 项 `sandbox_verified/sandbox_only`、6 项 `blocked`、1 项 `separate_confirmation`。比例字段配置和转化率分母调整目前只有沙箱证据，因此保持 sandbox-only；不得将沙箱证据自动提升为生产能力。`replace_pivot_measure_fields` 为 `unverified/blocked`，目前只有本地契约与测试证据。P4C 的十三项创建操作使用 `taitan_dashboard_build_v1`、`transaction_class=creation_saga` 和 `recovery_policy=creation_saga_no_auto_delete`。既有局部筛选器仅开放单个 `showName` 标签修改。泛化 `update_component_filter`、既有组件 `bind_dataset`、模板克隆、移动文件夹和权限修改均阻断。详见 `references/dashboard_build_workflow.md`。
+Registry 共 46 项，其中 36 项 `verified/allowlisted`、3 项 `sandbox_verified/sandbox_only`、6 项 `blocked`、1 项 `separate_confirmation`。比例字段配置和转化率分母调整目前只有沙箱证据，因此保持 sandbox-only；不得将沙箱证据自动提升为生产能力。`replace_pivot_measure_fields` 为 `unverified/blocked`，目前只有本地契约与测试证据。P4C 的十三项创建操作使用 `taitan_dashboard_build_v1`、`transaction_class=creation_saga` 和 `recovery_policy=creation_saga_no_auto_delete`。既有局部筛选器仅开放单个 `showName` 标签修改。泛化 `update_component_filter`、既有组件 `bind_dataset`、模板克隆、移动文件夹和权限修改均阻断。详见 `references/dashboard_build_workflow.md`。
+
+`append_new_dataset_pivots_to_draft` 复用已有生产创建、计算列和草稿保存接口，仅允许给青橙已有草稿追加使用新数据集的行透视表。新模型只随新单元创建绑定，旧单元不可写。具体约束和验收见[草稿追加流程](dashboard_change_workflow.md#在已有青橙看板中追加使用新数据集的透视表)。
 
 `sync_existing_pivot_fields_from_same_model_source` 仅允许一个既有透视表在 draft 中从同模型来源同步已审阅字段、公式引用及受限格式/组件样式。此为独立于通用 P4B `ChangePlan` 的专用能力：入口 `sync-pivot-fields-draft` 必须同时提供 `--confirm-production-write` 和目标清单的规范化 `--manifest-sha256`；执行前重新校验 capability registry、完整目标 Profile Hash、来源/目标单元投影 Hash 和（如涉及样式）来源/目标样式 Hash。写入前保存目标完整备份；写后完整回读并验证稳定 unit ID。失败时补偿恢复；新建公式不会自动删除，失败回执必须列出可能孤立的公式和人工清理要求。只写 draft，不提供发布参数；发布仍须走独立工作流和确认。
 
@@ -29,6 +31,22 @@ Registry 共 37 项，其中 27 项 `verified/allowlisted`、3 项 `sandbox_veri
 `replace_pivot_measure_fields` 只接受稳定 component/unit/model 身份、完整且精确的前后有序指标 ID 列表，以及同模型既有正确单元中的完整字段模板。它仅允许新增与重排，不允许删除、重复、跨模型字段、公式/筛选/维度/格式联动；既有字段 payload 原样保留，异常时恢复完整原始 unit。上述行为当前仅由本地测试证明，不能用于正式看板或作为平台写入成功证据。
 
 `append_market_outbound_2h_draft` 是独立窄范围正式草稿能力，只向已登记的市场顾问总体外呼表追加一个2h外呼比率。它复用既有写接口与恢复机制，并额外绑定精确看板、模型、subject、物理分子、三种既有分母、列位置和百分比样式；通用比例字段操作仍保持 sandbox-only。
+
+`group_appended_pivots_in_tabs_draft` 仅对已有青橙草稿中同次追加的三张透视表做布局调整。核对原始单元、当前网格和原生选项卡参考，独立校验过滤结果并保留完整恢复能力。此入口不改变通用布局或 P4C 双插槽规则。详见[三页签容器](dashboard_change_workflow.md#将三张已追加的青橙透视表放入同一容器)。
+
+`align_qingcheng_sec_columns_draft` 仅对青橙 SEC 看板 3180 的四个已登记单元按固定字段清单更新。核对成功抽取、隔离主题、公式依赖与字段顺序，限新增一个年级筛选器，保存后核验逐行结果与发布版本。通用字段替换、筛选器重绑、任意公式及发布均未开放。详见[SEC字段对齐](dashboard_change_workflow.md#青橙-sec-字段对齐)。
+
+`append_market_channel_tabs_draft` 仅允许向运营侧看板的指定容器追加两张本地化透视表，核验原有筛选器的所有目标及实际取值。详见[分渠道页签流程](dashboard_change_workflow.md#运营侧分渠道转化的两个本地化页签)。
+
+`group_sec_daily_advisor_supervisor_draft` 仅在青橙 SEC 逐日原位保留顾问表并创建一张同模型主管表，按日期、主管核对所有可加总字段与比率，保留其他组件。详见[逐日双页签](dashboard_change_workflow.md#青橙-sec-逐日双页签)。
+
+`append_market_pace_rates_draft` 仅新增进量分析透视表的两列百分比。它复用已验证的物理字段比率和原位保存机制，按独立的原分配日结果核对。详见[进量分析流程](dashboard_change_workflow.md#运营侧原分配日透视表的外呼与双沟率)。
+
+`append_market_outbound_stages_draft` 仅给 2054 外呼看板的三张透视表增加指定服务阶段比率。三张表共用公式，逐表核验，异常时按相反顺序恢复。详见[阶段比率流程](dashboard_change_workflow.md#2054-外呼过程看板服务阶段比率)。
+
+`align_sec_process_display_draft` 只允许在青橙 SEC 草稿的八张指定透视表中设置数字精度和下载按钮，并按明确表头选取潜客过程三表的现有指标。禁止修改公式、权限、其他组件或发布。详见[SEC 展示调整](dashboard_change_workflow.md#青橙-sec-过程表和数字展示)。
+
+<code>align_qingcheng_sec_call_metrics</code> 仅用于青橙 SEC 看板的两个既有通话计算列。固定草稿主题、公式 ID、三个使用方及全链路参照值，保留原有顺序及样式。需对比两期明细、合计及已发布版本，单独确认发布。详见[SEC 过程通话指标](dashboard_change_workflow.md#青橙-sec-过程通话指标)。
 
 ## 离线检查
 

@@ -204,6 +204,225 @@
       ]
     },
     {
+      "operation": "align_qingcheng_sec_columns_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.sec_columns.cmd_sec_columns",
+      "write_endpoints": [
+        "config/save/dashboardHtml",
+        "config/update/unit",
+        "model/customized/column/saveAndUpdate"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "model/subject/paramList",
+        "model/customized/column/list",
+        "version/dashboard/searchPublishVersionList",
+        "set/detail",
+        "set/schedules/list"
+      ],
+      "evidence": [
+        {
+          "source_path": "references/dashboard_build_advanced_evidence_20260718.json",
+          "source_sha256": "bd245dc59c78d7f628a7add3242bdd9e403e303411012597b058a2b3b77644e3",
+          "note": "Production pivot, calculated field and local-filter creation and value readback evidence."
+        },
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "note": "Verified payload construction and conditional double-read draft save."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/dataset_pivots.py",
+          "source_sha256": "083bfc4fb497f2a5ef8eb9c338530f1a1d62d4afca82e83d7f67ba3df9f0bffd",
+          "note": "Verified SEC subject-local formulas, native local filter allocation and field readback."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/rebind_pivot_fields_sandbox.py",
+          "source_sha256": "4a52c023d3b6d514dee2d05ac5b9b3873a4c3d3d66d5b78f63669fed01e1bf1b",
+          "note": "Production draft branch for exact in-place pivot updates and recovery."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_columns.py",
+          "source_sha256": "c0acb78fdad19367f95716e6a292404eaf1f04de8dac0c870c71a572c37c7d2a",
+          "note": "Only four SEC pivots with exact sheet field layouts, aggregated formulas, one fresh grade filter, scoped publication isolation and recovery."
+        },
+        {
+          "source_path": "tests/test_sec_columns.py",
+          "source_sha256": "90b9eb308a63f738b1065eda5dc47583ae64d6e79ac7c741b019c0e19d067164",
+          "note": "Fixed template, zero and nonzero ratios, ordered numerator dependencies, retained controls and preflight regression checks."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared exact draft adapter, endpoint, dependency, evidence and exclusive board lock checks."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, scope mismatch, lock exclusion, registry drift and exception cleanup."
+        }
+      ],
+      "limitations": [
+        "Only four fixed 3180 pivot and component IDs in the registered Qingcheng SEC draft. Verified extraction, exact headers, owner and isolated subject are required.",
+        "Only the fixed formulas, aliases and local categorical controls of this revision are supported. No in-place modification of shared formulas. One new grade filter on the advisor channel unit.",
+        "Published version and unrelated units must remain intact. Restore only matching attempted states, never delete resources or publish."
+      ]
+    },
+    {
+      "operation": "align_sec_process_display_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.sec_process_display.cmd_sec_process_display",
+      "write_endpoints": [
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "model/subject/paramList",
+        "model/customized/column/list",
+        "version/dashboard/searchPublishVersionList",
+        "set/detail",
+        "set/schedules/list"
+      ],
+      "evidence": [
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "note": "Existing guarded unit and schema writers, exact observations and conditional layout restoration."
+        },
+        {
+          "source_path": "scripts/read_dashboard/pivot_rebind.py",
+          "source_sha256": "f21be9b9319bf61d4d73ea43c43f1994d04d7712d8d129e767028f118262c251",
+          "note": "Explicit self-projection for a subset of measures, preserving indicator identities and formats."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_columns.py",
+          "source_sha256": "c0acb78fdad19367f95716e6a292404eaf1f04de8dac0c870c71a572c37c7d2a",
+          "note": "Existing production SEC in-place header and numeric configuration, preserving bindings and neighboring units."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_process_display.py",
+          "source_sha256": "53c1397f7f40ecfc5e3e4ac2c2812fc622db586c379277eef0487ee437e398ce",
+          "note": "Only eight SEC pivots, fixed subset on the three 3791 views. Same metadata and field IDs, filtered comparison, display precision and download affordances only."
+        },
+        {
+          "source_path": "tests/test_sec_process_display.py",
+          "source_sha256": "add3db02507b35059adfb8ec3b48c20138c3077f36ce358bee3545589b1cff69",
+          "note": "Exact subset and precision checks, layout isolation, failure and concurrent update protection."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared exact draft adapter, endpoint, dependency, evidence and exclusive board lock checks."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, scope mismatch, lock exclusion, registry drift and exception cleanup."
+        }
+      ],
+      "limitations": [
+        "Bound to eight fixed SEC draft pivots in Qingcheng. Only 3791 may select, reorder and relabel the 13 measures. Keep every dimension, filter, calculation binding and pivot ID.",
+        "Use isDownload and showDownloadBtn only for native per-pivot visibility. Does not modify permissions, download any result or publish.",
+        "Require the exact plan and full snapshot. Reconcile retained values and published isolation, restore only exact attempted changes."
+      ]
+    },
+    {
+      "operation": "append_new_dataset_pivots_to_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "creation_saga",
+      "recovery_policy": "creation_saga_no_auto_delete",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.dataset_pivots.cmd_dataset_pivots",
+      "write_endpoints": [
+        "config/save/dashboardHtml",
+        "config/update/unit",
+        "model/customized/column/saveAndUpdate",
+        "model/selected"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "model/subject/paramList",
+        "model/customized/column/list",
+        "set/detail",
+        "set/schedules/list",
+        "menu/manage"
+      ],
+      "evidence": [
+        {
+          "source_path": "references/dashboard_build_evidence_20260718.json",
+          "source_sha256": "7eaf0c07395f8271c30da9dd04d3b1de78c2714583a4a2725e4d34f4bd422e3c",
+          "note": "Observed pivot creation with local filter configuration and exact draft assembly endpoint."
+        },
+        {
+          "source_path": "references/dashboard_build_advanced_evidence_20260718.json",
+          "source_sha256": "bd245dc59c78d7f628a7add3242bdd9e403e303411012597b058a2b3b77644e3",
+          "note": "Production readback for new pivots, two local filters, bounded styling, draft schema, and value checks."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/append_pivot_draft.py",
+          "source_sha256": "de8685ade3a2f0a56e6c0b7fd62a4848d151c87b497daf6405696c3f9fe6e443",
+          "note": "Existing-draft adapter with exact plan, new resource IDs, narrow grid append, filtered value reconciliation, and complete draft readback."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/capture_dashboard_build_evidence.py",
+          "source_sha256": "bcc490a1b97548fa7ae33911e1c1e12a967a74be7bb1d57c0229c18d6299d2d4",
+          "note": "Production pivot creation selects an exact SQL dataset in the editor before using its dashboard-local fields."
+        },
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "note": "Production request and double-read schema writer, saved unit and calculated column adapters."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/dataset_pivots.py",
+          "source_sha256": "083bfc4fb497f2a5ef8eb9c338530f1a1d62d4afca82e83d7f67ba3df9f0bffd",
+          "note": "Isolated new-unit creation and field resolution from the saved extraction. Uses production-verified pivot, local filter, formula and layout endpoints only."
+        },
+        {
+          "source_path": "tests/test_dataset_pivots.py",
+          "source_sha256": "81104e6505cceb63db9fbd0ca3e64994d07408f63d7a9834425fe69ce4176dab",
+          "note": "Checks schema projection, typed mapping, ordered formulas, exact values, preflight and failure recovery."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared exact draft adapter, endpoint, dependency, evidence and exclusive board lock checks."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, scope mismatch, lock exclusion, registry drift and exception cleanup."
+        }
+      ],
+      "limitations": [
+        "Only append one to three new row pivots on a previously unused, successfully created Qingcheng SQL dataset with a one-to-one physical schema. Require operator ownership, matching creation plan and receipt, exact draft plan and independent latest period count.",
+        "Only newly allocated IDs in the same operation may be populated. Isolate the new dashboard subject. Preserve original units, layout, published schema and general bind_dataset block.",
+        "Use existing verified creation endpoints. Do not rebind, publish or delete. Restore only a matching attempted schema and report retained resources on failure."
+      ]
+    },
+    {
       "operation": "create_metric_group_component",
       "phase": "draft",
       "maturity": "verified",
@@ -421,12 +640,12 @@
         },
         {
           "source_path": "scripts/read_dashboard/pivot_rebind.py",
-          "source_sha256": "6a3506b3624be79a772f7ee721f687eb6cd9203a0be66c1ac6d1eed750ea18cf",
+          "source_sha256": "f21be9b9319bf61d4d73ea43c43f1994d04d7712d8d129e767028f118262c251",
           "note": "Field-list rebuild helper plus optional public-filter-scoped value assertions for sandbox verification."
         },
         {
           "source_path": "tests/test_pivot_rebind.py",
-          "source_sha256": "6e5eaa41c544fb9333827740d994e50a1f3fead5104c61acbb41e272b81002b8",
+          "source_sha256": "29d91f646f381240638bbc7edc6ebc4b747430b1c3c229c9f8eaf9b2d561d4b1",
           "note": "Unit field rebuild, production-mode rejection, required-measure guards, component reference replacement, and filtered value tests."
         },
         {
@@ -481,12 +700,12 @@
         },
         {
           "source_path": "scripts/read_dashboard/pivot_rebind.py",
-          "source_sha256": "6a3506b3624be79a772f7ee721f687eb6cd9203a0be66c1ac6d1eed750ea18cf",
+          "source_sha256": "f21be9b9319bf61d4d73ea43c43f1994d04d7712d8d129e767028f118262c251",
           "note": "Complete write projection retains formulas, number formats, visual styles, safe pivot format, field order, model identity, and stable unit identity."
         },
         {
           "source_path": "tests/test_pivot_rebind.py",
-          "source_sha256": "6e5eaa41c544fb9333827740d994e50a1f3fead5104c61acbb41e272b81002b8",
+          "source_sha256": "29d91f646f381240638bbc7edc6ebc4b747430b1c3c229c9f8eaf9b2d561d4b1",
           "note": "Draft-mode, copy-rejection, formula catalog/reference, full-schema readback, style-format projection, dimension rename, retry, drift, and recovery tests."
         },
         {
@@ -866,6 +1085,158 @@
       "evidence": [],
       "limitations": [
         "Generic component-filter edits remain blocked. Only the separate update_component_filter_label operation may change showName; condition, values, add/remove, and binding changes have no production adapter."
+      ]
+    },
+    {
+      "operation": "group_appended_pivots_in_tabs_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.pivot_tabs.cmd_pivot_tabs",
+      "write_endpoints": [
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "model/subject/paramList",
+        "model/customized/column/list"
+      ],
+      "evidence": [
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "note": "Stable component_id + slot_key + slot_id adapter changes only one existing tab label."
+        },
+        {
+          "source_path": "references/dashboard_build_advanced_evidence_20260718.json",
+          "source_sha256": "bd245dc59c78d7f628a7add3242bdd9e403e303411012597b058a2b3b77644e3",
+          "note": "Live slot_id, slot_name, label, nested component ID, and unit ID closure."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/pivot_tabs.py",
+          "source_sha256": "6e8b02addc0f9030e1c1418d5f9735100dc284ceadfa9de707b2a2fe9633bbe5",
+          "note": "Only the native draft schema save with reviewed Qingcheng three-slot projection, unchanged units, period data readback and exact recovery."
+        },
+        {
+          "source_path": "tests/test_pivot_tabs.py",
+          "source_sha256": "578b659eceec1d96276204fad2edf9e91e1cdff37cb56d9004c39555b4f07ae5",
+          "note": "Bound append journal, identity preservation, grid and package guards and failure recovery."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared exact draft adapter, endpoint, dependency, evidence and exclusive board lock checks."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, scope mismatch, lock exclusion, registry drift and exception cleanup."
+        },
+        {
+          "source_path": "scripts/read_dashboard/native_pivot_tabs.py",
+          "source_sha256": "884c5975a64f1913bb3b946a6d036f00b9f7a6c0e5d2dc618b8bb9802e3415da",
+          "note": "Board-independent native pivot slot construction and exact ordered profile membership checks."
+        },
+        {
+          "source_path": "tests/test_native_pivot_tabs.py",
+          "source_sha256": "bbca4e5388bc77263119a2d5c27244cef5629a9e997ce18ca7d5f9662bc59c95",
+          "note": "Offline cross-board profile and native slot validation, including tampering and duplicate bindings."
+        }
+      ],
+      "limitations": [
+        "Only verified Qingcheng append receipts for three pivots in one full-width stack. One native container from a live three-tab reference. No changes to existing containers or saved unit data.",
+        "The first pivot may be returned to the layout only with an exact prior allocation and unchanged original unit. No reallocation, new dataset binding, filter edit or publish.",
+        "Verify the complete draft, each tab and pivot, filtered rows, stable units and published layout. Restore only an exact attempted state."
+      ]
+    },
+    {
+      "operation": "group_sec_daily_advisor_supervisor_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "creation_saga",
+      "recovery_policy": "creation_saga_no_auto_delete",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.sec_daily_tabs.cmd_sec_daily_tabs",
+      "write_endpoints": [
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "model/subject/paramList",
+        "model/customized/column/list"
+      ],
+      "evidence": [
+        {
+          "source_path": "references/dashboard_build_advanced_evidence_20260718.json",
+          "source_sha256": "bd245dc59c78d7f628a7add3242bdd9e403e303411012597b058a2b3b77644e3",
+          "note": "Production native SingleTabs two-slot assembly, local filters and pivot readback."
+        },
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "note": "Recorded create endpoint and conditional double-read draft save."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/dataset_pivots.py",
+          "source_sha256": "083bfc4fb497f2a5ef8eb9c338530f1a1d62d4afca82e83d7f67ba3df9f0bffd",
+          "note": "Live SEC pivot and independent local filter allocations on the same application model."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/pivot_tabs.py",
+          "source_sha256": "6e8b02addc0f9030e1c1418d5f9735100dc284ceadfa9de707b2a2fe9633bbe5",
+          "note": "Full-width SEC native slot projection, identity and publication readback."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_columns.py",
+          "source_sha256": "c0acb78fdad19367f95716e6a292404eaf1f04de8dac0c870c71a572c37c7d2a",
+          "note": "SEC draft field contract and aggregated metric validation."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_daily_tabs.py",
+          "source_sha256": "062d886d1d2e788fbd1ebbe2a85df0f8130b69a2c0f94b82a983d75524bd0d4a",
+          "note": "One fixed SEC daily advisor unit, one new supervisor rollup, two native slots and two-day reconciliation."
+        },
+        {
+          "source_path": "tests/test_sec_daily_tabs.py",
+          "source_sha256": "93947d5a0ba704c5d15e7f2ed1c5d990e28eeb73abed11bbb1ccc0043be0bc55",
+          "note": "Dimension-only rollup, stable neighboring content, no stale identifiers, grouped values and failure handling."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared exact draft adapter, endpoint, dependency, evidence and exclusive board lock checks."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, scope mismatch, lock exclusion, registry drift and exception cleanup."
+        },
+        {
+          "source_path": "scripts/read_dashboard/native_pivot_tabs.py",
+          "source_sha256": "884c5975a64f1913bb3b946a6d036f00b9f7a6c0e5d2dc618b8bb9802e3415da",
+          "note": "Board-independent native pivot slot construction and exact ordered profile membership checks."
+        },
+        {
+          "source_path": "tests/test_native_pivot_tabs.py",
+          "source_sha256": "bbca4e5388bc77263119a2d5c27244cef5629a9e997ce18ca7d5f9662bc59c95",
+          "note": "Offline cross-board profile and native slot validation, including tampering and duplicate bindings."
+        }
+      ],
+      "limitations": [
+        "Only the existing SEC daily advisor pivot on Qingcheng 3180. Create one supervisor rollup in the same subject with the unchanged measures and three new local control IDs.",
+        "Replace only the daily slot in the root grid. Verify both nested units and two dates per group, preserve all existing units and the published version.",
+        "No update to any existing unit or formula, publication or deletion. Restore only an exact attempted layout and report retained allocations."
       ]
     },
     {
@@ -1449,6 +1820,76 @@
       ]
     },
     {
+      "operation": "align_qingcheng_sec_call_metrics",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.sec_calls.cmd_sec_calls",
+      "write_endpoints": [
+        "model/customized/column/saveAndUpdate",
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "model/customized/column/list",
+        "model/subject/paramList"
+      ],
+      "evidence": [
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "note": "Production calculation write, immutable unit refresh and guarded schema save."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/advisor_rate.py",
+          "source_sha256": "81e9add9faea498a97f92ecc5bed52a640ea7d10f0c35579556376095406f755",
+          "note": "Established separate draft and publish path for isolated Qingcheng shared calculations with ordered dependencies."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_columns.py",
+          "source_sha256": "c0acb78fdad19367f95716e6a292404eaf1f04de8dac0c870c71a572c37c7d2a",
+          "note": "Approved SEC full-chain metrics and production SEC draft writes."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_process_display.py",
+          "source_sha256": "53c1397f7f40ecfc5e3e4ac2c2812fc622db586c379277eef0487ee437e398ce",
+          "note": "Specific SEC nodes, published version check and guarded presentation settings."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_calls.py",
+          "source_sha256": "722ec2b3cd060f545c6ac6927759d7c447d89051d6aff2a89825cfa87fa90635",
+          "note": "Two exact existing draft calculations, references across all three 3791 views, ordered inputs, component preservation and two-period verification."
+        },
+        {
+          "source_path": "tests/test_sec_calls.py",
+          "source_sha256": "d24a6c392a8c1180e9f7af74f183899f458df875c1ab56d2be5207636de313ee",
+          "note": "Checked contract, drift, order, reconciliation, recovery and publication boundaries."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared exact draft adapter, endpoint, dependency, evidence and exclusive board lock checks."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, scope mismatch, lock exclusion, registry drift and exception cleanup."
+        }
+      ],
+      "limitations": [
+        "Restricted to the SEC board, draft subject 222818, the fixed original two calculations and their exact three consumers on 3791. Only align with the five 3180 call formulas.",
+        "Reuse the production guarded shared-calculation transaction. No changes to generic formula permissions, other dashboards, data models, schedules, or presentation.",
+        "Apply requires a complete exact plan and two-period reconciliation. Publication is separately confirmed against the successful draft receipt."
+      ]
+    },
+    {
       "operation": "append_market_outbound_2h_draft",
       "phase": "draft",
       "maturity": "verified",
@@ -1509,7 +1950,272 @@
         "Exact owner, domain, full Profile, source field metadata, Plan hash, published baseline and production-draft confirmation are mandatory.",
         "Failed writes restore only an exact assessed state. Created formula resources are retained and reported; no deletion or publication."
       ]
+    },
+    {
+      "operation": "append_market_channel_tabs_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "creation_saga",
+      "recovery_policy": "creation_saga_no_auto_delete",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.channel_tabs.cmd_channel_tabs",
+      "write_endpoints": [
+        "config/update/unit",
+        "config/update/public/relation/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/public/unit/relation/detail",
+        "value/unit",
+        "model/subject/paramList",
+        "model/customized/column/list"
+      ],
+      "evidence": [
+        {
+          "source_path": "references/channel_tabs_review_20261215.json",
+          "source_sha256": "299464f177e88f55b188d33513aa146b5a7f17bd9b2a378ddaed386630612d41",
+          "note": "Reviewed sandbox request hashes, full readback and exact restoration. No caller-defined target, layout or filter payload."
+        },
+        {
+          "source_path": "references/dashboard_build_advanced_evidence_20260718.json",
+          "source_sha256": "bd245dc59c78d7f628a7add3242bdd9e403e303411012597b058a2b3b77644e3",
+          "note": "Verified native slot and local predicate creation evidence."
+        },
+        {
+          "source_path": "references/dashboard_period_date_rebind_production_evidence_20261112.json",
+          "source_sha256": "36701ca3ee244f2df52ee234a03338f9a2dcaae7da7eb30110faf94a49409ff7",
+          "note": "Existing production filter-relation readback and preservation controls."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/channel_tabs.py",
+          "source_sha256": "0ee7c6f6ee8ff71af6d2d8a6dea0b3c6516b7bbf2de58b0a462182b1d577fa7d",
+          "note": "Dedicated exact owner, domain, model, subject, slot identities, channel pair, shared targets, value checks and recovery."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/append_pivot_draft.py",
+          "source_sha256": "de8685ade3a2f0a56e6c0b7fd62a4848d151c87b497daf6405696c3f9fe6e443",
+          "note": "Reused model-bound unit creation and readback projections."
+        },
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "note": "Existing readback and guarded relation and layout writers."
+        },
+        {
+          "source_path": "tests/test_channel_tabs.py",
+          "source_sha256": "c1db61f9ee22c59715142b940f844b0ca0d005f5809ca9228e76d32485cc499b",
+          "note": "Scope, paired fields, unchanged members, collision, payload checks, negative paths, drift and reverse compensation."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared exact draft adapter, endpoint, dependency, evidence and exclusive board lock checks."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, scope mismatch, lock exclusion, registry drift and exception cleanup."
+        },
+        {
+          "source_path": "scripts/read_dashboard/native_pivot_tabs.py",
+          "source_sha256": "884c5975a64f1913bb3b946a6d036f00b9f7a6c0e5d2dc618b8bb9802e3415da",
+          "note": "Board-independent native pivot slot construction and exact ordered profile membership checks."
+        },
+        {
+          "source_path": "tests/test_native_pivot_tabs.py",
+          "source_sha256": "bbca4e5388bc77263119a2d5c27244cef5629a9e997ce18ca7d5f9662bc59c95",
+          "note": "Offline cross-board profile and native slot validation, including tampering and duplicate bindings."
+        }
+      ],
+      "limitations": [
+        "Only market_consultant dashboard_3759973841100165121, model 2293, subject 221250, native tab node_ocmm5x8gaj95 and the four reviewed shared filter leaves.",
+        "Append exactly two new fixed-channel pivots. No update of existing data units or filter conditions. Validate both controls and unchanged published schema.",
+        "Single-use exact draft plan and owner verification. Restore only a known state and report any detached allocations. No delete or publish.",
+        "Production attaches only the two detached units proven by their immutable allocation receipt and baseline. No repeat allocation. Compare the selected period row before attachment and actual shared-filter results after attachment."
+      ]
+    },
+    {
+      "operation": "append_market_pace_rates_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.pace_rates.cmd_pace_rates",
+      "write_endpoints": [
+        "model/customized/column/saveAndUpdate",
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "model/customized/column/list",
+        "model/subject/paramList",
+        "value/public/unit/relation/detail"
+      ],
+      "evidence": [
+        {
+          "source_path": "references/outbound_2h_draft_scope_review_20261127.json",
+          "source_sha256": "e5160ed7e3e4e01946c8bcdbfc1f6b5c988bbdb7381b6aed3668518b25717094",
+          "note": "Independent exact-scope review for the explicitly requested formal draft; the generic ratio capability remains sandbox-only."
+        },
+        {
+          "source_path": "references/dashboard_pivot_ratio_evidence_20261114.json",
+          "source_sha256": "9a5864c16b0eb68a77de46a95e3ebf52426e14644aef2734612ffa320b5834d0",
+          "note": "Established live endpoint and compensation evidence is reused, without changing its original scope or maturity."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/pivot_ratio_draft.py",
+          "source_sha256": "e42fb0a00b4314f1d6d0d20d6baaedc8f91daae60e2963340c79893dfc06618b",
+          "note": "Shared hash-bound formula creation, single-unit update, complete profile and published isolation readback, and guarded recovery."
+        },
+        {
+          "source_path": "tests/test_pivot_ratio_draft.py",
+          "source_sha256": "4b2a4d1624be203d5d1fa2522cbf1be24552639e3f34b1cf8fe6d3ea29edd88a",
+          "note": "Existing formula conflict, drift, value, zero-denominator and compensation regression coverage."
+        },
+        {
+          "source_path": "references/pace_rates_scope_review_20261215.json",
+          "source_sha256": "f65e582d6f62ddd888a76d77089a78587f407ff4ec8cf52ef123f7085a524a55",
+          "note": "Separate explicit market scope and control review using existing proven production and sandbox writers."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/pace_rates.py",
+          "source_sha256": "d36fe877e5d81a8c31816f0f2ceaafa84601d0307c7289ed633948ceb15cbf3c",
+          "note": "Exact 2345 controls, two-anchor append, full readback and restoration."
+        },
+        {
+          "source_path": "scripts/read_dashboard/pivot_ratio_fields.py",
+          "source_sha256": "15fa6f249805128f1c187559c2337232bb4471391bc9d68c063de9ac66acd11a",
+          "note": "Physical sum-ratio definitions, format preservation and immutable field projection."
+        },
+        {
+          "source_path": "tests/test_pace_rates.py",
+          "source_sha256": "284faef752b7122548333eba32cf07b10c92222370a2f8fd6851424e2ff25edc",
+          "note": "Both column placements, drift, domain, negative controls, duplicate and recovery cases."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared exact draft adapter, endpoint, dependency, evidence and exclusive board lock checks."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, scope mismatch, lock exclusion, registry drift and exception cleanup."
+        },
+        {
+          "source_path": "scripts/read_dashboard/pivot_controls.py",
+          "source_sha256": "16fcf5f6d435efeb89963d2ebc4d78f6e173220c61d5877e479ef9e7f9bf5213",
+          "note": "Strict SQL replacement and refresh receipt checks and lossless integer control totals."
+        }
+      ],
+      "limitations": [
+        "Only the allocation-day pivot on the registered market operations dashboard, model 2345 and subject 222686.",
+        "Two exact physical ratios and insertion anchors. Require verified refresh and day-level controls. No removal, existing metric edits, chart changes or publication.",
+        "Guarded compensating restoration, explicit plan hash, prior values and published state readback. No automatic deletion."
+      ]
+    },
+    {
+      "operation": "append_market_outbound_stages_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.outbound_stages.cmd_outbound_stages",
+      "write_endpoints": [
+        "model/customized/column/saveAndUpdate",
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "model/customized/column/list",
+        "model/subject/paramList",
+        "value/public/unit/relation/detail"
+      ],
+      "evidence": [
+        {
+          "source_path": "references/outbound_2h_draft_scope_review_20261127.json",
+          "source_sha256": "e5160ed7e3e4e01946c8bcdbfc1f6b5c988bbdb7381b6aed3668518b25717094",
+          "note": "Independent exact-scope review for the explicitly requested formal draft; the generic ratio capability remains sandbox-only."
+        },
+        {
+          "source_path": "references/dashboard_pivot_ratio_evidence_20261114.json",
+          "source_sha256": "9a5864c16b0eb68a77de46a95e3ebf52426e14644aef2734612ffa320b5834d0",
+          "note": "Established live endpoint and compensation evidence is reused, without changing its original scope or maturity."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/pivot_ratio_draft.py",
+          "source_sha256": "e42fb0a00b4314f1d6d0d20d6baaedc8f91daae60e2963340c79893dfc06618b",
+          "note": "Shared hash-bound formula creation, single-unit update, complete profile and published isolation readback, and guarded recovery."
+        },
+        {
+          "source_path": "tests/test_pivot_ratio_draft.py",
+          "source_sha256": "4b2a4d1624be203d5d1fa2522cbf1be24552639e3f34b1cf8fe6d3ea29edd88a",
+          "note": "Existing formula conflict, drift, value, zero-denominator and compensation regression coverage."
+        },
+        {
+          "source_path": "references/pace_rates_scope_review_20261215.json",
+          "source_sha256": "f65e582d6f62ddd888a76d77089a78587f407ff4ec8cf52ef123f7085a524a55",
+          "note": "Separate explicit market scope and control review using existing proven production and sandbox writers."
+        },
+        {
+          "source_path": "scripts/read_dashboard/pivot_ratio_fields.py",
+          "source_sha256": "15fa6f249805128f1c187559c2337232bb4471391bc9d68c063de9ac66acd11a",
+          "note": "Physical sum-ratio definitions, format preservation and immutable field projection."
+        },
+        {
+          "source_path": "references/outbound_stages_scope_review_20261215.json",
+          "source_sha256": "4683e0d35070e02ca78f53d4393dbb241e7cce85683b1e362471a9d949394e00",
+          "note": "Reviewed scope, reuse of prior write evidence and three-unit rollback constraints."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/outbound_stages.py",
+          "source_sha256": "951265d84d3cd425f0f4c03fa6c6f2b68674d8652f4b096f906db34c3b5c4362",
+          "note": "Owner, IDs, baseline, formula definition and total reconciliation across exactly three units."
+        },
+        {
+          "source_path": "tests/test_outbound_stages.py",
+          "source_sha256": "5a4303abe170da69fbb5aece28019a23a2323ecee9f3e34ee8b2222ceee948cc",
+          "note": "Stage membership, confirmation, mutation scope, receipts, drift and reverse recovery."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared exact draft adapter, endpoint, dependency, evidence and exclusive board lock checks."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, scope mismatch, lock exclusion, registry drift and exception cleanup."
+        },
+        {
+          "source_path": "scripts/read_dashboard/pivot_controls.py",
+          "source_sha256": "16fcf5f6d435efeb89963d2ebc4d78f6e173220c61d5877e479ef9e7f9bf5213",
+          "note": "Strict SQL replacement and refresh receipt checks and lossless integer control totals."
+        }
+      ],
+      "limitations": [
+        "Only market dashboard_3730722176629411841, 2054, subject 219498 and the three reviewed units.",
+        "Three fixed stage ratios with the same physical valid-lead denominator. No other existing measures, styles or relations may change.",
+        "Requires a verified dataset receipt, independent stage checks, three-period total readback per pivot, immutable scope, explicit draft confirmation, reverse recovery and no publication.",
+        "Only the four identified call-duration totals normalize floating-point aggregation noise at eight decimals. Other old measure values use exact comparisons."
+      ]
     }
   ],
-  "registry_sha256": "9b76a700ced390e4223dc3de81772ac0e729cb9856dd2cc4339ae201a55869b6"
+  "registry_sha256": "e40eda547b95ce5dcd6014426b09c1e131de225545bfe1692531782583641d47"
 }

@@ -252,6 +252,12 @@
           "reference": "platform_profile.md"
         },
         {
+          "name": "check-pivot-tabs",
+          "effect": "local_read_only",
+          "authorization": "none",
+          "reference": "platform_profile.md"
+        },
+        {
           "name": "profile-edit-dashboard",
           "effect": "remote_read_only",
           "authorization": "explicit_command",
@@ -366,6 +372,102 @@
           "reference": "dashboard_change_workflow.md"
         },
         {
+          "name": "plan-dataset-pivots",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-dataset-pivots",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "plan-pivot-tabs",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-pivot-tabs",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "plan-channel-tabs",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-channel-tabs",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "plan-sec-daily-tabs",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-sec-daily-tabs",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "plan-sec-process-display",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-sec-process-display",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "plan-sec-calls",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-sec-calls",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "publish-sec-calls",
+          "effect": "publish",
+          "authorization": "separate_publish_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "verify-sec-calls",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "plan-sec-columns",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-sec-columns",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
           "name": "plan-period-date-rebind",
           "effect": "remote_read_only",
           "authorization": "explicit_command",
@@ -442,6 +544,30 @@
           "effect": "remote_read_only",
           "authorization": "explicit_command",
           "reference": "dashboard_write_capabilities.md"
+        },
+        {
+          "name": "plan-market-pace-rates",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-market-pace-rates",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "plan-outbound-stages",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-outbound-stages",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
         },
         {
           "name": "plan-outbound-2h-draft",

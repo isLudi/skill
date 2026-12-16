@@ -27,14 +27,21 @@ class DashboardWriteCapabilityRegistryTests(unittest.TestCase):
 
     def test_registry_exposes_verified_p4b_apply_operations(self) -> None:
         summary = registry_summary(self.registry)
-        self.assertEqual(37, summary["capability_count"])
+        self.assertEqual(46, summary["capability_count"])
         self.assertEqual(
-            {"allowlisted": 27, "blocked": 6, "sandbox_only": 3, "separate_confirmation": 1},
+            {"allowlisted": 36, "blocked": 6, "sandbox_only": 3, "separate_confirmation": 1},
             summary["by_write_policy"],
         )
         self.assertEqual(
             [
+                "align_qingcheng_sec_call_metrics",
+                "align_qingcheng_sec_columns_draft",
+                "align_sec_process_display_draft",
+                "append_market_channel_tabs_draft",
                 "append_market_outbound_2h_draft",
+                "append_market_outbound_stages_draft",
+                "append_market_pace_rates_draft",
+                "append_new_dataset_pivots_to_draft",
                 "append_same_model_pivot_to_draft",
                 "assemble_new_dashboard",
                 "assemble_tab_slots",
@@ -47,6 +54,8 @@ class DashboardWriteCapabilityRegistryTests(unittest.TestCase):
                 "create_public_filter",
                 "create_tab_container",
                 "create_text_component",
+                "group_appended_pivots_in_tabs_draft",
+                "group_sec_daily_advisor_supervisor_draft",
                 "rebind_period_and_date_dimensions_draft",
                 "rename_new_component_metrics",
                 "style_new_components",

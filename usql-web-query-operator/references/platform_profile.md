@@ -12,8 +12,20 @@
 ## 脚本边界
 
 - `scripts/usql_web_query.py`：负责 SQL取数执行、结果预览、结果下载、临时表上传、数据地图字段同步，以及数据中心数据集源 SQL 同步。
-- `scripts/read_dashboard.py`：只负责自助BI看板文件夹/菜单发现，以及看板页面读取。
+- `scripts/read_dashboard.py`：本节只涉及看板发现、画像与离线检查。草稿修改和发布另见[看板变更流程](dashboard_change_workflow.md)。
 - 不要把看板扫描或读取命令重新塞回 `usql_web_query.py`。
+
+## 离线核对透视表页签
+
+用 `check-pivot-tabs` 对照已保存的完整编辑页画像和预期布局。适用于不同看板中每个页签只含一张透视表的原生选项卡；按显示顺序重复传入 `--tab 标签 单元ID`，不要求特定看板名称或固定页签数量。
+
+```powershell
+& $python scripts/read_dashboard.py check-pivot-tabs --profile $profilePath `
+  --domain $domain --dashboard-id $dashboardId --container-id $containerId --title $title `
+  --tab "明细" $detailUnitId --tab "汇总" $summaryUnitId
+```
+
+输入为 `profile-edit-dashboard` 生成的完整 JSON，不能用摘要代替。命令复核快照 Hash、领域、看板、容器、标题、标签顺序和每张表的唯一绑定。重复、缺失、错位或额外成员会阻断。只向标准输出返回本地核对摘要；不接入平台，不证明实时取值或线上发布状态，不生成写入许可。
 
 ## 凭据来源
 

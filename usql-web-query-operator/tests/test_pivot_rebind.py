@@ -370,6 +370,24 @@ class PivotRebindTests(unittest.TestCase):
                 target_measure_format_ids=["old_ratio"],
             )
 
+    def test_complete_in_place_selection_reorders_headers_and_keeps_each_metric_format(self) -> None:
+        measures = [field(key, key) for key in ("leads", "friends", "obsolete", "calls")]
+        for i, item in enumerate(measures):
+            item["format"].update(dataType=1, measureType="main", decimalPlaces=i)
+        unit = {"modelId": 3791, "unitId": "unit_3", "unitMeasureList": measures,
+                "format": {"fieldMeasureNameSortList": [item["showName"] for item in measures]}}
+        original = copy.deepcopy(unit)
+        ids = ["leads", "calls", "friends"]
+        result = rebuild_pivot_unit_fields(
+            target_detail=unit, source_detail=copy.deepcopy(unit), dimension_field_ids=[],
+            measure_mode="explicit", measure_field_ids=ids, target_measure_format_ids=ids,
+            measure_show_names={"friends": "friends", "calls": "calls", "leads": "Assigned"},
+        )
+        self.assertEqual(["Assigned", "calls", "friends"], result["format"]["fieldMeasureNameSortList"])
+        self.assertEqual(ids, [m["fieldId"] for m in result["unitMeasureList"]])
+        self.assertEqual([0, 3, 1], [m["format"]["decimalPlaces"] for m in result["unitMeasureList"]])
+        self.assertEqual(original, unit)
+
     def test_replacement_deduplicates_server_order_and_limits_measure_labels(self) -> None:
         shared = {"dataType": 1, "measureType": "main", "orgParamType": 1, "changeParamType": 1}
         measures = []

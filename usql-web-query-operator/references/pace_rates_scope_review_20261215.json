@@ -1,0 +1,36 @@
+{
+  "artifact_type": "MarketPaceRatesScopeReview",
+  "schema_version": "1.0.0",
+  "operation": "append_market_pace_rates_draft",
+  "domain": "market_consultant",
+  "scope": {
+    "dashboard_id": "dashboard_3759973841100165121",
+    "unit_id": "unit_3803445342673076224",
+    "application_model_id": 2345,
+    "subject_id": 222686,
+    "numerators": [
+      "first_call_6h",
+      "shuanggou_lead"
+    ],
+    "denominator": "can_renew_ds_count_a",
+    "columns": [
+      "6小时外呼",
+      "双沟率"
+    ]
+  },
+  "review": [
+    "The exact columns and scoped draft adapter were requested. No change to generic sandbox-only ratio permissions.",
+    "Only previously verified formula, pivot and layout writers are used. The existing market 2h workflow provides the production append and preservation pattern.",
+    "Two append projections are composed locally with the corresponding adjacent percentage styles and sent as a single unit update. No old column or chart changes.",
+    "Require verified Data Center save and new extraction, independently aggregated controls, complete profile, per-field identities, owner, exact plan and registry, dashboard lock and single attempt.",
+    "Check allocation days plus grand totals in both the channel and period views. Verify old measures, public filter targets, the line chart, formulas, published isolation and guarded restoration. Keep any newly allocated formulas on failed recovery."
+  ],
+  "reused_live_evidence": [
+    "references/dashboard_pivot_ratio_evidence_20261114.json",
+    "references/outbound_2h_draft_scope_review_20261127.json"
+  ],
+  "tests": [
+    "tests/test_pace_rates.py",
+    "tests/test_pivot_ratio_draft.py"
+  ]
+}
