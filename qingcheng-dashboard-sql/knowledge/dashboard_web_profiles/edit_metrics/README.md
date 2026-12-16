@@ -1,6 +1,6 @@
 # Qingcheng dashboard editor profiles
 
-- Captured at: `2026-07-11`
+- Captured at: `2026-07-11` (refreshed `dashboard_3885764906392891392` and added `dashboard_4019042032853901313` on `2026-12-06`; added `dashboard_4007415299481022465` on `2026-12-10`)
 - Source: read-only Taitan edit-page API via `read_dashboard.py profile-edit-dashboard`.
 - Progressive disclosure: open this index first, then the target dashboard file; only return to metric contracts/raw SQL when SQL semantics are needed.
 - Safety: these files do not authorize dashboard Apply or Publish.
@@ -26,10 +26,11 @@
 | 青橙项目部 | 个人转化数据-青橙 | `dashboard_3873038327756636161` | active | 2 | 40 | 24 | 14 | `5de1b435126ded6b9f52ec6adb6bf23829167c3d732f53823711e075b900f6e3` | [dashboard_3873038327756636161_edit_metrics.md](dashboard_3873038327756636161_edit_metrics.md) |
 | 青橙项目部 | 团队转化完成度-青橙 | `dashboard_3872626876332130305` | active | 6 | 83 | 72 | 30 | `4154ddbdc045bc1a2696981417cb09db0ee70ff78d5dfeb433ff7e4252efb977` | [dashboard_3872626876332130305_edit_metrics.md](dashboard_3872626876332130305_edit_metrics.md) |
 | 青橙项目部 | 完成度文字播报_青 | `dashboard_3893277592797257728` | active | 0 | 0 | 0 | 0 | `e26b9b306260fd78d1e6dfa2d9ffff41f4e6a820138a0491022338e604e8bece` | [dashboard_3893277592797257728_edit_metrics.md](dashboard_3893277592797257728_edit_metrics.md) |
-| 青橙项目部 | 转化数据看板 | `dashboard_3885764906392891392` | active | 9 | 239 | 216 | 126 | `9b711e349c0a62878637a444b40d34f0870fc2956ae819dcfcad1f4f265a48d9` | [dashboard_3885764906392891392_edit_metrics.md](dashboard_3885764906392891392_edit_metrics.md) |
+| 青橙项目部 | 转化数据看板 | `dashboard_3885764906392891392` | active | 10 | 266 | 235 | 132 | `81940d5e7cd1d38d7518aca49a8e69f9543bf92b82379e1f37b6e3d4cdd20aef` | [dashboard_3885764906392891392_edit_metrics.md](dashboard_3885764906392891392_edit_metrics.md) |
 | 青橙项目部 | 过程数据报表-青橙 | `dashboard_3733927793301065728` | active | 7 | 139 | 119 | 98 | `4155b4ffa65a15b3f57b7d55d13f925d0f5661fbab1a57da224da7971df0e98d` | [dashboard_3733927793301065728_edit_metrics.md](dashboard_3733927793301065728_edit_metrics.md) |
 | 青橙项目部 | 青-抖私-转化 | `dashboard_3884629814875697153` | active | 2 | 28 | 16 | 10 | `50ec4088e5f1d67d4ef46abba3e3e9c52a7f18d37f0ea48f3a55de6ca8f7b0a2` | [dashboard_3884629814875697153_edit_metrics.md](dashboard_3884629814875697153_edit_metrics.md) |
 | 青橙项目部 | 青橙-全域产品数据看板 | `dashboard_3852445620602875904` | active | 4 | 74 | 48 | 16 | `543b4f7016f52edab1e24eed14576260f5111f85ca4747b0a13b298f04668f1b` | [dashboard_3852445620602875904_edit_metrics.md](dashboard_3852445620602875904_edit_metrics.md) |
 | 青橙项目部 | 青橙-全年级营收看板 | `dashboard_3865509979877412864` | active | 4 | 70 | 48 | 16 | `f5aff6726a60ad1469f9d527e5c05db6fa46b9221a7f4d749a4ac93b334ba12b` | [dashboard_3865509979877412864_edit_metrics.md](dashboard_3865509979877412864_edit_metrics.md) |
 | 青橙项目部 | 青橙-渠道过程数据-天 | `dashboard_3910621974690701312` | active | 4 | 81 | 68 | 56 | `6836e24ffbac574e2572a9f5ec9e5b750da293f2fdc91c7fec6f9423e0ffe505` | [dashboard_3910621974690701312_edit_metrics.md](dashboard_3910621974690701312_edit_metrics.md) |
 | 青橙项目部 | 青橙项目部_行课报表 | `dashboard_3765824192103694336` | active | 4 | 62 | 52 | 48 | `de1f949478d2dc793e81939b7f11c3b1e92d9e467251708f16983929e4258207` | [dashboard_3765824192103694336_edit_metrics.md](dashboard_3765824192103694336_edit_metrics.md) |
+| 青橙项目部 | 青橙运营侧看板 | `dashboard_4019042032853901313` | active | 19 | 474 | 399 | 272 | `e1b450c637ce332d26b79fe6238c9517f1704d2dd99895e9838a6275dfc8eb94` | [dashboard_4019042032853901313_edit_metrics.md](dashboard_4019042032853901313_edit_metrics.md) |

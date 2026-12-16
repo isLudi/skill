@@ -6,6 +6,7 @@ from pathlib import Path
 import time
 
 from ...common import push_log
+from ...common.push_errors import result_error, sanitized
 from ...core import catalog
 from ...core.locks import runner_lock
 from .delivery_ledger import connect_ledger, record_outcome
@@ -72,8 +73,12 @@ def run(definition, target, *, preflight=False):
                         message_id=result.get('message_id'))
                     record_outcome(db, datetime.now(window.TZ).isoformat(), slot, component_id,
                         result['status'], result.get('reason',''))
+                    category = result_error(result)
+                    if category:
+                        log.event('retry_stopped', slot=token, category=category)
+                    result = sanitized(result)
                     save(state/'last-run.json', {'slot':token, **result})
-                    if result['status'] in {'sent_verified','preflight_ready'} or preflight:
+                    if category or result['status'] in {'sent_verified','preflight_ready'} or preflight:
                         code = 0 if result['status'] in {'sent_verified','preflight_ready'} else 1
                         log.exit_code = code
                         print(json.dumps(result, ensure_ascii=False), flush=True)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import re
@@ -337,6 +338,27 @@ def _configured_public_filter_fields(unit: dict[str, Any]) -> list[dict[str, Any
     return fields
 
 
+def _public_filter_model_bindings(unit: dict[str, Any]) -> list[dict[str, Any]]:
+    """Keep every model's mapping; a value-source field is not a target-field filter."""
+    bindings: list[dict[str, Any]] = []
+    for name in ("relationUnit", "format"):
+        root = unit.get(name)
+        if not isinstance(root, dict):
+            continue
+        for param in root.get("filterUnitParamList") or []:
+            if not isinstance(param, dict):
+                continue
+            binding = {
+                "model_id": param.get("modelId"),
+                "subject_id": param.get("subjectId"),
+                "field_id": str(param.get("fieldId") or param.get("paramId") or ""),
+                "unit_ids": list(param.get("unitIdList") or []),
+            }
+            if binding not in bindings:
+                bindings.append(binding)
+    return bindings
+
+
 def _public_filter_target_unit_ids(unit: dict[str, Any], field_id: str) -> list[str]:
     values: list[str] = []
 
@@ -349,14 +371,8 @@ def _public_filter_target_unit_ids(unit: dict[str, Any], field_id: str) -> list[
             for item in raw:
                 add(item)
 
-    relation = unit.get("relationUnit")
-    if isinstance(relation, dict):
-        for param in relation.get("filterUnitParamList") or []:
-            if not isinstance(param, dict):
-                continue
-            param_field_id = str(param.get("fieldId") or param.get("paramId") or "")
-            if not param_field_id or param_field_id == field_id:
-                add(param.get("unitIdList") or [])
+    for binding in _public_filter_model_bindings(unit):
+        add(binding["unit_ids"])
     fmt = unit.get("format")
     if isinstance(fmt, dict):
         add(fmt.get("dashboardUnitList") or [])
@@ -387,6 +403,13 @@ def build_public_filter_snapshot(public_filters: dict[str, Any]) -> list[dict[st
             for field in fields:
                 fmt = field.get("format") if isinstance(field.get("format"), dict) else {}
                 field_id = str(field.get("fieldId") or field.get("paramId") or "")
+                bindings = _public_filter_model_bindings(unit)
+                sources = {(b["model_id"], b["subject_id"]) for b in bindings if b["field_id"] == field_id}
+                copies = [
+                    _public_filter_model_bindings({key: unit[key]})
+                    for key in ("relationUnit", "format")
+                    if isinstance(unit.get(key), dict) and isinstance(unit[key].get("filterUnitParamList"), list)
+                ]
                 rows.append(
                     {
                         "relation_id": relation_id,
@@ -407,30 +430,80 @@ def build_public_filter_snapshot(public_filters: dict[str, Any]) -> list[dict[st
                         "dynamics_filter_value": fmt.get("dynamicsFilterValue"),
                         "auto_search_default_value": fmt.get("autoSearchDefaultValue"),
                         "target_unit_ids": _public_filter_target_unit_ids(unit, field_id),
+                        **({
+                            "model_bindings": bindings,
+                            "model_bindings_consistent": len(copies) < 2 or copies[0] == copies[1],
+                            "value_source_model_id": next(iter(sources))[0] if len(sources) == 1 else None,
+                            "value_source_subject_id": next(iter(sources))[1] if len(sources) == 1 else None,
+                            "value_source_field_id": field_id,
+                        } if bindings else {}),
                     }
                 )
     return sorted(rows, key=lambda item: (str(item["relation_id"]), str(item["filter_id"]), str(item["field_id"])))
 
 
+def walk_component_filters(nodes: list[dict[str, Any]]):
+    """Visit a condition tree in source order, without flattening its snapshot."""
+
+    for node in nodes:
+        if not isinstance(node, dict):
+            continue
+        yield node
+        children = node.get("children")
+        if isinstance(children, list):
+            yield from walk_component_filters(children)
+
+
 def build_component_filter_snapshot(pivot_units: list[dict[str, Any]]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
+
+    def project(node: dict[str, Any], unit_id: str, path: str, nested: bool) -> dict[str, Any]:
+        node_type = node.get("node_type", "leaf")
+        filter_unit_id = str(node.get("filter_unit_id") or "")
+        field_id = str(node.get("field_id") or "")
+        if node_type == "group":
+            key = f"{unit_id}::group::{filter_unit_id or 'path:' + path}"
+        elif nested or filter_unit_id:
+            key = f"{unit_id}::leaf::{filter_unit_id or 'path:' + path}"
+        else:
+            key = f"{unit_id}::{field_id}"
+        result = {
+            "component_filter_key": key,
+            "scope": "component",
+            "unit_id": unit_id,
+            "node_type": node_type,
+            "field_id": None if node_type == "group" else field_id,
+            "filter_unit_id": node.get("filter_unit_id"),
+            "show_name": node.get("show_name"),
+            "parent_filter_id": node.get("parent_filter_id"),
+            "business_name": node.get("business_name") or node.get("show_name") or "",
+            "write_status": "blocked_unsupported",
+        }
+        if node_type == "group":
+            children = node.get("children")
+            result["relation_type"] = node.get("relation_type")
+            result["children"] = [
+                project(child, unit_id, f"{path}.{index}", True)
+                for index, child in enumerate(children)
+            ] if isinstance(children, list) else children
+        else:
+            for name in (
+                "field_type", "org_param_type", "change_param_type", "data_type",
+                "filter_type", "condition", "filter_value", "default_filter_value",
+                "dynamics_filter", "dynamics_filter_value", "is_display_filter", "is_exclude",
+            ):
+                result[name] = copy.deepcopy(node.get(name))
+        return result
+
     for unit in pivot_units:
-        for field in unit.get("fields") or []:
-            if not isinstance(field, dict) or field.get("group") != "filter":
-                continue
-            rows.append(
-                {
-                    "component_filter_key": f"{unit.get('unit_id') or ''}::{field.get('field_id') or ''}",
-                    "scope": "component",
-                    "unit_id": str(unit.get("unit_id") or ""),
-                    "field_id": str(field.get("field_id") or ""),
-                    "business_name": field.get("business_name") or field.get("show_name"),
-                    "condition": field.get("condition"),
-                    "filter_type": field.get("filter_type") or [],
-                    "write_status": "blocked_unsupported",
-                }
-            )
-    return sorted(rows, key=lambda item: (item["unit_id"], item["field_id"]))
+        roots = unit.get("component_filters")
+        if not isinstance(roots, list):
+            # Historical profiles contain only a flat configured-field inventory.
+            roots = [field for field in unit.get("fields") or []
+                     if isinstance(field, dict) and field.get("group") == "filter"]
+        rows.extend(project(node, str(unit.get("unit_id") or ""), str(index), False)
+                    for index, node in enumerate(roots))
+    return sorted(rows, key=lambda item: item["component_filter_key"])
 
 
 def _pivot_dataset_identity(unit: dict[str, Any]) -> tuple[str | None, dict[str, Any]]:
@@ -540,10 +613,9 @@ def enrich_component_snapshot(
                 dimensions.append(field_ref)
             elif field.get("group") in {"measure", "aide_measure"}:
                 metrics.append(field_ref)
-            elif field.get("group") == "filter" and field_id:
-                filter_ids.append(f"{unit_id}::{field_id}")
             if str(field.get("formula") or "").strip():
                 formula_ids.append(_formula_id_for_field(unit_id, field))
+        filter_ids = [item["component_filter_key"] for item in build_component_filter_snapshot([unit])]
         dataset_id, model_identity = _pivot_dataset_identity(unit)
         component["dataset_id"] = dataset_id
         component["fields"] = {
@@ -603,8 +675,8 @@ def build_data_unit_snapshot(data_units: list[dict[str, Any]]) -> list[dict[str,
                 },
                 "formula_ids": sorted(set(formula_ids)),
                 "component_filter_ids": sorted(
-                    f"{unit_id}::{field_id}"
-                    for field_id in field_groups.get("filter", [])
+                    item["component_filter_key"]
+                    for item in build_component_filter_snapshot([unit])
                 ),
             }
         )
@@ -701,6 +773,30 @@ def validate_data_component_bindings(
         for item in snapshot.get("component_filters") or []
         if isinstance(item, dict) and item.get("component_filter_key")
     }
+    seen_filter_keys: set[str] = set()
+    for node in walk_component_filters(snapshot.get("component_filters") or []):
+        key = str(node.get("component_filter_key") or "")
+        if not key or key in seen_filter_keys:
+            errors.append(_binding_error(
+                "PIVOT_COMPONENT_FILTER_ID_UNRESOLVED",
+                "Component-filter identities must be non-empty and unique within the tree.",
+                component_filter_key=key,
+            ))
+        seen_filter_keys.add(key)
+        if node.get("node_type", "leaf") == "group":
+            if (node.get("relation_type") not in {"and", "or"}
+                    or not isinstance(node.get("children"), list) or not node["children"]
+                    or node.get("field_id")):
+                errors.append(_binding_error(
+                    "PIVOT_COMPONENT_FILTER_GROUP_INVALID",
+                    "A filter group requires and/or, non-empty ordered children, and no field_id.",
+                    component_filter_key=key,
+                ))
+        elif node.get("node_type", "leaf") != "leaf" or "children" in node or "relation_type" in node:
+            errors.append(_binding_error(
+                "PIVOT_COMPONENT_FILTER_STRUCTURE_INVALID",
+                "Unknown component-filter structure.", component_filter_key=key,
+            ))
     datasets = {
         str(item.get("dataset_id") or ""): item
         for item in snapshot.get("datasets") or []
@@ -755,6 +851,7 @@ def validate_data_component_bindings(
 
     for unit_id, unit in sorted(pivot_by_unit.items()):
         unit_error_count = len(errors)
+        errors.extend(unit.get("component_filter_errors") or [])
         source_component = unit.get("component") if isinstance(unit.get("component"), dict) else {}
         source_component_id = str(
             source_component.get("component_id") or source_component.get("node_id") or ""
@@ -1011,9 +1108,7 @@ def validate_data_component_bindings(
             str(value) for value in component.get("filter_ids") or [] if str(value)
         }
         expected_filter_ids = {
-            f"{unit_id}::{field_id}"
-            for field_id, grouped_fields in fields_by_id.items()
-            if any(field.get("group") == "filter" for field in grouped_fields)
+            item["component_filter_key"] for item in build_component_filter_snapshot([unit])
         }
         component_filter_reference_count += len(component_filter_ids)
         for filter_key in sorted(expected_filter_ids - component_filter_ids):
@@ -1049,22 +1144,25 @@ def validate_data_component_bindings(
                     )
                 )
                 continue
-            field_id = str(component_filter.get("field_id") or "")
-            if (
-                str(component_filter.get("unit_id") or "") != unit_id
-                or field_id not in fields_by_id
-                or not any(field.get("group") == "filter" for field in fields_by_id[field_id])
-            ):
-                errors.append(
-                    _binding_error(
-                        "PIVOT_COMPONENT_FILTER_TARGET_DANGLING",
-                        "Component-filter artifact does not resolve to a filter field on the pivot.",
-                        unit_id=unit_id,
-                        component_id=component_id,
-                        field_id=field_id,
-                        component_filter_key=filter_key,
+            for node in walk_component_filters([component_filter]):
+                if node.get("node_type") == "group":
+                    continue
+                field_id = str(node.get("field_id") or "")
+                if (
+                    str(node.get("unit_id") or "") != unit_id
+                    or field_id not in fields_by_id
+                    or not any(field.get("group") == "filter" for field in fields_by_id[field_id])
+                ):
+                    errors.append(
+                        _binding_error(
+                            "PIVOT_COMPONENT_FILTER_TARGET_DANGLING",
+                            "Component-filter artifact does not resolve to a filter field on the pivot.",
+                            unit_id=unit_id,
+                            component_id=component_id,
+                            field_id=field_id,
+                            component_filter_key=node.get("component_filter_key"),
+                        )
                     )
-                )
 
         subject_id = model_identity.get("subject_id")
         dataset_tree = (
@@ -1092,6 +1190,13 @@ def validate_data_component_bindings(
                 }
                 for field_id in sorted(fields_by_id):
                     if field_id not in dataset_field_ids:
+                        if any(field.get("group") == "filter" for field in fields_by_id[field_id]):
+                            errors.append(_binding_error(
+                                "PIVOT_SELECTED_FIELD_ID_UNRESOLVED",
+                                "Component-filter leaf cannot resolve in its dataset field tree.",
+                                unit_id=unit_id, component_id=component_id,
+                                dataset_id=dataset_id, field_id=field_id,
+                            ))
                         errors.append(
                             _binding_error(
                                 "PIVOT_SELECTED_FIELD_DATASET_REFERENCE_DANGLING",
@@ -1163,6 +1268,50 @@ def validate_data_component_bindings(
                         component_filter_key=str(filter_key),
                     )
                 )
+
+    # Historical snapshots have no model_bindings and retain their old validation.
+    for public_filter in snapshot.get("public_filters") or []:
+        bindings = public_filter.get("model_bindings")
+        if not isinstance(bindings, list):
+            continue
+        if public_filter.get("model_bindings_consistent") is False:
+            errors.append(_binding_error(
+                "PUBLIC_FILTER_BINDING_COPIES_MISMATCH",
+                "Public-filter relationUnit and format mapping copies disagree.",
+                filter_id=public_filter.get("filter_id"),
+            ))
+        source_field = public_filter.get("value_source_field_id")
+        if source_field and not any(b.get("field_id") == source_field for b in bindings):
+            errors.append(_binding_error(
+                "PUBLIC_FILTER_VALUE_SOURCE_UNRESOLVED",
+                "Public-filter value source has no model/subject binding.",
+                filter_id=public_filter.get("filter_id"), field_id=source_field,
+            ))
+        for binding in bindings:
+            field_id = str(binding.get("field_id") or "")
+            subject_id = binding.get("subject_id")
+            model_id = binding.get("model_id")
+            tree = dataset_tree_by_subject.get(str(subject_id))
+            field_ids = {str(f.get("key")) for f in (tree or {}).get("fields") or [] if isinstance(f, dict)}
+            if (not field_id or model_id in (None, "") or subject_id in (None, "")
+                    or (include_dataset_fields and (not tree or tree.get("error") or field_id not in field_ids))):
+                errors.append(_binding_error(
+                    "PUBLIC_FILTER_DATASET_FIELD_UNRESOLVED",
+                    "Public-filter mapping does not resolve in its subject field catalog.",
+                    filter_id=public_filter.get("filter_id"), model_id=model_id,
+                    subject_id=subject_id, field_id=field_id,
+                ))
+            for target_id in binding.get("unit_ids") or []:
+                target = pivot_by_unit.get(str(target_id))
+                identity = _data_unit_dataset_identity(target)[1] if target else {}
+                if (str(identity.get("application_model_id")) != str(model_id)
+                        or str(identity.get("subject_id")) != str(subject_id)):
+                    errors.append(_binding_error(
+                        "PUBLIC_FILTER_UNIT_MODEL_MISMATCH",
+                        "Public-filter target does not belong to its mapped model/subject.",
+                        filter_id=public_filter.get("filter_id"), unit_id=target_id,
+                        model_id=model_id, subject_id=subject_id, field_id=field_id,
+                    ))
 
     return {
         "status": "complete" if not errors else "incomplete",
@@ -1435,7 +1584,7 @@ def summarize_configured_field(field: dict[str, Any], group_name: str) -> dict[s
     field_id = field.get("fieldId") or field.get("paramId")
     org_param_type = fmt.get("orgParamType") or field.get("fieldType")
     definition = fmt.get("definition")
-    return {
+    result = {
         "field_id": str(field_id) if field_id is not None else "",
         "show_name": field.get("showName") or field.get("name"),
         "group": group_name,
@@ -1454,6 +1603,19 @@ def summarize_configured_field(field: dict[str, Any], group_name: str) -> dict[s
         "definition": definition,
         "definition_text": render_definition(definition),
     }
+    if group_name == "filter":
+        result.update({
+            "node_type": "leaf",
+            "filter_unit_id": field.get("filterUnitId"),
+            "parent_filter_id": field.get("parentFilterId"),
+            "filter_value": copy.deepcopy(fmt.get("filterValue")),
+            "default_filter_value": copy.deepcopy(fmt.get("defaultFilterValue")),
+            "dynamics_filter": fmt.get("dynamicsFilter"),
+            "dynamics_filter_value": fmt.get("dynamicsFilterValue"),
+            "is_display_filter": fmt.get("isDisplayFilter"),
+            "is_exclude": fmt.get("isExclude", field.get("isExclude")),
+        })
+    return result
 
 
 def selected_field_payload(fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -1588,14 +1750,10 @@ def summarize_edit_unit(
     if isinstance(dashboard_model, dict):
         model_type = dashboard_model.get("modelType")
 
-    configured_fields: list[dict[str, Any]] = []
-    for group_name, field_key in FIELD_GROUPS:
-        for field in unit_detail.get(field_key) or []:
-            if isinstance(field, dict):
-                configured_fields.append(summarize_configured_field(field, group_name))
-
     merged_fields: list[dict[str, Any]] = []
-    for field in configured_fields:
+    filter_errors: list[dict[str, Any]] = []
+
+    def merge(field: dict[str, Any]) -> dict[str, Any]:
         field_id = str(field.get("field_id") or "")
         cache_key = (field_id, str(field.get("org_param_type") or ""))
         detail = field_detail_cache.get(cache_key)
@@ -1605,7 +1763,61 @@ def summarize_edit_unit(
             except Exception as exc:  # noqa: BLE001
                 detail = {"field_id": field_id, "detail_type": "error", "message": str(exc)}
             field_detail_cache[cache_key] = detail
-        merged_fields.append(merge_field_detail(field, detail))
+        merged = merge_field_detail(field, detail)
+        merged_fields.append(merged)
+        return merged
+
+    def summarize_filter(raw: Any, path: str) -> dict[str, Any]:
+        def invalid(message: str) -> None:
+            filter_errors.append(_binding_error(
+                "PIVOT_COMPONENT_FILTER_STRUCTURE_INVALID", message,
+                unit_id=unit_detail.get("unitId"), filter_path=path,
+            ))
+
+        if not isinstance(raw, dict):
+            invalid("Component-filter nodes must be objects.")
+            raw = {}
+        # Native group IDs can start with either filter_relation_ or filter_.
+        # Structural markers, never ID prefixes, select the container parser.
+        if "relationType" in raw or "childrenList" in raw:
+            relation = str(raw.get("relationType") or "").strip().lower()
+            children = raw.get("childrenList")
+            if raw.get("fieldId") or raw.get("paramId"):
+                invalid("A compound filter cannot also bind a direct fieldId/paramId.")
+            if relation not in {"and", "or"}:
+                invalid("Compound filter relationType must be and/or.")
+            if not isinstance(children, list) or not children:
+                invalid("Compound filter childrenList must be a non-empty list.")
+            return {
+                "node_type": "group",
+                "field_id": None,
+                "filter_unit_id": raw.get("filterUnitId"),
+                "show_name": raw.get("showName"),
+                "relation_type": relation,
+                "parent_filter_id": raw.get("parentFilterId"),
+                "children": [summarize_filter(child, f"{path}.{index}")
+                             for index, child in enumerate(children)]
+                if isinstance(children, list) else children,
+            }
+        if any(key in raw for key in ("children", "filters", "filterList", "unitFilterList")):
+            invalid("Unknown compound-filter child structure.")
+        return merge(summarize_configured_field(raw, "filter"))
+
+    filter_tree: list[dict[str, Any]] = []
+    for group_name, field_key in FIELD_GROUPS:
+        configured = unit_detail.get(field_key) or []
+        if group_name == "filter":
+            if not isinstance(configured, list):
+                filter_errors.append(_binding_error(
+                    "PIVOT_COMPONENT_FILTER_STRUCTURE_INVALID",
+                    "unitFilterList must be a list.", unit_id=unit_detail.get("unitId"),
+                ))
+                continue
+            filter_tree = [summarize_filter(raw, str(index)) for index, raw in enumerate(configured)]
+        else:
+            for field in configured:
+                if isinstance(field, dict):
+                    merge(summarize_configured_field(field, group_name))
 
     return {
         "unit_id": unit_detail.get("unitId"),
@@ -1619,6 +1831,8 @@ def summarize_edit_unit(
         "format_summary": summarize_unit_format(unit_detail.get("format") if isinstance(unit_detail.get("format"), dict) else {}),
         "selected_fields": selected_field_payload(merged_fields),
         "fields": merged_fields,
+        "component_filters": filter_tree,
+        "component_filter_errors": filter_errors,
         "field_count": len(merged_fields),
         "measure_count": sum(1 for field in merged_fields if field.get("group") in {"measure", "aide_measure"}),
         "custom_formula_count": sum(1 for field in merged_fields if field.get("detail", {}).get("formula")),

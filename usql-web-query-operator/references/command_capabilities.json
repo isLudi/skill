@@ -580,6 +580,48 @@
           "effect": "draft_write",
           "authorization": "exact_plan_hash_and_confirmation",
           "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "verify-qingcheng-course-pivot-sandbox",
+          "effect": "sandbox_write",
+          "authorization": "sandbox_confirmation",
+          "reference": "dashboard_qingcheng_course_pivot_workflow.md"
+        },
+        {
+          "name": "plan-qingcheng-course-pivot",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_course_pivot_workflow.md"
+        },
+        {
+          "name": "apply-qingcheng-course-pivot",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_qingcheng_course_pivot_workflow.md"
+        },
+        {
+          "name": "publish-qingcheng-course-pivot",
+          "effect": "publish",
+          "authorization": "separate_publish_confirmation",
+          "reference": "dashboard_qingcheng_course_pivot_workflow.md"
+        },
+        {
+          "name": "plan-dataset-rebind",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_dataset_rebind_workflow.md"
+        },
+        {
+          "name": "verify-dataset-rebind-sandbox",
+          "effect": "sandbox_write",
+          "authorization": "sandbox_confirmation",
+          "reference": "dashboard_dataset_rebind_workflow.md"
+        },
+        {
+          "name": "apply-dataset-rebind",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_dataset_rebind_workflow.md"
         }
       ]
     },

@@ -196,13 +196,11 @@ def run(definition, target, request_id, *, preflight=False, requested_slot=None,
                 schedule.require_current_producer_bindings(effective_cfg, slot)
                 require_fresh_request(started, slot, evidence, context, schedule.now(),
                                       allow_expired=allow_expired, volume=volume, cfg=cfg)
-                directory = schedule.operator("list-execution-history", cfg, "--limit", "12")
-                latest = schedule.validate_history(schedule.read_json(directory / "history.json"), cfg, slot)
-                if latest["id"] != evidence["execution_id"]:
+                latest = schedule.upstream_ready(effective_cfg, slot)
+                if latest["execution_id"] != evidence["execution_id"]:
                     raise ValueError("Upstream execution changed during one-time preparation")
                 if volume:
-                    latest_volume = schedule.volume_upstream_ready(cfg, slot)
-                    if latest_volume != evidence["volume"]:
+                    if latest["volume"] != evidence["volume"]:
                         raise ValueError("Volume upstream execution changed during one-time preparation")
                     verify_publication({**cfg, "upstream": cfg["volume_report"]["upstream"]})
 

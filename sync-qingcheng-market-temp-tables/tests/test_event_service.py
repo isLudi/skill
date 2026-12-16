@@ -42,7 +42,7 @@ def test_config(runtime_root: Path, **overrides: object) -> dict[str, object]:
     value: dict[str, object] = {
         "mode": "shadow",
         "chat_ids": [CHAT, MARKET_CHAT],
-        "source_sender_ids": [SOURCE, COURSE_SOURCE, CUIHAO_SOURCE, MARKET_SOURCE],
+        "source_sender_ids": [SOURCE, COURSE_SOURCE, CUIHAO_SOURCE, MARKET_SOURCE, "ou_adde1ef52a52e60a272fb4b8a416eb01"],
         "approver_ids": [APPROVER],
         "bot_open_id": None,
         "bot_names": ["管家"],
@@ -555,11 +555,95 @@ class EventServiceTests(unittest.TestCase):
         self.assertNotIn("C:\\internal", reply_text)
         self.assertRegex(reply_text, r"错误编号：TT-[A-F0-9]{10}")
 
+    def test_failed_precheck_reports_rule_counts_and_keeps_guidance_in_status(self) -> None:
+        replies = FakeReplies()
+        job_id = self.ledger.create_job(
+            request_message_id="om_quality_failure", chat_id=CHAT, requester_id=APPROVER,
+            source="chat_command", action="plan", family_ids=["result_architecture"],
+        )
+        failure = workflow.CommandFailure("command failed", {"blockers": [{
+            "family_id": "result_architecture", "message": r"private C:\secret\file.xlsx token=not-public",
+            "source_quality": {"issues": [{"rule": "source_row_count", "row_count": 4042, "min": 50, "max": 2000}]},
+        }]})
+        executor = SyncExecutor(self.config, self.ledger, replies, self.logger)
+        with mock.patch.object(executor, "_run", side_effect=failure):
+            executor.execute(job_id)
+        job = self.ledger.get_job(job_id)
+        self.assertEqual(job["status"], "failed")
+        stored = json.loads(job["error"])
+        self.assertEqual(stored["failed_stage"], "plan")
+        self.assertEqual(stored["public_issues"][0]["kind"], "row_count")
+        notice = replies.items[-1][1]
+        for text in ("阶段：预检", "来源行数异常", "4042", "50–2000", "处理：", "全员结果数据架构"):
+            self.assertIn(text, notice)
+        self.assertNotIn("not-public", notice)
+        processor = EventProcessor(self.config, self.registry, self.ledger, replies, None, None, self.logger)
+        self.assertEqual(processor.process(event("om_qualitystatus", APPROVER, f"@管家 状态 {job_id}")), "status")
+        status = replies.items[-1][1]
+        self.assertIn("来源行数异常", status)
+        self.assertIn("4042", status)
+        self.assertNotIn("not-public", status)
+
+    def test_unrecognized_replied_attachment_has_an_operator_action(self) -> None:
+        replies = FakeReplies()
+        gateway = mock.Mock()
+        gateway.get_message.return_value = {"message_id": "om_not_file", "chat_id": CHAT,
+                                            "msg_type": "text", "content": "ordinary message"}
+        processor = EventProcessor(self.config, self.registry, self.ledger, replies, None, gateway, self.logger)
+        request = event("om_attachmentfailure", APPROVER, "@管家 预检此表")
+        request["reply_to"] = "om_not_file"
+        self.assertEqual(processor.process(request), "reply_file_error")
+        text = replies.items[-1][1]
+        self.assertIn("预检未受理", text)
+        self.assertIn("附件未识别", text)
+        self.assertIn("请直接回复对应的 Excel 文件", text)
+
+    def test_both_chats_receive_structured_precheck_and_upload_failures(self) -> None:
+        config = test_config(self.runtime_root, mode="production", allow_local_apply=True,
+                             allow_production_upload=True, production_source_policy="registered_sources",
+                             production_source_message_ids={})
+        for index, (chat, family) in enumerate([(CHAT, "result_architecture"), (MARKET_CHAT, "market_cost")]):
+            with self.subTest(chat=chat):
+                replies = FakeReplies()
+                precheck = self.ledger.create_job(request_message_id=f"om_failureplan{index}", chat_id=chat,
+                    requester_id=APPROVER, source="chat_command", action="plan", family_ids=[family])
+                plan_error = workflow.CommandFailure("failed", {"blockers": [{"family_id": family,
+                    "validation_issues": [{"rule": "required_nonblank", "columns": ["qici"], "count": 2}]}]})
+                executor = SyncExecutor(config, self.ledger, replies, self.logger)
+                with mock.patch.object(executor, "_run", side_effect=plan_error):
+                    executor.execute(precheck)
+                self.assertIn("阶段：预检", replies.items[-1][1])
+                self.assertIn("分类：必要字段为空", replies.items[-1][1])
+                self.assertIn("qici", replies.items[-1][1])
+                upload = self.ledger.create_job(request_message_id=f"om_failureupload{index}", chat_id=chat,
+                    requester_id=APPROVER, source="chat_command", action="upload", family_ids=[family], authorized_by=APPROVER)
+                plan_path = self.runtime_root / f"upload-failure-{index}.json"
+                plan_hash = workflow.write_artifact(plan_path, {"status": "ready", "selected_message_ids": {family: "om_source"},
+                                                    "tables": [{"family_id": family}]}, "plan_sha256")
+                self.ledger.update_job(upload, plan_path=str(plan_path), plan_sha256=plan_hash)
+                upload_error = workflow.CommandFailure("failed", {"failure": {"message": "Login failed token=not-public",
+                                                                           "write_stage": "before_import"}})
+                with mock.patch.object(executor, "_run", side_effect=[
+                    {"ok": True, "status": "success", "receipt_path": "C:/runtime/local.json", "receipt_sha256": "localhash"},
+                    upload_error,
+                ]):
+                    executor.execute(upload)
+                text = replies.items[-1][1]
+                for expected in ("阶段：平台上传", "分类：平台登录异常", "原因：", "处理：", "错误编号："):
+                    self.assertIn(expected, text)
+                self.assertNotIn("not-public", text)
+                self.assertEqual(json.loads(self.ledger.get_job(upload)["error"])["failed_stage"], "upload")
+
     def test_non_approver_cannot_create_upload_job(self) -> None:
         result = self.processor.process(event("om_evt1", "ou_regular", "@管家 上传最新目标表"))
 
         self.assertEqual(result, "upload_denied")
         self.assertEqual(self.ledger.recent_jobs(), [])
+        with sqlite3.connect(self.ledger.path) as connection:
+            text = connection.execute("SELECT content FROM outbound_messages ORDER BY id DESC LIMIT 1").fetchone()[0]
+        self.assertIn("上传未受理", text)
+        self.assertIn("分类：操作权限不足", text)
+        self.assertIn("处理：", text)
 
     def test_scoped_approver_configuration_rejects_invalid_groups_and_ids(self) -> None:
         path = self.runtime_root / "scoped-config.json"
@@ -579,6 +663,91 @@ class EventServiceTests(unittest.TestCase):
                 path.write_text(json.dumps(invalid, ensure_ascii=False), encoding="utf-8")
                 with self.assertRaisesRegex(ServiceError, "approver_ids_by_chat"):
                     load_config(path)
+
+    def test_cuihao_can_precheck_confirm_and_execute_each_qingcheng_table(self) -> None:
+        config = test_config(
+            self.runtime_root, mode="production", allow_local_apply=True,
+            allow_production_upload=True, production_source_policy="registered_sources",
+            production_source_message_ids={}, approver_ids_by_chat={CHAT: [CUIHAO_SOURCE]},
+        )
+        gateway = mock.Mock()
+        replies = FakeReplies()
+        processor = EventProcessor(config, self.registry, self.ledger, replies, None, gateway, self.logger)
+        cases = [
+            ("personal_period_goal", "12月个人期度目标表.xlsx"),
+            ("team_period_goal", "12月团队期度目标表.xlsx"),
+            ("team_month_goal", "12月团队月度目标表.xlsx"),
+            ("result_architecture", "全员结果数据架构.xlsx"),
+            ("period_architecture", "1211期带班架构.xlsx"),
+            ("course_schedule", "qing_daoke.xlsx"),
+        ]
+        for index, (family, filename) in enumerate(cases):
+            with self.subTest(family=family):
+                source_id = f"om_cuihaosource{index}"
+                request_id = f"om_cuihaoplan{index}"
+                gateway.get_message.return_value = {
+                    "message_id": source_id, "chat_id": CHAT,
+                    "sender": {"id": CUIHAO_SOURCE, "name": "崔浩"},
+                    "content": f'<file key="file_cuihao{index}" name="{filename}"/>',
+                }
+                request = event(request_id, CUIHAO_SOURCE, "@管家 预检此表")
+                request["reply_to"] = source_id
+                self.assertEqual(processor.process(request), "job_queued")
+                job = next(item for item in self.ledger.recent_jobs(50)
+                           if item["request_message_id"] == request_id)
+                self.assertEqual(job["family_ids"], [family])
+                self.assertEqual(job["message_bindings"], {family: source_id})
+                plan_path = self.runtime_root / f"cuihao-{index}-plan.json"
+                plan_hash = workflow.write_artifact(plan_path, {
+                    "status": "ready", "selected_message_ids": {family: source_id},
+                    "tables": [{"family_id": family}],
+                }, "plan_sha256")
+                self.ledger.update_job(job["job_id"], status="planned", stage="awaiting_approval",
+                                       plan_path=str(plan_path), plan_sha256=plan_hash)
+                confirm = event(f"om_cuihaoconfirm{index}", CUIHAO_SOURCE,
+                                f"@管家 确认上传 {job['job_id']}")
+                self.assertEqual(processor.process(confirm), "approved")
+                self.assertEqual(self.ledger.get_job(job["job_id"])["authorized_by"], CUIHAO_SOURCE)
+                executor = SyncExecutor(config, self.ledger, replies, self.logger)
+                responses = [
+                    {"ok": True, "status": "success", "receipt_path": "C:/runtime/local.json", "receipt_sha256": "localhash"},
+                    {"ok": True, "status": "success", "receipt_path": "C:/runtime/upload.json", "receipt_sha256": "uploadhash", "uploads": [{}]},
+                ]
+                with mock.patch.object(executor, "_run", side_effect=responses) as run:
+                    executor.execute(job["job_id"])
+                self.assertEqual(run.call_count, 2)
+                self.assertEqual(self.ledger.get_job(job["job_id"])["status"], "success")
+
+    def test_cuihao_qingcheng_permission_does_not_authorize_market_writes(self) -> None:
+        config = test_config(
+            self.runtime_root, mode="production", allow_local_apply=True,
+            allow_production_upload=True, production_source_policy="registered_sources",
+            production_source_message_ids={}, approver_ids_by_chat={CHAT: [CUIHAO_SOURCE]},
+        )
+        processor = EventProcessor(config, self.registry, self.ledger, FakeReplies(), None, None, self.logger)
+        request = event("om_cuihaomarketupload", CUIHAO_SOURCE, "@管家 上传成本")
+        request["chat_id"] = MARKET_CHAT
+        self.assertEqual(processor.process(request), "upload_denied")
+        market_job = self.ledger.create_job(
+            request_message_id="om_marketplan", chat_id=MARKET_CHAT, requester_id=MARKET_SOURCE,
+            source="test", action="plan", family_ids=["market_cost"],
+        )
+        self.ledger.update_job(market_job, status="planned", stage="awaiting_approval")
+        confirm = event("om_cuihaomarketconfirm", CUIHAO_SOURCE,
+                        f"@管家 确认上传 {market_job}")
+        confirm["chat_id"] = MARKET_CHAT
+        self.assertEqual(processor.process(confirm), "approve_denied")
+        forged = self.ledger.create_job(
+            request_message_id="om_cuihaoforged", chat_id=MARKET_CHAT, requester_id=CUIHAO_SOURCE,
+            source="test", action="upload", family_ids=["market_cost"], authorized_by=CUIHAO_SOURCE,
+        )
+        self.ledger.update_job(forged, plan_path=str(self.runtime_root / "unused.json"), plan_sha256="unused")
+        executor = SyncExecutor(config, self.ledger, FakeReplies(), self.logger)
+        with mock.patch.object(executor, "_run") as run:
+            executor.execute(forged)
+            run.assert_not_called()
+        self.assertEqual(self.ledger.get_job(forged)["status"], "failed")
+        self.assertIn("approver for this chat", self.ledger.get_job(forged)["error"])
 
     def test_market_scoped_approver_can_precheck_confirm_and_execute(self) -> None:
         config = test_config(

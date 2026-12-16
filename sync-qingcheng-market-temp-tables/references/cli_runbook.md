@@ -62,6 +62,7 @@ $syncScript = "$env:USERPROFILE\.codex\skills\sync-qingcheng-market-temp-tables\
 可选排查参数：
 
 - `--headed`：有头浏览器运行上传适配器。
+- `--debug-artifacts`：为本次上传在 runtime 保存页面排查工件，默认不保存；工件不得发送到群或进入 Skill。
 - `--timeout-seconds <秒数>`：调整单表上传超时时间。
 
 多表平台覆盖不是原子事务；任一表失败即整体失败，失败回执必须明确列出已成功、失败和未执行表。

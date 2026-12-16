@@ -108,15 +108,17 @@ where l.model_type = 0
 ,lead_map as (
 select lead_id,put_plan_name,employee_email_name,channel_name_1,channel_name_2,channel_name_3,flow_pool_name,get_customer_way_name
   ,rule_name,case
-    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%app%' THEN '本地化'
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '私域'
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '付费'
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '付费'
-    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN '本地化'
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
     WHEN (rule_name LIKE '%SEC内部未加好友%' OR rule_name LIKE '%SEC内部复用%') THEN '公海'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '公海'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '公海'
-    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN '本地化'
-    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN '本地化'
-    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN '本地化'
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN 'APP'
     WHEN rule_name LIKE '%青橙私域-表单浙江-%' OR rule_name = '表单浙江' THEN '私域'
     WHEN rule_name LIKE '%青橙私域-表单江苏-%' OR rule_name = '表单江苏' THEN '私域'
     when rule_name like '%私域裂变%' then '私域'
@@ -138,7 +140,7 @@ when (rule_name like '%赠失-星义%'
   or rule_name like '%青橙IP%') then concat('IP', chr(36192), chr(35838), chr(22833), chr(36133))
 when (rule_name like '%私域本地化%'
   or rule_name like '%河南本地化%'
-  or rule_name like '%青橙本地化%') then '本地化'
+  or rule_name like '%青橙本地化%') then 'APP'
 when (rule_name like '%私域会话%'
   or rule_name like '%私域表单%'
   or rule_name like '%私域品效%'
@@ -160,9 +162,14 @@ when (rule_name like '%进校9元%'
   or rule_name like '%进校%') then '进校9元'
 else '未知' end as channel_map_1
 ,case
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '一元表单'
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙公域-单词带背-%' THEN '单词带背'
+    WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '江苏直播间'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙公海-sec一对一复用-%' THEN 'SEC一对一复用'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙公海-secai提效复用-%' THEN 'SECAI提效复用'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙公海-sec进校复用-%' THEN 'SEC进校复用'
+    WHEN (LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙app-河南-%' OR LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%河南app%') THEN '河南'
+    WHEN (LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙app-安徽-%' OR LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%安徽app%') THEN '安徽'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '山东直播间'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
@@ -194,7 +201,8 @@ when rule_name like '%私域表单%' then '私域表单'
 when rule_name like '%私域图书%' then '私域图书'
 when rule_name like '%私域品效%' then '私域品效'
 when rule_name like '%私域本地化%' then '河南私域'
-when (rule_name like '%河南本地化%'
+WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%河南本地化%' THEN '河南'
+    when (rule_name like '%河南本地化%'
   or rule_name like '%青橙本地化%') then 'APP'
 when rule_name like '%亚飞IP%' then '亚飞IP'
 when rule_name like '%SEC未加好友%' then 'SEC未加好友'
@@ -730,7 +738,8 @@ sum(promit_amount) as promit,
 sum(case when is_on_period = 1 then income_amount else 0 end) as p_income,
 sum(case when course_first_level_department_name = 'H业务线' then income_amount - refund_4 else 0 end) as H_promit_4,
 sum(case when course_first_level_department_name != 'H业务线' then income_amount - refund_4 else 0 end) as n_H_promit_4,
-sum(case when course_first_level_department_name = 'H业务线' and course_second_level_department_name = '一对一学部' then income_amount - refund_4 else 0 end) as Y_promit_4
+sum(case when course_first_level_department_name = 'H业务线' and course_second_level_department_name = '一对一学部' then income_amount - refund_4 else 0 end) as Y_promit_4,
+sum(case when trim(course_second_level_department_name) in ('一对一学部', '语言一对一学部') then coalesce(income_amount, cast(0 as double)) else cast(0 as double) end) as one_on_one_income
 from gmv
 group by qici,channel_map_1,qudao,grade_0,zhuguan,name,uid
 )
@@ -764,7 +773,14 @@ group by qici,channel_map_1,qudao,grade_0,zhuguan,name,uid
         sum(income_amount) as income,
         sum(refund_amount) as refund,
         sum(promit_amount) as promit,
-        sum(case when is_on_period = 1 then income_amount else 0 end) as p_income
+        sum(case when is_on_period = 1 then income_amount else 0 end) as p_income,
+        min(case when income_amount > 0 and trim(course_second_level_department_name) in ('一对一学部', '语言一对一学部') then trade_timestamp end) as first_one_on_one_payment,
+        sum(case when trim(course_second_level_department_name) in ('一对一学部', '语言一对一学部') then cast(0 as double) else coalesce(income_amount, cast(0 as double)) end) as class_income,
+        sum(case when trim(course_second_level_department_name) in ('一对一学部', '语言一对一学部') then cast(0 as double) else coalesce(refund_amount, cast(0 as double)) end) as class_refund,
+        sum(case when trim(course_second_level_department_name) in ('一对一学部', '语言一对一学部') then cast(0 as double) else coalesce(promit_amount, cast(0 as double)) end) as class_promit,
+        sum(case when trim(course_second_level_department_name) in ('一对一学部', '语言一对一学部') then coalesce(income_amount, cast(0 as double)) else cast(0 as double) end) as one_on_one_income,
+        sum(case when trim(course_second_level_department_name) in ('一对一学部', '语言一对一学部') then coalesce(refund_amount, cast(0 as double)) else cast(0 as double) end) as one_on_one_refund,
+        sum(case when trim(course_second_level_department_name) in ('一对一学部', '语言一对一学部') then coalesce(promit_amount, cast(0 as double)) else cast(0 as double) end) as one_on_one_promit
     from order_rule_rank
     group by qici, channel_map_1, qudao, grade_0, zhuguan, name, uid, rule_name
 )
@@ -789,7 +805,13 @@ group by qici,channel_map_1,qudao,grade_0,zhuguan,name,uid
             partition by udd.qici, udd.channel_map_1, udd.qudao, udd.grade_0, udd.zhuguan, udd.name, udd.uid
             order by case when udd.first_refund is null then 1 else 0 end, udd.first_refund,
                 case when udd.rule_name is null then 1 else 0 end, udd.rule_name
-        ) as refund_rule_rn
+        ) as refund_rule_rn,
+        original.one_on_one_income as old_one_on_one_income,
+        row_number() over (
+            partition by udd.qici, udd.channel_map_1, udd.qudao, udd.grade_0, udd.zhuguan, udd.name, udd.uid
+            order by case when udd.first_one_on_one_payment is null then 1 else 0 end, udd.first_one_on_one_payment,
+                case when udd.rule_name is null then 1 else 0 end, udd.rule_name
+        ) as one_on_one_paid_rule_rn
     from udd
     left join legacy_udd original
       on udd.qici is not distinct from original.qici
@@ -813,7 +835,14 @@ group by qici,channel_map_1,qudao,grade_0,zhuguan,name,uid
         sum(p_income) as p_income,
         count(distinct case when old_refund > 500 and refund_rule_rn = 1 then uid end) as refund_user,
         count(distinct case when old_podan_amount > 0 and paid_rule_rn = 1 then uid end) as podan,
-        sum(case when paid_rule_rn = 1 then old_sc end) as sc
+        sum(case when paid_rule_rn = 1 then old_sc end) as sc,
+        sum(class_income) as class_income,
+        sum(class_refund) as class_refund,
+        sum(class_promit) as class_promit,
+        sum(one_on_one_income) as one_on_one_income,
+        sum(one_on_one_refund) as one_on_one_refund,
+        sum(one_on_one_promit) as one_on_one_promit,
+        count(distinct case when old_one_on_one_income > 0 and one_on_one_paid_rule_rn = 1 then uid end) as one_on_one_pay_user
     from udd_legacy
     group by qici, channel_map_1, qudao, grade_0, zhuguan, name, rule_name
 )
@@ -831,7 +860,7 @@ group by qici,channel_map_1,qudao,grade_0,zhuguan,name,uid
                 coalesce(try_cast(s.latest_trace_id as bigint), 0) desc,
                 coalesce(try_cast(s.lead_core_id as bigint), 0) desc
         ) as stats_rn
-    from service_dw.dm_crm_lead_stats_detail_hf s
+    from bdg_ba.dim_crm_lead_info_hf s
     where s.dt = format_datetime(NOW() - interval '3' hour, 'YYYYMMdd')
       and s.hour = format_datetime(NOW() - interval '3' hour, 'HH')
       and s.mapping_first_level_department_name = 'H业务线'
@@ -871,7 +900,7 @@ WHERE
     COALESCE(TRY_CAST(f.valid_lead_count AS BIGINT), 0) = 0
     AND COALESCE(TRY_CAST(f.merge_valid_lead_count AS BIGINT), 0) > 0
     AND (
-      REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%'
+      (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
       OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
       OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
     )
@@ -949,7 +978,7 @@ WHERE
       COALESCE(TRY_CAST(f.merge_valid_lead_count AS BIGINT), 0) > 0
       AND NOT mk.merge_root_lead_id IS NULL
       AND (
-        REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%'
+        (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
       )
@@ -1010,15 +1039,17 @@ FROM (
     f.*,
     f.derived_qici AS qici,
     CASE
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%app%' THEN '本地化'
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '私域'
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '付费'
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
     WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '付费'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN '本地化'
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
     WHEN (f.rule_name LIKE '%SEC内部未加好友%' OR f.rule_name LIKE '%SEC内部复用%') THEN '公海'
     WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '公海'
     WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '公海'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN '本地化'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN '本地化'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN '本地化'
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN 'APP'
       WHEN f.rule_name LIKE '%青橙私域-表单浙江-%' OR f.rule_name = '表单浙江'
       THEN '私域'
       WHEN f.rule_name LIKE '%青橙私域-表单江苏-%' OR f.rule_name = '表单江苏'
@@ -1055,7 +1086,7 @@ FROM (
         OR f.rule_name LIKE '%河南本地化%'
         OR f.rule_name LIKE '%青橙本地化%'
       )
-      THEN '本地化'
+      THEN 'APP'
       WHEN (
         f.rule_name LIKE '%私域会话%'
         OR f.rule_name LIKE '%私域表单%'
@@ -1093,9 +1124,14 @@ FROM (
       ELSE '未知'
     END AS channel_map_1,
     CASE
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '一元表单'
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公域-单词带背-%' THEN '单词带背'
+    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '江苏直播间'
     WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-sec一对一复用-%' THEN 'SEC一对一复用'
     WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-secai提效复用-%' THEN 'SECAI提效复用'
     WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-sec进校复用-%' THEN 'SEC进校复用'
+    WHEN (LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-河南-%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%河南app%') THEN '河南'
+    WHEN (LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-安徽-%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%安徽app%') THEN '安徽'
     WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
     WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '山东直播间'
     WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
@@ -1149,7 +1185,8 @@ FROM (
       THEN '私域品效'
       WHEN f.rule_name LIKE '%私域本地化%'
       THEN '河南私域'
-      WHEN (
+      WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%河南本地化%' THEN '河南'
+    WHEN (
         f.rule_name LIKE '%河南本地化%' OR f.rule_name LIKE '%青橙本地化%'
       )
       THEN 'APP'
@@ -1204,7 +1241,7 @@ FROM (
       WHEN f.canonical_source_merge_valid_lead_count > 0
       AND NOT f.merge_root_lead_id IS NULL
       AND (
-        REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%'
+        (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
       )
@@ -1217,7 +1254,7 @@ FROM (
       WHEN f.canonical_source_merge_valid_lead_count > 0
       AND NOT f.merge_root_lead_id IS NULL
       AND (
-        REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%'
+        (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
       )
@@ -1233,7 +1270,7 @@ FROM (
       WHEN f.canonical_source_merge_valid_lead_count > 0
       AND NOT f.merge_root_lead_id IS NULL
       AND (
-        REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%'
+        (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
       )
@@ -1241,7 +1278,7 @@ FROM (
         WHEN COALESCE(f.local_merge_assignment_match_count, 0) = 1
         THEN CASE
           WHEN (
-            REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%青橙本地化%'
+            (REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '')) LIKE '%青橙app-%')
             OR REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%河南本地化%'
             OR REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%私域本地化%'
           )
@@ -1391,7 +1428,14 @@ coalesce(ud.podan, 0) as podan,
 coalesce(ud.sc, 0) as sc,
 coalesce(bb1.rule_name, ud.rule_name) as rule_name,
 case when coalesce(bb1.old_v_lead, ll.old_v_lead, 0) in (0, 1, 2)
-     then '0' else coalesce(bb1.employee_email_name, ud.name) end as legacy_receiving_key
+     then '0' else coalesce(bb1.employee_email_name, ud.name) end as legacy_receiving_key,
+coalesce(ud.class_income, cast(0 as double)) as class_income,
+coalesce(ud.class_refund, cast(0 as double)) as class_refund,
+coalesce(ud.class_promit, cast(0 as double)) as class_promit,
+coalesce(ud.one_on_one_income, cast(0 as double)) as one_on_one_income,
+coalesce(ud.one_on_one_refund, cast(0 as double)) as one_on_one_refund,
+coalesce(ud.one_on_one_promit, cast(0 as double)) as one_on_one_promit,
+coalesce(ud.one_on_one_pay_user, cast(0 as bigint)) as one_on_one_pay_user
 from bb_dedup bb1
 full outer join ud
     on ud.name = bb1.employee_email_name
@@ -1450,7 +1494,16 @@ mm.legacy_receiving_key,
 -- Advisor breakthrough inputs: gross receipt keys, never converted customer counts.
 cast(case when nullif(trim(mm.employee_email_name), '') is not null and trim(mm.employee_email_name) not in ('0', '未分配账号', '未分配顾问') then trim(mm.employee_email_name) end as varchar) as advisor_identity_key,
 cast(case when mm.income > 0 and nullif(trim(mm.employee_email_name), '') is not null and trim(mm.employee_email_name) not in ('0', '未分配账号', '未分配顾问') then trim(mm.employee_email_name) end as varchar) as advisor_positive_revenue_key,
-case when mm.income < 0 then 1 else 0 end as advisor_negative_income_rows
+case when mm.income < 0 then 1 else 0 end as advisor_negative_income_rows,
+mm.class_income,
+mm.class_refund,
+mm.class_promit,
+mm.one_on_one_income,
+mm.one_on_one_refund,
+mm.one_on_one_promit,
+mm.one_on_one_pay_user,
+-- Clean receiving headcount key (period-level >= 1 lead on valid row, period#advisor dedup, NULL for non-qualifying/unassigned).
+cast(case when coalesce(mm.v_lead, 0) >= 1 and nullif(trim(cast(mm.qici as varchar)), '') is not null and nullif(trim(mm.employee_email_name), '') is not null and trim(mm.employee_email_name) not in ('0', '未分配账号', '未分配顾问') then concat(trim(cast(mm.qici as varchar)), '#', trim(mm.employee_email_name)) end as varchar) as receiving_advisor_period_key
 from mm
 left join (
     select qici, employee_email_name, xuebu, leader_employee_email_name, dazu, jingli

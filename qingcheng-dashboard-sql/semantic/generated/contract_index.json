@@ -658,7 +658,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
       "automatic_compile": false
     },
     {
@@ -667,13 +667,12 @@
       "name": "青橙 TMK 成交线索数",
       "aliases": [
         "成交线索数",
-        "析出数",
-        "TMK析出数",
+        "成交人头数",
         "deal_lead_count"
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
       "automatic_compile": false
     },
     {
@@ -683,12 +682,12 @@
       "aliases": [
         "线索析出率",
         "TMK析出率",
-        "成交线索率",
+        "析出率",
         "tmk_lead_extraction_rate"
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
       "automatic_compile": false
     },
     {
@@ -703,7 +702,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
       "automatic_compile": false
     },
     {
@@ -713,11 +712,14 @@
       "aliases": [
         "TMK转移线索数",
         "TMK转正常线索",
-        "SEC后转线索数"
+        "SEC后转线索数",
+        "析出数",
+        "TMK析出数",
+        "transfer_lead_count"
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
       "automatic_compile": false
     },
     {

@@ -40,7 +40,8 @@ def resolve_people(context):
 
 
 def native_post(context,image_keys,people):
-    if context.get('grade9_role') is not None or context.get('grade9_preview_only'):
+    if (context.get('grade9_role') is not None or context.get('grade9_preview_only')
+            or context.get('artifact_protocol') == 'market-bstation-grade9-v1'):
         from .grade9_daily_post import native_post as grade9_post
         return grade9_post(context, image_keys, people)
     from .grade_bundle_model import process_notices
@@ -110,7 +111,7 @@ def update(db,key,status,message_id,detail,context):
     db.commit()
 
 
-def send_staged(db,row,time_guard):
+def send_staged(db,row,time_guard,*,source_guard=None):
     key,slot,status,message_id,path,component_ids,encoded = row
     context = json.loads(Path(path).read_text(encoding='utf-8'))
     detail = json.loads(encoded)
@@ -125,7 +126,7 @@ def send_staged(db,row,time_guard):
         except Exception as exc:
             return {'status':'readback_failed','message_id':message_id,'reason':str(exc)[:240]}
     time_guard()
-    source.guard(context)
+    (source_guard or source.guard)(context)
     cfg = source.schedule_config(context['definition'],context['target'])
     from .upstream import verify_bot
     verify_bot(cfg)
@@ -149,7 +150,7 @@ def send_staged(db,row,time_guard):
         post = native_post(context,detail['image_keys'],detail['people'])
     detail['post'] = post
     update(db,key,'sending','',detail,context)
-    source.guard(context)
+    (source_guard or source.guard)(context)
     time_guard()
     api(['im','+messages-send','--chat-id',context['target']['chat_id'],'--msg-type',message_type,
         '--content',json.dumps(post,ensure_ascii=True),'--idempotency-key',key,'--as','bot','--format','json','--dry-run'])
@@ -183,7 +184,7 @@ def send_staged(db,row,time_guard):
         return {'status':'readback_failed','message_id':message_id,'reason':str(exc)[:250]}
 
 
-def stage_and_send(db,context,slot_token,time_guard):
+def stage_and_send(db,context,slot_token,time_guard,*,source_guard=None):
     scope = '|'.join([context['definition']['adapter'],context['definition']['channel_id'],context['target']['chat_id'],
                       slot_token,context['section'],','.join(sorted(context['component_ids']))])
     key = hashlib.sha256(scope.encode()).hexdigest()[:40]
@@ -196,4 +197,6 @@ def stage_and_send(db,context,slot_token,time_guard):
             (component_key,slot_token,component,'sending','',json.dumps({'bundle_key':key})))
     db.commit()
     row = db.execute('SELECT * FROM bundle_messages WHERE key=?',(key,)).fetchone()
-    return send_staged(db,row,time_guard)
+    if source_guard is None:
+        return send_staged(db,row,time_guard)
+    return send_staged(db,row,time_guard,source_guard=source_guard)

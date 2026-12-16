@@ -19,10 +19,12 @@ import uuid
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from itertools import count
 from pathlib import Path
 from typing import Any
 
 import governed_temp_table_sync as workflow
+from failure_messages import classify_failure, format_failure_notice
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
@@ -644,6 +646,44 @@ class Ledger:
                 [job_id, *message_ids],
             )
 
+    def command_job_for_source(self, chat_id: str, family_id: str, message_id: str) -> str | None:
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT job_id, message_bindings FROM jobs WHERE chat_id=? AND source='chat_command' "
+                "AND status IN ('queued','planning','planned','applying_local','uploading','success') "
+                "ORDER BY created_at DESC", (chat_id,),
+            ).fetchall()
+        return next((row["job_id"] for row in rows
+                     if json.loads(row["message_bindings"]).get(family_id) == message_id), None)
+
+    def reuse_active_precheck(self, chat_id: str, family_ids: list[str], bindings: dict[str, str],
+                             request_message_id: str, requester_id: str) -> str | None:
+        if not bindings or set(family_ids) != set(bindings):
+            return None
+        with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            rows = connection.execute(
+                "SELECT * FROM jobs WHERE chat_id=? AND action='plan' "
+                "AND status IN ('queued','planning') ORDER BY created_at", (chat_id,),
+            ).fetchall()
+            for row in rows:
+                if set(json.loads(row["family_ids"])) != set(family_ids) or json.loads(row["message_bindings"]) != bindings:
+                    continue
+                if row["source"] == "source_message_batch":
+                    connection.execute(
+                        "UPDATE jobs SET request_message_id=?, requester_id=?, source='chat_command', updated_at=? WHERE job_id=?",
+                        (request_message_id, requester_id, now_iso(), row["job_id"]),
+                    )
+                elif row["source"] != "chat_command":
+                    continue
+                for message_id in bindings.values():
+                    connection.execute(
+                        "UPDATE pending_attachments SET status='batched', batch_job_id=? WHERE chat_id=? AND message_id=?",
+                        (row["job_id"], chat_id, message_id),
+                    )
+                return row["job_id"]
+        return None
+
     def record_outbound(
         self,
         *,
@@ -886,6 +926,27 @@ def stored_public_error_code(job: dict[str, Any]) -> str:
         if isinstance(value, dict) and isinstance(value.get("public_code"), str):
             return value["public_code"]
     return public_error_code(str(job["job_id"]), raw_error)
+
+
+def failure_family_names(config: dict[str, Any]) -> dict[str, str]:
+    with contextlib.suppress(Exception):
+        registry = workflow.load_registry(Path(config["workflow_registry"]))
+        return {family["id"]: family["business_name"] for family in registry["families"]}
+    return {}
+
+
+def stored_failure_notice(job: dict[str, Any], config: dict[str, Any]) -> str:
+    stored: dict[str, Any] = {}
+    with contextlib.suppress(json.JSONDecodeError, TypeError):
+        value = json.loads(str(job.get("error") or ""))
+        if isinstance(value, dict):
+            stored = value
+    stage = stored.get("failed_stage") if isinstance(stored.get("failed_stage"), str) else "execute"
+    issues = stored.get("public_issues")
+    if not isinstance(issues, list) or not all(isinstance(item, dict) for item in issues):
+        issues = classify_failure(str(stored.get("message") or job.get("error") or ""), stage)
+    return format_failure_notice(str(job["job_id"]), stage, issues, stored_public_error_code(job),
+                                 failure_family_names(config), succeeded_count=stored.get("succeeded_count", 0))
 
 
 def job_reply_category(job: dict[str, Any]) -> str:
@@ -1373,6 +1434,15 @@ class SyncExecutor:
         except Exception as exc:  # noqa: BLE001
             self.logger.exception("Job %s failed", job_id)
             error_code = public_error_code(job_id, exc)
+            failed_job = self.ledger.get_job(job_id) or job
+            failed_stage = str(failed_job.get("stage") or "execute")
+            public_issues = classify_failure(exc, failed_stage)
+            if len(failed_job.get("family_ids") or []) == 1:
+                for issue in public_issues:
+                    issue.setdefault("family_id", failed_job["family_ids"][0])
+            payload = getattr(exc, "payload", {})
+            uploads = payload.get("uploads") if isinstance(payload, dict) else None
+            succeeded_count = sum(1 for item in uploads if isinstance(item, dict) and item.get("ok") is True) if isinstance(uploads, list) else 0
             self.ledger.update_job(
                 job_id,
                 status="failed",
@@ -1382,6 +1452,9 @@ class SyncExecutor:
                         "type": type(exc).__name__,
                         "message": str(exc),
                         "public_code": error_code,
+                        "failed_stage": failed_stage,
+                        "public_issues": public_issues,
+                        "succeeded_count": succeeded_count,
                     },
                     ensure_ascii=False,
                 ),
@@ -1391,11 +1464,8 @@ class SyncExecutor:
                 with contextlib.suppress(Exception):
                     self.replies.send(
                         job["request_message_id"],
-                        (
-                            f"任务失败：{job_id}\n"
-                            f"错误编号：{error_code}\n"
-                            "详细原因已记录在本机任务账本和日志中。"
-                        ),
+                        format_failure_notice(job_id, failed_stage, public_issues, error_code,
+                                              failure_family_names(self.config), succeeded_count=succeeded_count),
                         job_id=job_id,
                         suffix="failed",
                         category=job_reply_category(job),
@@ -1407,7 +1477,8 @@ class JobWorker:
     def __init__(self, executor: SyncExecutor, logger: logging.Logger) -> None:
         self.executor = executor
         self.logger = logger
-        self.queue: queue.Queue[str | None] = queue.Queue()
+        self.queue: queue.PriorityQueue[tuple[int, int, str | None]] = queue.PriorityQueue()
+        self.sequence = count()
         self.stop_event = threading.Event()
         self.thread = threading.Thread(
             target=self._run,
@@ -1419,12 +1490,14 @@ class JobWorker:
         self.thread.start()
 
     def submit(self, job_id: str) -> None:
-        self.queue.put(job_id)
+        job = self.executor.ledger.get_job(job_id) or {}
+        priority = 0 if job.get("action") == "upload" and job.get("authorized_by") else 1 if job.get("source") == "chat_command" else 2
+        self.queue.put((priority, next(self.sequence), job_id))
 
     def _run(self) -> None:
         while not self.stop_event.is_set():
             try:
-                job_id = self.queue.get(timeout=0.5)
+                _, _, job_id = self.queue.get(timeout=0.5)
             except queue.Empty:
                 continue
             try:
@@ -1436,7 +1509,7 @@ class JobWorker:
 
     def close(self) -> None:
         self.stop_event.set()
-        self.queue.put(None)
+        self.queue.put((-1, next(self.sequence), None))
         self.thread.join()
 
 
@@ -1476,7 +1549,7 @@ class EventProcessor:
                     f"范围：{', '.join(job['family_ids'])}"
                 )
                 if job.get("error"):
-                    text += "\n错误编号：" + stored_public_error_code(job)
+                    text = stored_failure_notice(job, self.config) + f"\n当前状态：{job['status']}"
         else:
             jobs = self.ledger.recent_jobs(5, chat_id=chat_id)
             text = "最近任务：\n" + "\n".join(
@@ -1510,7 +1583,10 @@ class EventProcessor:
             )
         return [family_id], {family_id: str(replied_id)}
 
-    def _deny(self, event: dict[str, Any], text: str) -> None:
+    def _deny(self, event: dict[str, Any], text: str, *, failure_kind: str | None = None) -> None:
+        if failure_kind is not None:
+            code = public_error_code(str(event["message_id"]), text)
+            text = format_failure_notice(str(event["message_id"]), "upload", [{"kind": failure_kind}], code, accepted=False)
         self.replies.send(
             event["message_id"],
             text,
@@ -1607,14 +1683,14 @@ class EventProcessor:
             return "cancelled"
         if intent.action == "approve":
             if not is_chat_approver(self.config, sender_id, chat_id):
-                self._deny(event, "只有配置中的审批人可以确认生产上传。")
+                self._deny(event, "只有配置中的审批人可以确认生产上传。", failure_kind="authorization")
                 return "approve_denied"
             if (
                 self.config["mode"] != "production"
                 or not self.config["allow_local_apply"]
                 or not self.config["allow_production_upload"]
             ):
-                self._deny(event, "当前服务未启用生产写入门禁；该指令不会修改本地表或平台。")
+                self._deny(event, "当前服务未启用生产写入门禁；该指令不会修改本地表或平台。", failure_kind="production_disabled")
                 return "approve_gated"
             job = self.ledger.get_job(intent.job_id or "")
             if (
@@ -1622,12 +1698,12 @@ class EventProcessor:
                 or job.get("chat_id") != chat_id
                 or job["status"] != "planned"
             ):
-                self._deny(event, f"任务不存在或不处于 planned：{intent.job_id}")
+                self._deny(event, f"任务不存在或不处于 planned：{intent.job_id}", failure_kind="task_state")
                 return "approve_conflict"
             try:
                 assert_production_job_scope(self.config, job)
             except (ServiceError, workflow.WorkflowError, OSError, ValueError):
-                self._deny(event, "该计划不在当前有限生产来源范围内，请重新预检已开放的表。")
+                self._deny(event, "该计划不在当前有限生产来源范围内，请重新预检已开放的表。", failure_kind="source_scope")
                 return "approve_scope_denied"
             self.ledger.update_job(
                 intent.job_id or "",
@@ -1664,9 +1740,8 @@ class EventProcessor:
             )
             self._deny(
                 event,
-                "无法安全读取或校验被回复的源表消息。\n"
-                f"错误编号：{error_code}\n"
-                "详细原因已记录在本机日志中。",
+                format_failure_notice(message_id, "resolve_source", classify_failure(exc, "resolve_source"),
+                                      error_code, failure_family_names(self.config), accepted=False),
             )
             return "reply_file_error"
         action = intent.action
@@ -1674,7 +1749,7 @@ class EventProcessor:
         shadow_note = ""
         if action == "upload":
             if not is_chat_approver(self.config, sender_id, chat_id):
-                self._deny(event, "只有配置中的审批人可以发起生产上传；你可以使用“预检”生成计划。")
+                self._deny(event, "只有配置中的审批人可以发起生产上传；你可以使用“预检”生成计划。", failure_kind="authorization")
                 return "upload_denied"
             if (
                 self.config["mode"] != "production"
@@ -1693,9 +1768,18 @@ class EventProcessor:
                         self._deny(
                             event,
                             "当前仅开放部分已预检来源生产上传，请指定已开放的表名。",
+                            failure_kind="source_scope",
                         )
                         return "upload_scope_denied"
                 authorized_by = sender_id
+        if action == "plan" and bindings:
+            reused = self.ledger.reuse_active_precheck(chat_id, family_ids, bindings, message_id, sender_id)
+            if reused:
+                self.replies.send(
+                    message_id, f"该附件已在预检中，复用任务：{reused}\n完成后会在群内回复；可发送：@管家 状态 {reused}",
+                    job_id=reused, suffix="precheck_reused", category="command", phase="direct",
+                )
+                return "job_reused"
         job_id = self.ledger.create_job(
             request_message_id=message_id,
             chat_id=chat_id,
@@ -1706,6 +1790,8 @@ class EventProcessor:
             message_bindings=bindings,
             authorized_by=authorized_by,
         )
+        if bindings:
+            self.ledger.mark_pending_batched(list(bindings.values()), job_id)
         self._submit(job_id)
         self.replies.send(
             message_id,
@@ -1728,9 +1814,15 @@ class EventProcessor:
         for chat_id, chat_items in sorted(pending_by_chat.items()):
             allowed = set(families_for_chat(self.registry, chat_id))
             latest_by_family: dict[str, dict[str, Any]] = {}
+            batch_items = []
             for item in chat_items:
                 if item["family_id"] not in allowed:
                     continue
+                covered = self.ledger.command_job_for_source(chat_id, item["family_id"], item["message_id"])
+                if covered:
+                    self.ledger.mark_pending_batched([item["message_id"]], covered)
+                    continue
+                batch_items.append(item)
                 existing = latest_by_family.get(item["family_id"])
                 if existing is None or (
                     str(item.get("create_time") or ""),
@@ -1752,7 +1844,7 @@ class EventProcessor:
                 for family_id in family_ids
             }
             reply_item = max(
-                chat_items,
+                batch_items,
                 key=lambda item: (
                     item["queued_epoch"],
                     item["message_id"],
@@ -1768,7 +1860,7 @@ class EventProcessor:
                 message_bindings=bindings,
             )
             self.ledger.mark_pending_batched(
-                [item["message_id"] for item in chat_items],
+                [item["message_id"] for item in batch_items],
                 job_id,
             )
             self._submit(job_id)

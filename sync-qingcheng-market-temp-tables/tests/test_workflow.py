@@ -292,6 +292,57 @@ class LarkReadRetryTests(unittest.TestCase):
                 run.assert_not_called()
 
 
+class QingchengFilenameCompatibilityTests(unittest.TestCase):
+    def test_registered_names_dates_versions_and_copy_suffixes_route_uniquely(self) -> None:
+        registry = load_registry(SKILL_ROOT / "references" / "workflow_registry.json")
+        names = {
+            "personal_period_goal": ["qing_goal.xlsx", "12月个人期度目标表（1）.xlsx", "2026-12-11_个人期次目标_v2.xlsx"],
+            "team_period_goal": ["qing_team_goal_qi.xlsx", "qing_team_g_qi.xlsx", "12月团队期度目标表_更新版.xlsx"],
+            "team_month_goal": ["qing_team_goal_moth.xlsx", "qing_team_goal.xlsx", "青橙_团队月度目标表_v2.xlsx"],
+            "result_architecture": ["qing_team_jg.xlsx", "20261211_qing_team_jg_v2(1).xlsx", " Qing_Team_Jg (2).XLSX", "青橙_1211期_结果数据架构_更新版.xlsx"],
+            "period_architecture": ["jiagou_db.xlsx", "daiban.xlsx", "1211期带班架构_v2.xlsx"],
+            "course_schedule": ["qing_daoke.xlsx", "daoke_t_one_six_qing.xlsx", "20261211_青橙行课_更新版.xlsx"],
+        }
+
+        def message(filename: str, chat: str = "oc_e604e064976c022ab4289fc2fb979332") -> dict:
+            return {"message_id": "om_source", "chat_id": chat, "msg_type": "file",
+                    "sender": {"id": "ou_6ed2164f47fc0634ca45fd3cb02fa384"},
+                    "content": f'<file key="file_source" name="{filename}"/>'}
+
+        for family, variants in names.items():
+            for filename in variants:
+                with self.subTest(filename=filename):
+                    self.assertEqual(classify_source_message(registry, message(filename)), family)
+        for filename in ["0月个人期度目标表.xlsx", "13月团队期度目标表.xlsx", "qing_team_jg_wrong.xlsx", "qing_team_jg.csv", "qing_team_jg.xlsx.exe", "随机文件.xlsx"]:
+            with self.subTest(rejected=filename):
+                self.assertIsNone(classify_source_message(registry, message(filename)))
+        self.assertIsNone(classify_source_message(registry, message("qing_team_jg.xlsx", "oc_7b9873ee89b18d11cf60c8768c6eba9e")))
+
+    def test_cumulative_result_architecture_retains_total_and_per_period_limits(self) -> None:
+        registry = load_registry(SKILL_ROOT / "references" / "workflow_registry.json")
+        family = next(f for f in registry["families"] if f["id"] == "result_architecture")
+        now = datetime(2026, 12, 10, tzinfo=timezone.utc)
+        message = {"create_time": now.isoformat()}
+        records = []
+        for period in range(34):
+            qici = (datetime(2026, 4, 24) + timedelta(weeks=period)).strftime("%Y%m%d期")
+            for person in range(120):
+                row = {column: f"user{person}" for column in family["target_columns"]}
+                row["qici"] = qici
+                records.append(row)
+        target = records[:-120]
+        quality = evaluate_source_quality(family, message, records, target, now=now)
+        self.assertEqual(quality["status"], "pass")
+        larger_period = records + [dict(records[-1]) for _ in range(43)]
+        quality = evaluate_source_quality(family, message, larger_period, target, now=now)
+        self.assertTrue(quality["row_count"]["ok"])
+        self.assertFalse(quality["relative_change"]["slices"][-1]["ok"])
+        self.assertEqual(quality["status"], "blocked")
+        over_limit = records + [dict(records[-1]) for _ in range(10001 - len(records))]
+        quality = evaluate_source_quality(family, message, over_limit, target, now=now)
+        self.assertFalse(quality["row_count"]["ok"])
+
+
 class MergeWorkflowTests(unittest.TestCase):
     def test_replace_file_with_retry_recovers_from_transient_permission_error(
         self,
@@ -573,7 +624,7 @@ class MergeWorkflowTests(unittest.TestCase):
     def test_registered_families_require_complete_source_quality_gates(self) -> None:
         registry = load_registry(SKILL_ROOT / "references" / "workflow_registry.json")
         self.assertTrue(registry["require_source_quality_gates"])
-        self.assertEqual(len(registry["families"]), 11)
+        self.assertEqual(len(registry["families"]), 12)
         self.assertEqual(
             {
                 domain: sum(
@@ -582,7 +633,7 @@ class MergeWorkflowTests(unittest.TestCase):
                 )
                 for domain in registry["domains"]
             },
-            {"qingcheng": 6, "market_consultant": 5},
+            {"qingcheng": 7, "market_consultant": 5},
         )
         course_family = next(
             family

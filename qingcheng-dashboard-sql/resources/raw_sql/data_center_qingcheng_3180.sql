@@ -41,7 +41,7 @@ jiagou_db_ranked as (
             department,
             dept_2,
             xiaozu
-        from temp_table.dingxi01_jiagou_db
+        from temp_table.lvshuai01_jiagou_db
         where qici >= '20260501期'
           and qici is not null
           and employee_email_name is not null
@@ -93,7 +93,7 @@ app_prelead_source as (
                 date_format(
                     date_trunc(
                         'week',
-                        try_cast(f.section_assign_time as timestamp) + interval '2' day
+                        try_cast(f.section_assign_time as timestamp)
                     ) + interval '4' day,
                     '%Y%m%d'
                 ),
@@ -172,7 +172,7 @@ app_prelead_base as (
             when f.rule_name like '%首期掉海%' then '首期掉海'
             when f.rule_name like '%未加好友%' then '未加好友'
             when f.lead_purchase_intention_name like '规划系统%' then '未加好友'
-            else coalesce(f.rule_name, '渠道未回补')
+            else coalesce(f.rule_name, '未知')
         end as lead_channel,
         coalesce(
             nullif(trim(f.stats_grade_name), ''),
@@ -391,8 +391,8 @@ private_history_base as (
           '菁英班学部',
           '市场部',
           '本地化大班学部',
-           '青橙项目部'
-       )
+          '青橙项目部'
+      )
       and cast(a.lead_id as bigint) in (
           select transfer_lead_id
           from dwd_transfer
@@ -436,9 +436,10 @@ private_history_ordered as (
         count(*) over (partition by h.transfer_lead_id) as private_history_count
     from private_history_base h
 ),
-private_transfer_events_ranked as (
+private_transfer_events as (
     select
         transfer_lead_id,
+        next_private_sea_id as transfer_event_id,
         next_private_user_id as private_user_id,
         next_private_consultant_name as first_receiver_name,
         next_private_consultant_email_prefix as first_receiver_email_prefix,
@@ -449,35 +450,13 @@ private_transfer_events_ranked as (
         next_private_assign_time as current_private_assign_time,
         cast(next_private_is_active as bigint) as current_private_is_active,
         private_snapshot_key,
-        private_history_count,
-        row_number() over (
-            partition by transfer_lead_id
-            order by private_assign_time nulls last, private_sea_id nulls last
-        ) as transfer_event_rn
+        private_history_count
     from private_history_ordered
     where private_close_reason = 2
       and next_private_sea_id is not null
       and next_private_assign_time is not null
       and coalesce(next_private_is_del, 0) = 0
-      and next_private_is_active = 1
       and next_private_consultant_name is not null
-),
-private_roles as (
-    select
-        transfer_lead_id,
-        private_user_id,
-        first_receiver_name,
-        first_receiver_email_prefix,
-        first_receiver_time,
-        first_receiver_department,
-        current_private_candidate,
-        current_private_email_prefix,
-        current_private_assign_time,
-        current_private_is_active,
-        private_snapshot_key,
-        private_history_count
-    from private_transfer_events_ranked
-    where transfer_event_rn = 1
 ),
 prelead_channel_base as (
     select
@@ -506,6 +485,26 @@ prelead_channel_base as (
             else 'grade_not_backfilled'
         end as lead_grade_source,
         case
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '一元表单'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙公域-单词带背-%' THEN '单词带背'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '江苏直播间'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙公海-sec一对一复用-%' THEN 'SEC一对一复用'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙公海-secai提效复用-%' THEN 'SECAI提效复用'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙公海-sec进校复用-%' THEN 'SEC进校复用'
+    WHEN (LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙app-河南-%' OR LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%河南app%') THEN '河南'
+    WHEN (LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙app-安徽-%' OR LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%安徽app%') THEN '安徽'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '山东直播间'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
+    WHEN (a.raw_rule_name LIKE '%SEC内部未加好友%' OR a.raw_rule_name LIKE '%SEC内部复用%') THEN 'SEC内部复用'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '0元信息流'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '顾问未加好友'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN '河南未加好友'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN '河南私域'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%私域本地化%' THEN '河南私域'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%河南本地化%' THEN '河南'
+    WHEN LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%河南本地化%' OR LOWER(REPLACE(COALESCE(a.raw_rule_name, ''), ' ', '')) LIKE '%青橙本地化%' THEN 'APP'
             when a.raw_rule_name like '%武汉图书%' then '武汉图书'
             when a.raw_rule_name like '%西安图书%' then '西安图书'
             when a.raw_rule_name like '%公域学霸%'
@@ -519,7 +518,7 @@ prelead_channel_base as (
               or a.raw_rule_name like '%未加好友%'
               or a.prelead_purchase_intention_name like '规划系统%'
                 then 'SEC未加好友'
-            else '渠道未回补'
+            else '未知'
         end as channel_map_2
     from app_prelead a
 ),
@@ -527,10 +526,22 @@ prelead_enriched as (
     select
         b.*,
         case
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '私域'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙公域-单词带背-%' THEN '公域'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '付费'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '付费'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
+    WHEN (b.raw_rule_name LIKE '%SEC内部未加好友%' OR b.raw_rule_name LIKE '%SEC内部复用%') THEN '公海'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '公海'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '公海'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(b.raw_rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN 'APP'
             when b.channel_map_2 = '公域学霸' then '公域'
             when b.channel_map_2 in ('武汉图书', '西安图书') then '图书'
             when b.channel_map_2 in ('SEC未加好友', 'SEC首期掉海', 'SEC招生退费')
-                then '订单复用'
+                then '公海'
             when b.raw_rule_name like '%抖音正价退费%' then '抖音复用'
             when b.raw_rule_name like '%赠失-星义%'
               or b.raw_rule_name like '%赠失-朱博士%'
@@ -541,7 +552,7 @@ prelead_enriched as (
                 then concat('IP', chr(36192), chr(35838), chr(22833), chr(36133))
             when b.raw_rule_name like '%私域本地化%'
               or b.raw_rule_name like '%河南本地化%'
-              or b.raw_rule_name like '%青橙本地化%' then '本地化'
+              or b.raw_rule_name like '%青橙本地化%' then 'APP'
             when b.raw_rule_name like '%私域会话%'
               or b.raw_rule_name like '%私域表单%'
               or b.raw_rule_name like '%私域品效%'
@@ -554,19 +565,20 @@ prelead_enriched as (
             when b.raw_rule_name like '%SEC未加好友%'
               or b.raw_rule_name like '%SEC首期掉海%'
               or b.raw_rule_name like '%SEC招生退费%'
-              or b.raw_rule_name like '%招生退费%' then '订单复用'
+              or b.raw_rule_name like '%招生退费%' then '公海'
             when b.raw_rule_name like '%顾问未加好友%'
               or b.raw_rule_name like '%青橙公海%' then '公海'
             when b.raw_rule_name like '%抖音私信%' then '抖音私信'
             when b.raw_rule_name like '%进校9元%'
               or b.raw_rule_name like '%进校%' then '进校9元'
-            else '渠道未回补'
+            else '未知'
         end as channel_map_1
     from prelead_channel_base b
 ),
 transfer_enriched_candidates as (
     select
         t.prelead_id,
+        p.transfer_event_id,
         coalesce(a.prelead_purchase_intention_name, t.prelead_purchase_intention_name)
             as prelead_purchase_intention_name,
         t.transfer_purchase_intention_name,
@@ -634,18 +646,145 @@ transfer_enriched_candidates as (
         p.private_snapshot_key,
         row_number() over (
             partition by t.prelead_id
-            order by p.first_receiver_time, t.transfer_lead_id
+            order by p.first_receiver_time, t.transfer_lead_id, p.transfer_event_id
         ) as prelead_transfer_rn
     from dwd_transfer t
     inner join prelead_enriched a
       on a.prelead_id = t.prelead_id
-    inner join private_roles p
+    inner join private_transfer_events p
       on p.transfer_lead_id = t.transfer_lead_id
 ),
-transfer_enriched as (
-    select *
+transfer_wave_1 as (
+    select
+        prelead_id,
+        transfer_event_id,
+        first_receiver_time
     from transfer_enriched_candidates
     where prelead_transfer_rn = 1
+),
+transfer_wave_2 as (
+    select
+        prelead_id,
+        transfer_event_id,
+        first_receiver_time
+    from (
+        select
+            c.prelead_id,
+            c.transfer_event_id,
+            c.first_receiver_time,
+            row_number() over (
+                partition by c.prelead_id
+                order by c.first_receiver_time, c.transfer_lead_id, c.transfer_event_id
+            ) as wave_rn
+        from transfer_enriched_candidates c
+        inner join transfer_wave_1 w
+          on w.prelead_id = c.prelead_id
+         and c.first_receiver_time > w.first_receiver_time + interval '30' day
+    ) x
+    where wave_rn = 1
+),
+transfer_wave_3 as (
+    select
+        prelead_id,
+        transfer_event_id,
+        first_receiver_time
+    from (
+        select
+            c.prelead_id,
+            c.transfer_event_id,
+            c.first_receiver_time,
+            row_number() over (
+                partition by c.prelead_id
+                order by c.first_receiver_time, c.transfer_lead_id, c.transfer_event_id
+            ) as wave_rn
+        from transfer_enriched_candidates c
+        inner join transfer_wave_2 w
+          on w.prelead_id = c.prelead_id
+         and c.first_receiver_time > w.first_receiver_time + interval '30' day
+    ) x
+    where wave_rn = 1
+),
+transfer_wave_4 as (
+    select
+        prelead_id,
+        transfer_event_id,
+        first_receiver_time
+    from (
+        select
+            c.prelead_id,
+            c.transfer_event_id,
+            c.first_receiver_time,
+            row_number() over (
+                partition by c.prelead_id
+                order by c.first_receiver_time, c.transfer_lead_id, c.transfer_event_id
+            ) as wave_rn
+        from transfer_enriched_candidates c
+        inner join transfer_wave_3 w
+          on w.prelead_id = c.prelead_id
+         and c.first_receiver_time > w.first_receiver_time + interval '30' day
+    ) x
+    where wave_rn = 1
+),
+transfer_wave_5 as (
+    select
+        prelead_id,
+        transfer_event_id,
+        first_receiver_time
+    from (
+        select
+            c.prelead_id,
+            c.transfer_event_id,
+            c.first_receiver_time,
+            row_number() over (
+                partition by c.prelead_id
+                order by c.first_receiver_time, c.transfer_lead_id, c.transfer_event_id
+            ) as wave_rn
+        from transfer_enriched_candidates c
+        inner join transfer_wave_4 w
+          on w.prelead_id = c.prelead_id
+         and c.first_receiver_time > w.first_receiver_time + interval '30' day
+    ) x
+    where wave_rn = 1
+),
+transfer_wave_6 as (
+    select
+        prelead_id,
+        transfer_event_id,
+        first_receiver_time
+    from (
+        select
+            c.prelead_id,
+            c.transfer_event_id,
+            c.first_receiver_time,
+            row_number() over (
+                partition by c.prelead_id
+                order by c.first_receiver_time, c.transfer_lead_id, c.transfer_event_id
+            ) as wave_rn
+        from transfer_enriched_candidates c
+        inner join transfer_wave_5 w
+          on w.prelead_id = c.prelead_id
+         and c.first_receiver_time > w.first_receiver_time + interval '30' day
+    ) x
+    where wave_rn = 1
+),
+transfer_kept_events as (
+    select transfer_event_id from transfer_wave_1
+    union all
+    select transfer_event_id from transfer_wave_2
+    union all
+    select transfer_event_id from transfer_wave_3
+    union all
+    select transfer_event_id from transfer_wave_4
+    union all
+    select transfer_event_id from transfer_wave_5
+    union all
+    select transfer_event_id from transfer_wave_6
+),
+transfer_enriched as (
+    select c.*
+    from transfer_enriched_candidates c
+    inner join transfer_kept_events k
+      on k.transfer_event_id = c.transfer_event_id
 ),
 call_detail as (
     select distinct
@@ -747,9 +886,7 @@ finance_order_grouped as (
           'TT',
           'A业务线',
           'EM业务线',
-          'KA业务线',
-          'TT业务线',
-          '创新中心'
+          'TT业务线', '创新中心'
       )
       and o.course_second_level_department_name in (
           '精品班学部',
@@ -758,7 +895,8 @@ finance_order_grouped as (
           '一对一学部',
           '创新学部',
           '升学规划中心',
-          '线上考研学部'
+          '线上考研学部',
+          'Theta智学项目部'
       )
       and o.order_number is not null
       and coalesce(o.pay_success_timestamp, o.trade_timestamp)
@@ -888,7 +1026,7 @@ order_candidate_scored as (
             )
         ) as transfer_order_diff_seconds
     from transfer_match_keys t
-    left join finance_match_keys f
+    inner join finance_match_keys f
       on f.finance_match_key = t.match_key
      and (
          t.match_type <> 'user'
@@ -907,57 +1045,20 @@ order_candidate_ranked as (
             partition by
                 c.finance_lead_id,
                 c.order_number,
-                c.performance_consultant_name,
-                case
-                    when c.order_number is null then c.transfer_lead_id
-                end
+                c.performance_consultant_name
             order by
                 c.attribution_priority,
                 c.transfer_order_diff_seconds,
                 c.first_receiver_time desc nulls last,
                 c.transfer_lead_id,
+                c.transfer_event_id,
                 c.match_type
         ) as transfer_chain_rn
     from order_candidate_scored c
 ),
 order_attribution as (
     select
-        transfer_lead_id,
-        max(qici) as qici,
-        max(lead_qici) as lead_qici,
-        max(transfer_qici) as transfer_qici,
-        max(assign_day) as assign_day,
-        max(tmk_consultant_name) as tmk_consultant_name,
-        max(xiaozu) as xiaozu,
-        max(current_department_path) as current_department_path,
-        max(current_first_department) as current_first_department,
-        max(current_second_department) as current_second_department,
-        max(current_third_department) as current_third_department,
-        max(user_id) as user_id,
-        max(lead_grade) as lead_grade,
-        max(lead_channel) as lead_channel,
-        max(channel_map_1) as channel_map_1,
-        max(channel_map_2) as channel_map_2,
-        max(first_receiver_name) as first_receiver_name,
-        max(prelead_id) as prelead_id,
-        max(qici_source) as qici_source,
-        max(lead_grade_source) as lead_grade_source,
-        max(prelead_purchase_intention_name) as prelead_purchase_intention_name,
-        max(transfer_purchase_intention_name) as transfer_purchase_intention_name,
-        max(first_receiver_time) as first_receiver_time,
-        max(current_consultant_name) as current_consultant_name,
-        max(current_consultant_source) as current_consultant_source,
-        max(raw_rule_name) as raw_rule_name,
-        max(tmk_assign_time) as tmk_assign_time,
-        max(tmk_first_department) as tmk_first_department,
-        max(tmk_second_department) as tmk_second_department,
-        max(first_receiver_department) as first_receiver_department,
-        max(current_private_candidate) as current_private_candidate,
-        max(current_private_assign_time) as current_private_assign_time,
-        max(current_private_is_active) as current_private_is_active,
-        max(private_history_count) as private_history_count,
-        max(app_snapshot_key) as app_snapshot_key,
-        max(private_snapshot_key) as private_snapshot_key,
+        transfer_event_id,
         count(order_number) as matched_finance_row_count,
         count(distinct order_number) as matched_order_count,
         count(distinct case when is_deal_order = 1 then order_number end)
@@ -1035,70 +1136,32 @@ order_attribution as (
         max(finance_snapshot_key) as finance_snapshot_key
     from order_candidate_ranked
     where transfer_chain_rn = 1
-    group by transfer_lead_id
+    group by transfer_event_id
 ),
-lead_output as (
+lead_assign_events as (
     select
-        coalesce(o.transfer_qici, a.lead_qici) as qici,
-        case
-            when o.transfer_lead_id is not null then 'transfer_time'
-            else 'tmk_assign_time_fallback'
-        end as qici_basis,
-        a.lead_qici,
-        o.transfer_qici,
-        coalesce(o.assign_day, cast(a.tmk_assign_time as date)) as assign_day,
+        a.lead_qici as qici,
+        cast('tmk_assign_time' as varchar(24)) as qici_basis,
+        cast(a.tmk_assign_time as date) as assign_day,
         a.tmk_consultant_name,
         a.xiaozu,
-        coalesce(o.user_id, a.app_user_id) as user_id,
-        o.transfer_lead_id,
         a.lead_grade,
-        cast(1 as bigint) as v_lead,
-        cast(
-            case when o.transfer_lead_id is not null then 1 else 0 end
-            as bigint
-        ) as transfer_lead_count,
-        cast(
-            case when coalesce(o.has_deal, 0) = 1 then 1 else 0 end
-            as bigint
-        ) as deal_lead_count,
-        a.lead_channel,
         a.channel_map_1,
         a.channel_map_2,
-        o.first_receiver_name,
-        o.deal_grade,
-        o.deal_subject,
-        o.deal_main_teacher,
-        case
-            when coalesce(o.deal_order_count, 0) = 0 then cast(null as double)
-            else o.deal_amount_yuan
-        end as deal_amount,
-        case
-            when coalesce(o.deal_order_count, 0) = 0 then cast(null as double)
-            else o.refund_amount_yuan
-        end as refund_amount,
-        case
-            when coalesce(o.deal_order_count, 0) = 0 then cast(null as double)
-            else o.net_amount_yuan
-        end as net_amount,
-        a.prelead_id,
-        a.lead_grade_source,
-        a.prelead_purchase_intention_name,
-        o.transfer_purchase_intention_name,
-        o.first_receiver_time,
-        o.current_consultant_name,
-        o.current_consultant_source,
-        o.performance_consultant_names,
-        coalesce(o.matched_order_count, 0) as matched_order_count,
-        coalesce(o.deal_order_count, 0) as deal_order_count,
-        a.raw_rule_name,
-        a.tmk_assign_time,
-        a.tmk_first_department,
-        a.tmk_second_department,
-        o.first_receiver_department,
-        a.current_department_path,
-        a.current_first_department,
-        a.current_second_department,
-        a.current_third_department,
+        cast(null as varchar) as first_receiver_name,
+        cast(1 as bigint) as v_lead,
+        cast(0 as bigint) as transfer_lead_count,
+        cast(0 as bigint) as deal_lead_count,
+        cast(
+            case
+                when coalesce(
+                    c.connected_call_count,
+                    a.source_call_connected_count,
+                    0
+                ) > 0 then 1
+                else 0
+            end as bigint
+        ) as is_connected_lead,
         cast(
             coalesce(
                 c.call_duration_seconds,
@@ -1120,24 +1183,72 @@ lead_output as (
                 0
             ) as bigint
         ) as call_status,
-        cast(
-            case
-                when coalesce(
-                    c.connected_call_count,
-                    a.source_call_connected_count,
-                    0
-                ) > 0 then 1
-                else 0
-            end as bigint
-        ) as is_connected_lead
+        cast(0 as bigint) as deal_order_count,
+        cast(0 as bigint) as matched_order_count,
+        cast(null as double) as deal_amount,
+        cast(null as double) as refund_amount,
+        cast(null as double) as net_amount,
+        cast(null as timestamp) as first_receiver_time,
+        a.current_department_path,
+        a.current_first_department,
+        a.current_second_department,
+        a.current_third_department
     from prelead_enriched a
-    left join order_attribution o
-      on o.prelead_id = a.prelead_id
     left join call_c c
       on c.user_number = a.app_user_id
      and c.lead_id = a.prelead_id
      and c.section_assign_employee_email_prefix = a.tmk_consultant_email_prefix
-    where coalesce(o.transfer_qici, a.lead_qici) >= '20260501期'
+    where a.lead_qici >= '20260925期'
+),
+lead_transfer_events as (
+    select
+        t.transfer_qici as qici,
+        cast('transfer_time' as varchar(24)) as qici_basis,
+        cast(t.first_receiver_time as date) as assign_day,
+        t.tmk_consultant_name,
+        t.xiaozu,
+        t.lead_grade,
+        t.channel_map_1,
+        t.channel_map_2,
+        t.first_receiver_name,
+        cast(0 as bigint) as v_lead,
+        cast(1 as bigint) as transfer_lead_count,
+        cast(
+            case when coalesce(o.has_deal, 0) = 1 then 1 else 0 end
+            as bigint
+        ) as deal_lead_count,
+        cast(0 as bigint) as is_connected_lead,
+        cast(0.0 as double) as call_duration,
+        cast(0 as bigint) as zong_call_ci,
+        cast(0 as bigint) as call_status,
+        coalesce(o.deal_order_count, 0) as deal_order_count,
+        coalesce(o.matched_order_count, 0) as matched_order_count,
+        case
+            when coalesce(o.deal_order_count, 0) = 0 then cast(null as double)
+            else o.deal_amount_yuan
+        end as deal_amount,
+        case
+            when coalesce(o.deal_order_count, 0) = 0 then cast(null as double)
+            else o.refund_amount_yuan
+        end as refund_amount,
+        case
+            when coalesce(o.deal_order_count, 0) = 0 then cast(null as double)
+            else o.net_amount_yuan
+        end as net_amount,
+        t.first_receiver_time,
+        t.current_department_path,
+        t.current_first_department,
+        t.current_second_department,
+        t.current_third_department
+    from transfer_enriched t
+    left join order_attribution o
+      on o.transfer_event_id = t.transfer_event_id
+    where t.transfer_qici >= '20260925期'
+),
+lead_output as (
+    select * from lead_assign_events
+    union all
+    select * from lead_transfer_events
 ),
 dashboard_fact as (
     select

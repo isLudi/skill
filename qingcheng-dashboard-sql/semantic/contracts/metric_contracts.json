@@ -365,22 +365,25 @@
       "aliases": [
         "TMK转移线索数",
         "TMK转正常线索",
-        "SEC后转线索数"
+        "SEC后转线索数",
+        "析出数",
+        "TMK析出数",
+        "transfer_lead_count"
       ],
       "status": "confirmed",
       "automatic_compile": false,
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
-      "description": "Current model 3180 在一行一个 transfer_lead_id 粒度固定输出 lead_count=1，按看板目标维度求和得到 TMK 转移线索数。",
-      "sql_expression": "SUM({base}.lead_count)",
-      "output_alias": "lead_count",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
+      "description": "Current model 3180 中成功转为正常线索并有效流转给后端承接的线索数（transfer_lead_count，同时别名为 lead_count），按看板目标维度求和。",
+      "sql_expression": "SUM({base}.transfer_lead_count)",
+      "output_alias": "transfer_lead_count",
       "aggregation": "sum",
       "candidate_tables": [
         "data_lake_fuwu.dwd_crm_leads_rt",
         "bdg_ba.app_crm_prelead_cost_gmv_full_link_data_hf",
         "temp_table.lvshuai01_jiagou_db"
       ],
-      "calculation_grain": "transfer_lead_id",
+      "calculation_grain": "qici_assign_day_consultant_channel_grade_receiver (aggregated from prelead_id)",
       "allowed_dimensions": [
         "qingcheng:dimension:lead_id",
         "qingcheng:dimension:user_id",
@@ -394,22 +397,21 @@
         "dt",
         "hour"
       ],
-      "notes": "完整明细是多表人工 SQL，automatic_compile=false；扩大期次范围仍需复核覆盖、重复和 SEC 架构。"
+      "notes": "2026-12-10 线上模型 3180 中 transfer_lead_count 与 lead_count 等价，均表示析出数；全量 SEC 进量使用 v_lead。automatic_compile=false。"
     },
     {
       "id": "qingcheng:metric:tmk_deal_lead_count",
       "name": "青橙 TMK 成交线索数",
       "aliases": [
         "成交线索数",
-        "析出数",
-        "TMK析出数",
+        "成交人头数",
         "deal_lead_count"
       ],
       "status": "confirmed",
       "automatic_compile": false,
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
-      "description": "Current model 3180 在一行一个 transfer_lead_id 粒度按归因后的 has_deal=1 输出 deal_lead_count=1，否则为 0；每条转移线索最多计 1。",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
+      "description": "Current model 3180 中已析出线索归因命中支付成功订单的线索人数（deal_lead_count，同线索买多单仅计 1），按看板目标维度求和。",
       "sql_expression": "SUM({base}.deal_lead_count)",
       "output_alias": "deal_lead_count",
       "aggregation": "sum",
@@ -418,7 +420,7 @@
         "service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf",
         "temp_table.lvshuai01_jiagou_db"
       ],
-      "calculation_grain": "transfer_lead_id",
+      "calculation_grain": "qici_assign_day_consultant_channel_grade_receiver (aggregated from prelead_id)",
       "allowed_dimensions": [
         "qingcheng:dimension:lead_id",
         "qingcheng:dimension:user_id",
@@ -432,7 +434,7 @@
         "dt",
         "hour"
       ],
-      "notes": "析出数与成交线索数同义；matched_order_count 是订单条数，不能替代本指标。"
+      "notes": "2026-12-10 线上口径中成交人头数(deal_lead_count)与析出数(transfer_lead_count)已明确区分；deal_order_count 为成交订单数，matched_order_count 为匹配订单数。"
     },
     {
       "id": "qingcheng:metric:tmk_lead_extraction_rate",
@@ -440,15 +442,15 @@
       "aliases": [
         "线索析出率",
         "TMK析出率",
-        "成交线索率",
+        "析出率",
         "tmk_lead_extraction_rate"
       ],
       "status": "confirmed",
       "automatic_compile": false,
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
-      "description": "成交线索数除以线索量；必须在最终看板筛选与分组粒度分别汇总 deal_lead_count 和 lead_count 后相除。",
-      "sql_expression": "CAST(SUM({base}.deal_lead_count) AS DOUBLE) / NULLIF(SUM({base}.lead_count), 0)",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
+      "description": "析出数除以全量有效潜客线索量；必须在最终看板筛选与分组粒度分别汇总 transfer_lead_count 和 v_lead 后相除。",
+      "sql_expression": "CAST(SUM({base}.transfer_lead_count) AS DOUBLE) / NULLIF(SUM({base}.v_lead), 0)",
       "output_alias": "tmk_lead_extraction_rate",
       "aggregation": "ratio_of_sums",
       "candidate_tables": [
@@ -456,7 +458,7 @@
         "service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf",
         "temp_table.lvshuai01_jiagou_db"
       ],
-      "calculation_grain": "dashboard grouping over transfer_lead_id rows",
+      "calculation_grain": "dashboard grouping over model 3180 fact rows",
       "allowed_dimensions": [
         "qingcheng:dimension:period_name",
         "qingcheng:dimension:process_channel_level_1",
@@ -468,7 +470,7 @@
         "dt",
         "hour"
       ],
-      "notes": "分母为 0 时返回空值；禁止汇总或平均行级比率。"
+      "notes": "2026-12-10 线上看板公式为 ifnull(sum(transfer_lead_count)/sum(v_lead), 0)；禁止汇总或平均行级比率。"
     },
     {
       "id": "qingcheng:metric:tmk_all_lead_unit_efficiency",
@@ -482,9 +484,9 @@
       "status": "confirmed",
       "automatic_compile": false,
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
-      "description": "净产出除以全部转移线索量；必须在最终看板筛选与分组粒度分别汇总 net_amount 和 lead_count 后相除。",
-      "sql_expression": "SUM({base}.net_amount) / NULLIF(SUM({base}.lead_count), 0)",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
+      "description": "净产出除以 SEC 全量有效潜客线索量；必须在最终看板筛选与分组粒度分别汇总 net_amount 和 v_lead 后相除。",
+      "sql_expression": "SUM({base}.net_amount) / NULLIF(SUM({base}.v_lead), 0)",
       "output_alias": "tmk_all_lead_unit_efficiency",
       "aggregation": "ratio_of_sums",
       "candidate_tables": [
@@ -492,7 +494,7 @@
         "service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf",
         "temp_table.lvshuai01_jiagou_db"
       ],
-      "calculation_grain": "dashboard grouping over transfer_lead_id rows",
+      "calculation_grain": "dashboard grouping over model 3180 fact rows",
       "allowed_dimensions": [
         "qingcheng:dimension:period_name",
         "qingcheng:dimension:process_channel_level_1",
@@ -504,7 +506,7 @@
         "dt",
         "hour"
       ],
-      "notes": "分母为 0 时返回空值；净产出使用 model 3180 的 net_amount。"
+      "notes": "2026-12-10 线上看板公式为 sum(net_amount)/nullif(sum(v_lead), 0)；满足全量单效 = 析出率 × 后转单效。"
     },
     {
       "id": "qingcheng:metric:tmk_post_transfer_unit_efficiency",
@@ -518,9 +520,9 @@
       "status": "confirmed",
       "automatic_compile": false,
       "source_path": "knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md",
-      "source_sha256": "922a224f92e8af4eb23ae17086c347913979d59ce039ca8eadb41e097e0911fc",
-      "description": "净产出除以析出数；这里析出数等于成交线索数，必须在最终看板筛选与分组粒度分别汇总 net_amount 和 deal_lead_count 后相除。",
-      "sql_expression": "SUM({base}.net_amount) / NULLIF(SUM({base}.deal_lead_count), 0)",
+      "source_sha256": "ec1aa4266a490a429d23407a0eb64324f56ec244fb8e1ba9e5070292bce6a670",
+      "description": "净产出除以析出数；必须在最终看板筛选与分组粒度分别汇总 net_amount 和 transfer_lead_count 后相除。",
+      "sql_expression": "SUM({base}.net_amount) / NULLIF(SUM({base}.transfer_lead_count), 0)",
       "output_alias": "tmk_post_transfer_unit_efficiency",
       "aggregation": "ratio_of_sums",
       "candidate_tables": [
@@ -528,7 +530,7 @@
         "service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf",
         "temp_table.lvshuai01_jiagou_db"
       ],
-      "calculation_grain": "dashboard grouping over transfer_lead_id rows",
+      "calculation_grain": "dashboard grouping over model 3180 fact rows",
       "allowed_dimensions": [
         "qingcheng:dimension:period_name",
         "qingcheng:dimension:process_channel_level_1",
@@ -540,7 +542,7 @@
         "dt",
         "hour"
       ],
-      "notes": "分母为 0 时返回空值；禁止以 matched_order_count 作为析出数。"
+      "notes": "2026-12-10 线上看板公式为 ifnull(sum(net_amount)/sum(transfer_lead_count), 0)；分母为析出数 transfer_lead_count。"
     },
     {
       "id": "qingcheng:metric:friend_leads",

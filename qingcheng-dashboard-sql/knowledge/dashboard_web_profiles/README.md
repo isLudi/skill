@@ -15,7 +15,7 @@
 | 青橙播报 | 转化-本地化-伙伴 | `dashboard_4093073387444727808_web_profile.md` | `dashboard_4093073387444727808` | ✅ 成功 |
 | 青橙播报 | 转化-私域-主管 | `dashboard_3916532003721617409_web_profile.md` | `dashboard_3916532003721617409` | ✅ 成功 |
 | 青橙播报 | 转化-私域-伙伴 | `dashboard_3916532959832903681_web_profile.md` | `dashboard_3916532959832903681` | ✅ 成功 |
-| 青橙项目部 | SEC顾问线索析出及转化结果看板 | `dashboard_4007415299481022465_web_profile.md` | `dashboard_4007415299481022465` | ✅ 成功 |
+| 青橙项目部 | SEC线索析出及转化结果 | `dashboard_4007415299481022465_web_profile.md` | `dashboard_4007415299481022465` | ✅ 成功 |
 | 青橙项目部 | TMK渠道线索析出及转化结果看板 | `dashboard_4018019033706541056_web_profile.md` | `dashboard_4018019033706541056` | ✅ 成功 |
 | 青橙项目部 | 个人转化数据-青橙 | `qingcheng_personal_conversion_web_profile.md` | `dashboard_3873038327756636161` | ✅ 成功 |
 | 青橙项目部 | 团队转化完成度-青橙 | `qingcheng_team_conversion_completion_web_profile.md` | `dashboard_3872626876332130305` | ✅ 成功 |

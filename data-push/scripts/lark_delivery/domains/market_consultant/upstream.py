@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from ...common import feishu as gp
+from ...integrations.push_executions import candidates, first_complete
 from . import lead_upstream as lu
 from . import volume_upstream as vu
 from .window import TZ
@@ -21,7 +22,7 @@ def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def validate_history(history, cfg, slot):
+def execution_candidates(history, cfg, slot):
     u = cfg["upstream"]
     scope = history["scope"]
     for k in ("project_id", "folder", "menu_id", "task_name", "task_id", "nezha_task_id"):
@@ -32,19 +33,19 @@ def validate_history(history, cfg, slot):
             or schedule.get("scheduleId") != u["schedule_id"] or schedule.get("scheduleFrequency") != "4h"):
         raise ValueError("upstream identity or schedule drift")
     stamp = slot.strftime("%Y-%m-%d %H:%M:%S")
-    rows = history["executions"]
-    matches = [r for r in rows if r.get("periodTime") == stamp and r.get("planRunTime") == stamp]
-    if len(matches) != 1:
-        raise ValueError("current scheduled execution missing or ambiguous")
-    row = matches[0]
-    if row.get("status") != 6 or row.get("taskId") != u["nezha_task_id"]:
-        raise ValueError("current upstream execution not successful")
-    run = json.loads(row["runConfig"])
-    if run.get("execFileId") != u["exec_file_id"] or run.get("triggerSourceEnum") != "SCHEDULE":
-        raise ValueError("published execution file changed or non-scheduled run")
-    if any(r["id"] != row["id"] and (r.get("startTime") or r.get("planRunTime") or "") > row["startTime"] for r in rows):
-        raise ValueError("newer execution observed; data may be replacing")
-    return row
+    return candidates(history["executions"], u, stamp, market_slot=True)
+
+
+def validate_history(history, cfg, slot):
+    return execution_candidates(history, cfg, slot)[0]
+
+
+def verify_history(history, cfg, slot, fetch_log, parse_log):
+    def verify(execution):
+        directory = fetch_log(execution)
+        return parse_log(read_json(directory / "execution.json"), directory, cfg, slot, execution)
+
+    return first_complete(execution_candidates(history, cfg, slot), verify)
 
 
 def parse_complete_log(doc, directory, cfg, slot, execution):

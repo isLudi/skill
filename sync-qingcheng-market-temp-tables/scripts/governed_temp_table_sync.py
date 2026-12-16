@@ -64,6 +64,18 @@ class WorkflowError(RuntimeError):
     pass
 
 
+class CommandFailure(WorkflowError):
+    def __init__(self, message: str, payload: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.payload = payload
+
+
+class ValidationFailure(WorkflowError):
+    def __init__(self, message: str, issues: list[dict[str, Any]]) -> None:
+        super().__init__(message)
+        self.issues = issues
+
+
 class AtomicReplaceError(WorkflowError):
     def __init__(self, message: str, details: dict[str, Any]) -> None:
         super().__init__(message)
@@ -812,10 +824,15 @@ def run_json_command(
         raise WorkflowError(
             f"Command did not return JSON (exit={completed.returncode}): {' '.join(args[:3])}"
         ) from exc
+    if not isinstance(payload, dict):
+        raise WorkflowError("Command JSON response is not an object.")
     if completed.returncode != 0 or payload.get("ok") is False:
         error = payload.get("error") or {}
-        message = error.get("message") or payload.get("message") or "command failed"
-        raise WorkflowError(f"{message} (exit={completed.returncode})")
+        error = error if isinstance(error, dict) else {}
+        failure = payload.get("failure") or {}
+        failure = failure if isinstance(failure, dict) else {}
+        message = error.get("message") or payload.get("message") or failure.get("message") or "command failed"
+        raise CommandFailure(f"{message} (exit={completed.returncode})", payload)
     return payload
 
 
@@ -1664,7 +1681,8 @@ def read_records(
             if header not in target_columns and header not in ignored
         ]
         if missing or extras:
-            raise WorkflowError(f"Schema mismatch in {path.name}: missing={missing}, extras={extras}, headers={headers}")
+            raise ValidationFailure(f"Schema mismatch in {path.name}: missing={missing}, extras={extras}, headers={headers}",
+                                    [{"rule": "missing_columns", "columns": missing, "count": len(missing) + len(extras)}])
         positions = {header: index for index, header in enumerate(headers) if header}
         records = []
         for row in sheet.iter_rows(min_row=2, values_only=True):
@@ -2671,6 +2689,8 @@ def validate_source_records(
                     "severity": "error",
                     "rule": rule_type,
                     "message": f"Source validation failed: {rule_type}.",
+                    "column": rule.get("column"),
+                    "columns": rule.get("columns"),
                     "count": len(invalid),
                     "examples": invalid[:20],
                 }
@@ -3573,7 +3593,7 @@ def plan_sync(args: argparse.Namespace) -> int:
                 else []
             )
             if source_issues:
-                raise WorkflowError(f"Source validation failed: {source_issues}")
+                raise ValidationFailure(f"Source validation failed: {source_issues}", source_issues)
             source_quality = evaluate_source_quality(
                 family,
                 quality_message,
@@ -3609,9 +3629,9 @@ def plan_sync(args: argparse.Namespace) -> int:
                     },
                 )
                 if candidate_record_issues:
-                    raise WorkflowError(
+                    raise ValidationFailure(
                         f"Candidate record validation failed: "
-                        f"{candidate_record_issues}"
+                        f"{candidate_record_issues}", candidate_record_issues
                     )
             before_validation = operator_validation(target_path, target_path)
             stage_path = None
@@ -3633,9 +3653,9 @@ def plan_sync(args: argparse.Namespace) -> int:
             regressions = validation_regressions(before_validation, after_validation)
             if family.get("allow_baseline_target_errors"):
                 if regressions:
-                    raise WorkflowError(f"Target validation regressed: {regressions}")
+                    raise ValidationFailure(f"Target validation regressed: {regressions}", regressions)
             elif after_validation.get("error_count", 0):
-                raise WorkflowError(f"Target validation failed: {after_validation.get('issues', [])}")
+                raise ValidationFailure(f"Target validation failed: {after_validation.get('issues', [])}", after_validation.get("issues", []))
             tables.append(
                 {
                     "family_id": family_id,
@@ -3675,6 +3695,8 @@ def plan_sync(args: argparse.Namespace) -> int:
             }
             if source_quality is not None:
                 blocker["source_quality"] = source_quality
+            if isinstance(exc, ValidationFailure):
+                blocker["validation_issues"] = exc.issues
             blockers.append(blocker)
     plan = {
         "schema_version": "1.1.0",
@@ -4049,6 +4071,8 @@ def upload_production(args: argparse.Namespace) -> int:
                             str(table["diff"]["target_rows_after"])])
         if args.headed:
             command.append("--headed")
+        if getattr(args, "debug_artifacts", False):
+            command.append("--debug-artifacts")
         if not table["allow_baseline_target_errors"]:
             command.append("--strict-validation")
         try:
@@ -4074,6 +4098,10 @@ def upload_production(args: argparse.Namespace) -> int:
             processed_family_ids.append(family_id)
         except Exception as exc:  # noqa: BLE001
             failed = {"family_id": family_id, "message": str(exc), "error_type": type(exc).__name__}
+            if isinstance(exc, CommandFailure):
+                details = exc.payload.get("error_details") or {}
+                if isinstance(details, dict) and details.get("write_stage") in {"before_import", "import_requested", "import_history_observed"}:
+                    failed["write_stage"] = details["write_stage"]
             break
     baseline_update = update_source_baseline_state(
         plan,
@@ -4178,6 +4206,7 @@ def build_parser() -> argparse.ArgumentParser:
     upload.add_argument("--expected-receipt-sha256", required=True)
     upload.add_argument("--confirm-production-upload", action="store_true")
     upload.add_argument("--headed", action="store_true")
+    upload.add_argument("--debug-artifacts", action="store_true", help="Save platform-page diagnostics in runtime for this upload.")
     upload.add_argument("--timeout-seconds", type=int, default=600)
     upload.set_defaults(func=upload_production)
     return parser

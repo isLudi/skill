@@ -133,7 +133,8 @@ def cmd_upload_temp_table(args: argparse.Namespace) -> int:
                 if identity and identity.get("account"):
                     display_alias = f"{identity['account']}_{target_table}"
                 reuse_guard = install_reuse_request_guard(context, target_table_id, args.import_mode)
-            validate_mapping_fields(frame, target_table, verified_display_alias=display_alias)
+            validate_mapping_fields(frame, target_table, verified_display_alias=display_alias,
+                                    expected_fields=validation_result.get("headers"))
             if args.debug_artifacts:
                 save_debug_artifacts(page, artifacts_dir, "temp_table_before_import")
             verify_query_identity(page, expected_account)

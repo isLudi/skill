@@ -384,20 +384,75 @@ def _normalize_filter(item: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _normalize_component_filter(item: Mapping[str, Any]) -> dict[str, Any]:
-    unit_id = _require_text(item.get("unit_id"), "component_filter.unit_id")
-    field_id = _require_text(item.get("field_id"), "component_filter.field_id")
-    return {
-        "component_filter_key": str(
-            item.get("component_filter_key") or f"{unit_id}::{field_id}"
-        ),
+def _normalize_component_filter(
+    item: Mapping[str, Any], *, unit_id: str | None = None, path: str = "0", nested: bool = False,
+) -> dict[str, Any]:
+    if not isinstance(item, Mapping):
+        raise ValueError("component_filter must be an object")
+    own_unit_id = _require_text(item.get("unit_id") or unit_id, "component_filter.unit_id")
+    if unit_id and own_unit_id != unit_id:
+        raise ValueError("component_filter child unit_id must match its group")
+    unit_id = own_unit_id
+    node_type = item.get("node_type", "leaf")
+    if node_type not in {"group", "leaf"}:
+        raise ValueError("component_filter.node_type must be group/leaf")
+    filter_unit_id = _optional_text(item.get("filter_unit_id"))
+    if node_type == "group":
+        if item.get("field_id") or item.get("param_id"):
+            raise ValueError("component_filter group cannot have a direct field_id/param_id")
+        field_id = None
+        relation_type = str(item.get("relation_type") or "").strip().lower()
+        children = item.get("children")
+        if relation_type not in {"and", "or"}:
+            raise ValueError("component_filter group relation_type must be and/or")
+        if not isinstance(children, list) or not children:
+            raise ValueError("component_filter group children must be a non-empty list")
+        identity = f"{unit_id}::group::{filter_unit_id or 'path:' + path}"
+    else:
+        # An unmarked historical record remains a leaf, with the same strict ID gate.
+        field_id = _require_text(item.get("field_id"), "component_filter.field_id")
+        if "children" in item or "relation_type" in item:
+            raise ValueError("component_filter leaf cannot contain compound structure")
+        identity = (f"{unit_id}::leaf::{filter_unit_id or 'path:' + path}"
+                    if nested or filter_unit_id else f"{unit_id}::{field_id}")
+    result = {
+        "component_filter_key": str(item.get("component_filter_key") or identity),
         "unit_id": unit_id,
+        "node_type": node_type,
         "field_id": field_id,
         "business_name": str(item.get("business_name") or ""),
         "condition": _json_value(item.get("condition")),
         "filter_type": _json_value(item.get("filter_type", [])),
         "config": _json_value(item.get("config", {})),
+        "write_status": "blocked_unsupported",
+        "is_nested": nested or bool(item.get("is_nested")),
     }
+    for name in (
+        "filter_unit_id", "show_name", "parent_filter_id", "field_type", "org_param_type",
+        "change_param_type", "data_type", "filter_value", "default_filter_value",
+        "dynamics_filter", "dynamics_filter_value", "is_display_filter", "is_exclude",
+    ):
+        if name in item:
+            result[name] = _json_value(item[name])
+    if node_type == "group":
+        result["relation_type"] = relation_type
+        result["children"] = [
+            _normalize_component_filter(child, unit_id=unit_id, path=f"{path}.{index}", nested=True)
+            for index, child in enumerate(children)
+        ]
+    return result
+
+
+def _normalize_component_filters(values: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    roots = [_normalize_component_filter(item, path=str(index)) for index, item in enumerate(values)]
+
+    def walk(nodes: Sequence[Mapping[str, Any]]):
+        for node in nodes:
+            yield node
+            yield from walk(node.get("children", []))
+
+    _ensure_unique(list(walk(roots)), "component_filter_key", "component filter")
+    return sorted(roots, key=lambda item: item["component_filter_key"])
 
 
 def _normalize_dataset(item: Mapping[str, Any]) -> dict[str, Any]:
@@ -497,12 +552,7 @@ def normalize_dashboard_profile(profile: Mapping[str, Any]) -> dict[str, Any]:
         "filter_key",
         "public filter",
     )
-    component_filters = _normalize_list(
-        snapshot.get("component_filters", []),
-        _normalize_component_filter,
-        "component_filter_key",
-        "component filter",
-    )
+    component_filters = _normalize_component_filters(snapshot.get("component_filters", []))
     datasets = _normalize_list(
         snapshot.get("datasets", []), _normalize_dataset, "dataset_id", "dataset"
     )
@@ -653,12 +703,7 @@ def _normalize_desired_state(
             desired_public_filters, _normalize_filter, "filter_key", "public filter"
         )
     if desired_component_filters is not None:
-        state["component_filters"] = _normalize_list(
-            desired_component_filters,
-            _normalize_component_filter,
-            "component_filter_key",
-            "component filter",
-        )
+        state["component_filters"] = _normalize_component_filters(desired_component_filters)
     if desired_theme is not None:
         state["theme"] = _normalize_theme(desired_theme)
     return state
@@ -1579,12 +1624,20 @@ def _diff_collection(
                 for key in ("component_filter_key", "unit_id", "field_id")
             )
             label_only = changed_keys == {"business_name"}
+            top_level_leaf = all(
+                item.get("node_type", "leaf") == "leaf"
+                and not item.get("is_nested") and not item.get("parent_filter_id")
+                for item in (old, new)
+            )
             supported_label = (
                 stable_identity
                 and label_only
+                and top_level_leaf
                 and bool(str(new.get("business_name") or "").strip())
             )
             reasons = []
+            if not top_level_leaf:
+                reasons.append("component-filter writes accept only top-level leaf filters; groups and children are read-only")
             if not stable_identity:
                 reasons.append("component-filter label apply requires stable unit_id and field_id")
             if not label_only:
@@ -2067,6 +2120,16 @@ def validate_dashboard_change_plan(
                     f"operations[{index}].target",
                 )
             )
+        if operation_type == "update_component_filter_label" and any(
+            item.get("node_type", "leaf") != "leaf" or item.get("is_nested")
+            or item.get("parent_filter_id") or "children" in item or "relation_type" in item
+            for item in (operation.get("before") or {}, operation.get("after") or {}, target)
+        ):
+            diagnostics.append(_diagnostic(
+                "DASHBOARD_COMPONENT_FILTER_COMPOUND_WRITE_UNSUPPORTED", "error",
+                "component-filter writes accept only top-level real leaf filters",
+                f"operations[{index}]",
+            ))
         if operation_type == "update_component_title" and not target.get("component_id"):
             diagnostics.append(
                 _diagnostic(

@@ -15,6 +15,8 @@ from datetime import datetime, timedelta
 
 from ...common import feishu as gp
 from ...common import push_log
+from ...common.push_errors import sanitized
+from .scheduler_policy import StoppedChannels, rev_consensus
 from ...common import resend
 from ...common.readback import available as readback_available
 from ...core import catalog
@@ -28,13 +30,16 @@ from .reporting import assert_current_revision, report_args, validate_context
 from .schedule_contract import validate_config
 from .reminder_fallback import review_before_send
 from .weekend_dual import REPORT_TYPE as WEEKEND_DUAL_REPORT_TYPE
-from .upstream import parse_complete_log, parse_volume_log, read_json, require_shared_periods, validate_history, verify_bot
+from .upstream import parse_complete_log, parse_volume_log, read_json, require_shared_periods, verify_bot, verify_history
+from .upstream import validate_history as _validate_history
 from .window import TZ, active_slot, next_check, report_for_slot
 from ...integrations import tiangong_release as rb
 from ...integrations.push_platform import tiangong_read
 from .channels import self_incubated_koc_5 as bp
 from . import volume_report as vr
 from ...paths import SKILL_ROOT, SKILLS_ROOT
+
+validate_history = _validate_history
 
 SKILLS = SKILLS_ROOT
 OPERATOR = SKILLS / "usql-web-query-operator/scripts/tiangong2_task.py"
@@ -48,7 +53,7 @@ def now():
 
 
 def emit(event, **fields):
-    payload = {"at": now().isoformat(), "event": event, **fields}
+    payload = sanitized({"at": now().isoformat(), "event": event, **fields})
     path = _LIVE_STATUS_PATH.get()
     if path is not None:
         temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
@@ -157,9 +162,9 @@ def volume_upstream_ready(cfg, slot):
     volume_cfg = {**cfg, "upstream": cfg["volume_report"]["upstream"]}
     directory = operator("list-execution-history", volume_cfg, "--limit", "12")
     history = read_json(directory / "history.json")
-    execution = validate_history(history, volume_cfg, slot)
-    directory = operator("fetch-execution-log", volume_cfg, "--exec-id", str(execution["id"]))
-    return parse_volume_log(read_json(directory / "execution.json"), directory, volume_cfg, slot, execution)
+    return verify_history(history, volume_cfg, slot,
+                          lambda row: operator("fetch-execution-log", volume_cfg, "--exec-id", str(row["id"])),
+                          parse_volume_log)
 
 
 def upstream_ready(cfg, slot):
@@ -183,10 +188,11 @@ def upstream_ready(cfg, slot):
     effective = cfg
     if file_id is not None:
         effective = {**cfg, "upstream": {**cfg["upstream"], "exec_file_id": file_id}}
-    execution = validate_history(history, effective, slot)
-    directory = operator("fetch-execution-log", cfg, "--exec-id", str(execution["id"]))
-    evidence = parse_complete_log(read_json(directory / "execution.json"), directory, effective, slot, execution)
+    evidence = verify_history(history, effective, slot,
+                              lambda row: operator("fetch-execution-log", cfg, "--exec-id", str(row["id"])),
+                              parse_complete_log)
     if needs_binding:
+        execution = next(row for row in history["executions"] if row["id"] == evidence["execution_id"])
         reply = operator_reply("plan-task-publish", cfg)
         if reply.get("status") != "blocked_already_published":
             raise ValueError("approved release publication is not stable")
@@ -360,28 +366,6 @@ def run(cfg, preflight=False):
             db.close()
 
 
-def rev_consensus(contexts):
-    """Split prepared contexts into the consistent majority and the deviants.
-
-    Every channel in one group must describe the same Base snapshot, so a
-    channel whose read disagrees is not safe to send next to the others. The
-    former behaviour aborted the whole round; the group is now held to the
-    revision shared by the most channels (the first prepared channel breaks a
-    tie) and only the deviants are dropped.
-    """
-    grouped = {}
-    for context in contexts:
-        grouped.setdefault(context["raw_read_audit"]["rev"], []).append(context)
-    if len(grouped) < 2:
-        return list(contexts), []
-    top = max(len(items) for items in grouped.values())
-    winners = [rev for rev, items in grouped.items() if len(items) == top]
-    keep = contexts[0]["raw_read_audit"]["rev"] if len(winners) > 1 else winners[0]
-    agreed = [c for c in contexts if c["raw_read_audit"]["rev"] == keep]
-    deviant = [c for c in contexts if c["raw_read_audit"]["rev"] != keep]
-    return agreed, deviant
-
-
 def run_slot(cfg, preflight, slot, state, db):
     """One slot's retry loop, isolated per channel.
 
@@ -417,16 +401,20 @@ def run_slot(cfg, preflight, slot, state, db):
         require_send_window(slot, cfg)
         require_current_producer_bindings(cfg, slot)
 
+    stopped = StoppedChannels(slot, emit)
+    replacement = None
     while now() < deadline + timedelta(minutes=1):
         while now() < wake:
             time.sleep(min(20, max(0.01, (wake - now()).total_seconds())))
         try:
             attempt += 1
-            refreshed = current_producer_bindings(cfg, slot)
+            refreshed = replacement or current_producer_bindings(cfg, slot)
+            replacement = None
             if refreshed != cfg:
                 cfg = refreshed
                 cached, pending, selected, absent = [], None, None, []
                 blocked.clear()
+                stopped.clear()
                 emit("approved_upstream_binding_reloaded", attempt=attempt, slot=slot.isoformat())
             emit("checking_bot_identity", attempt=attempt, slot=slot.isoformat())
             verify_bot(cfg)
@@ -474,7 +462,8 @@ def run_slot(cfg, preflight, slot, state, db):
                     reason = "%s: %s" % (type(exc).__name__, str(exc)[:200])
                     blocked[channel] = {"status": "blocked_prepare", "reason": reason}
                     record_channel(db, slot, channel, "blocked_prepare", reason)
-                    retry.append(channel)
+                    if not stopped.check(exc, channel):
+                        retry.append(channel)
                     continue
                 cached.append(context)
                 blocked.pop(channel, None)
@@ -505,7 +494,8 @@ def run_slot(cfg, preflight, slot, state, db):
                     reason = "%s: %s" % (type(exc).__name__, str(exc)[:200])
                     blocked[channel] = {"status": "blocked_snapshot", "reason": reason}
                     record_channel(db, slot, channel, "blocked_snapshot", reason)
-                    pending.append(channel)
+                    if not stopped.check(exc, channel):
+                        pending.append(channel)
                     continue
                 deliverable.append(context)
             cached = deliverable
@@ -528,7 +518,7 @@ def run_slot(cfg, preflight, slot, state, db):
                                        "%s: %s" % (type(exc).__name__, str(exc)[:200]))
                         continue
                     record_channel(db, slot, channel, "preflight_ready")
-                clean = not failures and not pending
+                clean = not failures and not pending and not stopped
                 summary = {"status": "preflight_passed_no_send" if clean else "preflight_incomplete",
                            "slot": slot.isoformat(), "upstream": evidence,
                            "blocked": blocked, "pending": pending, "absent": absent,
@@ -543,6 +533,8 @@ def run_slot(cfg, preflight, slot, state, db):
                 return 0 if clean else 1
 
             if not cached:
+                if stopped:
+                    return 1
                 raise ValueError("本轮没有任何渠道就绪:" + json.dumps(blocked, ensure_ascii=False)[:160])
             if now() < slot + timedelta(minutes=cfg["send_minute"]):
                 emit("prepared_waiting_for_send_time", slot=slot.isoformat())
@@ -561,7 +553,8 @@ def run_slot(cfg, preflight, slot, state, db):
                     reason = "%s: %s" % (type(exc).__name__, str(exc)[:200])
                     blocked[channel] = {"status": "blocked_delivery", "reason": reason}
                     record_channel(db, slot, channel, "blocked_delivery", reason)
-                    pending.append(channel)
+                    if not stopped.check(exc, channel):
+                        pending.append(channel)
                     failed.append(channel)
                     continue
                 if result:
@@ -570,19 +563,26 @@ def run_slot(cfg, preflight, slot, state, db):
                     failed.append(channel)
             cached = []
             if not failed and not pending:
+                if stopped:
+                    return 1
                 emit("round_finished", slot=slot.isoformat())
                 return 0
             emit("round_needs_attention", slot=slot.isoformat(), channels=failed, blocked=sorted(blocked))
-            if not pending:
+            if stopped or not pending:
                 return 1
             wake = next_check(now(), slot, cfg)
             if wake > deadline:
                 break
             continue
         except (Exception, SystemExit) as exc:
+            replacement = stopped.replacement(exc, cfg, current_producer_bindings)
+            if replacement is not None:
+                continue
+            if stopped.check(exc, "shared_source"):
+                return 1
             emit("not_ready", reason=str(exc)[:220], error_type=type(exc).__name__, slot=slot.isoformat())
             done = {context["channel"] for context in cached}
-            pending = None if selected is None else [channel for channel in selected if channel not in done]
+            pending = None if selected is None else [channel for channel in selected if channel not in done and channel not in stopped]
             if preflight:
                 return 1
             wake = next_check(now(), slot, cfg)

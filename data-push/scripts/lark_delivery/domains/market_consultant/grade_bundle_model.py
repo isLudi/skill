@@ -88,6 +88,9 @@ def columns(component, section):
     if section == 'process':
         for name in ['当期单效', '截面单效']:
             lookup[name] = next(item for item in module.COLUMNS['result'] if item[0] == name)
+        if component.get('id') in {'bstation_grade9_supervisor', 'bstation_grade9_advisor'}:
+            for name in ('5min外呼', '6h外呼'):
+                lookup[name] = (name, name, 'rate')
     result = [lookup[name] for name in component['column_order'][section]]
     weights = [155 if name in {'负责人', '主管', '顾问'} else 143 if name == '期次' else 125
                for name, _, _ in result]

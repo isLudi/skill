@@ -7,6 +7,7 @@ import re
 import time
 
 from ...common import push_log
+from ...common.push_errors import result_error, sanitized
 from ...common.runtime import ensure_console_streams
 from ...core import catalog
 from ...core.registry import adapter_for
@@ -143,8 +144,12 @@ def run(definition,target,*,request_id=None,preflight=False):
                         result = {'status':'blocked_source_or_delivery','reason':type(exc).__name__+': '+str(exc)[:350],
                                   'at':datetime.now(TZ).isoformat(),'slot':token,'outcomes':{}}
                         log.outcome('shared_source', 'blocked_source',result['reason'])
+                    category = result_error(result) if code else None
+                    if category:
+                        log.event('retry_stopped', slot=token, category=category, attempt=attempt)
+                    result = sanitized(result)
                     source.save(state/'last-run.json',result)
-                    if not code or preflight or request_id:
+                    if category or not code or preflight or request_id:
                         log.exit_code = code
                         print(json.dumps(result,ensure_ascii=False,default=str),flush=True)
                         return code

@@ -5,6 +5,7 @@ from __future__ import annotations
 from qingcheng_schedule import require_delivery_window, resolve_slot
 
 import argparse
+from qingcheng_terminal import CLEAN, read_skip, save_skip, settled_receipt as _existing
 from contextlib import contextmanager
 from datetime import datetime
 import hashlib
@@ -186,20 +187,6 @@ def _build(entry: dict, rows: list[dict], manifest: dict, cfg: dict, folder: Pat
     return review
 
 
-def _existing(path: Path) -> dict | None:
-    """The settled verdict for one receipt, or None while the report may be re-driven.
-
-    A receipt whose send was never confirmed, or whose readback failed, must come
-    back as ``None`` so the round re-drives it. Only a verified send is settled.
-    """
-    if not path.exists():
-        return None
-    receipt = json.loads(path.read_text(encoding="utf-8"))
-    if resend.decide(receipt.get("status"), receipt.get("message_id")) == resend.DONE:
-        return {"status": "sent_verified", "message_id": receipt["message_id"], "receipt": str(path)}
-    return None
-
-
 def _reverify(cfg: dict, prior: dict, receipt_path: Path) -> dict:
     """Read back a special-channel message that is already in the group; never re-sends."""
     message_id, image_key = prior.get("message_id"), prior.get("image_key")
@@ -311,7 +298,12 @@ def run(*, now: datetime | None = None, output: Path | None = None) -> dict:
     results = {}
     for entry in cfg["channels"]:
         try:
-            results[entry["id"]] = _existing(output / entry["id"] / "send_receipt.json")
+            if entry.get("scheduled") is False:
+                results[entry["id"]] = {"status": "skipped_schedule_disabled"}
+                continue
+            folder = output / entry["id"]
+            results[entry["id"]] = (_existing(folder / "send_receipt.json")
+                                    or read_skip(folder, period, slot, entry["id"]))
         except Exception as exc:
             results[entry["id"]] = {"status": "blocked_receipt", "error": str(exc)}
     pending = [entry for entry in cfg["channels"] if results[entry["id"]] is None]
@@ -335,7 +327,7 @@ def run(*, now: datetime | None = None, output: Path | None = None) -> dict:
         folder = output / report_id
         try:
             if _expected(entry, audit) == 0:
-                results[report_id] = {"status": "skipped_no_source_rows"}
+                results[report_id] = save_skip(folder, period, slot, report_id, "skipped_no_source_rows")
                 continue
             rows, manifest = _source(entry, period, folder, audit, slot)
             pin_path = folder / "source_version.json"
@@ -349,7 +341,7 @@ def run(*, now: datetime | None = None, output: Path | None = None) -> dict:
                                    "rev": manifest["rev"], "snapshot": list(manifest["snapshot"])})
             review = _build(entry, rows, manifest, cfg, folder)
             if review is None:
-                results[report_id] = {"status": "skipped_no_eligible_rows"}
+                results[report_id] = save_skip(folder, period, slot, report_id, "skipped_no_eligible_rows")
             else:
                 prepared[report_id] = (review, manifest)
                 results[report_id] = {"status": "prepared"}
@@ -393,9 +385,7 @@ def main() -> None:
             batch = run()
         print(json.dumps(batch, ensure_ascii=True, indent=2))
         scope.adopt(batch)
-        failed = any(item["status"] not in {"sent_verified", resend.UNVERIFIABLE,
-                                            "skipped_no_source_rows", "skipped_no_eligible_rows"}
-                     for item in batch["channels"].values())
+        failed = any(item["status"] not in CLEAN for item in batch["channels"].values())
         scope.exit_code = 1 if failed else 0
         if failed:
             scope.event("run_needs_attention")

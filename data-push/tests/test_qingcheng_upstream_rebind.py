@@ -6,6 +6,7 @@ rename leaks into: the execution ledger keeps the name a row was created with, a
 the stage log filename carries the task name.
 """
 
+import hashlib
 import importlib.util
 import json
 from datetime import datetime, timedelta
@@ -90,31 +91,37 @@ def _artifact(tmp_path, *, row_name="qing2lark", stage_name="stage_4123_qing2lar
     current_hour = MODULE._expected_upstream_period_time(SLOT)
     history_dir = tmp_path / "history"
     history_dir.mkdir(parents=True)
-    (history_dir / "history.json").write_text(json.dumps({"executions": [{
+    row = {
         "id": execution_id, "taskId": 67318, "taskName": row_name, "status": status,
         "periodTime": current_hour, "planRunTime": current_hour, "startTime": current_hour,
         "triggerSource": 0 if trigger == "SCHEDULE" else 1,
         "runConfig": json.dumps({"projectId": 308, "execFileId": exec_file_id, "triggerSourceEnum": trigger}),
-    }]}), encoding="utf-8")
+    }
+    (history_dir / "history.json").write_text(json.dumps({"executions": [row]}), encoding="utf-8")
     audit = {"schema_version": "market2lark-two-period-audit-v1", "field_count": field_count, "row_count": row_count,
              "periods": {period: {"snapshots": [["20260928", "19"]], "row_count": row_count,
                                   "channel_counts": {"顾问未加好友": row_count}}}}
     log_dir = tmp_path / "log"
     log_dir.mkdir(parents=True)
-    (log_dir / "execution.json").write_text(json.dumps({
-        "scope": {"project_id": 308, "menu_id": 103625, "task_id": 47728,
-                  "nezha_task_id": 67318, "execution_id": execution_id},
-        "identity": {"name": "lvshuai01"},
-        "diagnostic": {"classification": "execution_success"},
-    }), encoding="utf-8")
     (log_dir / stage_name).write_text("\n".join([
         "process表快照清单：{0}".format(json.dumps(audit, ensure_ascii=False)),
         f"目标多维表格校验通过：table_id={REVIEWED['table_id']}",
         "渠道映射版本：qingcheng-full-link-attribution-v1",
+        "新记录回读校验通过",
+        f"新记录创建完成：{row_count}条",
         "最终回读校验通过：{0}条".format(row_count),
         "SUCCESS: 青橙项目部最新两期{0}过程数据已独立覆盖写入并回读通过".format(period),
         "exit_code:  0",
     ]), encoding="utf-8")
+    (log_dir / "execution.json").write_text(json.dumps({
+        "scope": {"project_id": 308, "menu_id": 103625, "task_id": 47728,
+                  "nezha_task_id": 67318, "execution_id": execution_id},
+        "execution": row, "execution_detail": {"status": status},
+        "stages": [{"metadata": {"statusDesc": "success", "taskId": 67318}, "log_file": stage_name,
+                    "log_sha256": hashlib.sha256((log_dir / stage_name).read_bytes()).hexdigest()}],
+        "identity": {"name": "lvshuai01"},
+        "diagnostic": {"classification": "execution_success"},
+    }), encoding="utf-8")
     return history_dir, log_dir
 
 
@@ -158,7 +165,7 @@ def test_audit_requires_the_resolved_release_and_reports_it(tmp_path):
     result = _audit(tmp_path / "new", binding=new_binding, exec_file_id=872001)
     assert (result["task_key"], result["version_id"], result["exec_file_id"]) == (
         "qingcheng.process", 225001, 872001)
-    with pytest.raises(ValueError, match="is not unique"):
+    with pytest.raises(ValueError, match="published execution file changed"):
         _audit(tmp_path / "previous", binding=new_binding)
 
 
@@ -188,19 +195,19 @@ def test_audit_rejects_an_unrelated_task_name(tmp_path):
 
 @pytest.mark.parametrize("superseded", [831661, 837871, 840241, 841333, 841428, 850663, 851129, 855219])
 def test_audit_rejects_the_superseded_exec_file(tmp_path, superseded):
-    with pytest.raises(ValueError, match="is not unique"):
+    with pytest.raises(ValueError, match="published execution file changed"):
         _audit(tmp_path, exec_file_id=superseded)
 
 
 def test_audit_rejects_an_hour_without_a_successful_backfill(tmp_path):
     # The 2026-09-29 20:00 shape: the SCHEDULE row died on the upstream defect and
     # no successful V29 execution exists for the hour, so the audit refuses.
-    with pytest.raises(ValueError, match="is not unique"):
+    with pytest.raises(ValueError, match="No successful upstream execution"):
         _audit(tmp_path, status=7)
 
 
 def test_audit_rejects_an_unrelated_stage_log(tmp_path):
-    with pytest.raises(ValueError, match="stage is not unique"):
+    with pytest.raises(ValueError, match="stage log path or task differs"):
         _audit(tmp_path, stage_name="stage_4123_market2lark.log")
 
 

@@ -1,4 +1,4 @@
-"""Full Base verification against a pinned SCHEDULE; no automatic release adoption."""
+"""Full Base verification against a pinned Tiangong2 execution."""
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
@@ -110,10 +110,8 @@ def guard(context):
     prepared_binding = context['source'].get('upstream_binding_sha256')
     if prepared_binding is not None and prepared_binding != fingerprint(cfg['upstream']):
         raise ValueError('Approved bundle upstream binding changed after preparation')
-    directory = scheduler.operator('list-execution-history',cfg,'--limit','12')
-    history = json.loads((directory/'history.json').read_text(encoding='utf-8'))
-    selected = scheduler.validate_history(history,cfg,datetime.fromisoformat(context['source']['source_slot']))
-    if selected['id'] != context['source']['evidence']['execution_id']:
+    selected = scheduler.upstream_ready(cfg, datetime.fromisoformat(context['source']['source_slot']))
+    if selected['execution_id'] != context['source']['evidence']['execution_id']:
         raise ValueError('Bundle upstream execution changed')
     reporting.assert_current_revision({'coords':{'base_token':definition['source']['base_token']},
         'raw_table_id':definition['source']['raw_table_id'],'raw_read_audit':context['source']['read_audit']},cfg)

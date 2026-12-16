@@ -1,6 +1,6 @@
 {
-  "version": 15,
-  "updated_at": "2026-11-14",
+  "version": 18,
+  "updated_at": "2026-12-11",
   "source_sender_policy": "any_group_member",
   "source_sender_policy_notes": "2026-10-01 起默认按登记群 + 文件名模式 + 多族命中阻断识别来源；course_schedule 另按显式维护人白名单校验。默认家族的 source_sender_open_id/name 仅作审计元数据；course_schedule 的 source_sender_open_ids 为硬校验。2026-10-15 到课表维护人调整为郅玲玉和崔浩，移除已离职的李怡青。2026-10-22 修正共享架构的跨部门重复键校验，并将市场到课表已验证累计行数上限调整为 10000。2026-10-29 青橙行课改为历史累计来源按 qici 切片追加维护，移除过时的 single_slice 门禁并将累计来源上限调整为 10000。",
   "require_source_quality_gates": true,
@@ -110,12 +110,14 @@
     {
       "id": "personal_period_goal",
       "domain": "qingcheng",
+      "source_sender_open_ids": ["ou_bf111effd2d71a52ee40c58c7cb4d105", "ou_6ed2164f47fc0634ca45fd3cb02fa384"],
       "business_name": "个人期度目标表",
       "command_aliases": ["个人期度", "个人期次", "个人期次目标表"],
       "command_groups": ["goal"],
       "source_filename_patterns": [
         "^(?:(?:0?[1-9]|1[0-2])月)?个人期度目标表\\.xlsx$",
-        "^(?:(?:0?[1-9]|1[0-2])月)?个人期次目标表\\.xlsx$"
+        "^(?:(?:0?[1-9]|1[0-2])月)?个人期次目标表\\.xlsx$",
+        "(?i)^\\s*(?:(?:青橙(?:项目部)?|20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|(?:0?[1-9]|1[0-2])月|副本|copy)[ _.-]*){0,3}(?:个人期(?:度|次)目标(?:表)?|qing_goal|qing_qici_goal)(?:[ _.-]*(?:20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|v\\d+(?:\\.\\d+)*|最新(?:版)?|更新(?:版)?|修订(?:版)?|最终(?:版)?|副本|copy|[（(]\\d+[）)])){0,3}\\s*\\.xlsx\\s*$"
       ],
       "source_sheet": "Sheet1",
       "target_workbook": "D:\\GAOTU\\19003_青橙项目部看板维护表格\\qing_goal.xlsx",
@@ -153,12 +155,14 @@
     {
       "id": "team_period_goal",
       "domain": "qingcheng",
+      "source_sender_open_ids": ["ou_bf111effd2d71a52ee40c58c7cb4d105", "ou_6ed2164f47fc0634ca45fd3cb02fa384"],
       "business_name": "团队期度目标表",
       "command_aliases": ["团队期度", "团队期次", "团队期次目标表"],
       "command_groups": ["goal"],
       "source_filename_patterns": [
         "^(?:(?:0?[1-9]|1[0-2])月)?团队期度目标表\\.xlsx$",
-        "^(?:(?:0?[1-9]|1[0-2])月)?团队期次目标表\\.xlsx$"
+        "^(?:(?:0?[1-9]|1[0-2])月)?团队期次目标表\\.xlsx$",
+        "(?i)^\\s*(?:(?:青橙(?:项目部)?|20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|(?:0?[1-9]|1[0-2])月|副本|copy)[ _.-]*){0,3}(?:团队期(?:度|次)目标(?:表)?|qing_team_goal_qi|qing_team_g_qi)(?:[ _.-]*(?:20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|v\\d+(?:\\.\\d+)*|最新(?:版)?|更新(?:版)?|修订(?:版)?|最终(?:版)?|副本|copy|[（(]\\d+[）)])){0,3}\\s*\\.xlsx\\s*$"
       ],
       "source_sheet": "Sheet1",
       "target_workbook": "D:\\GAOTU\\19003_青橙项目部看板维护表格\\qing_team_goal_qi.xlsx",
@@ -195,12 +199,14 @@
     {
       "id": "team_month_goal",
       "domain": "qingcheng",
+      "source_sender_open_ids": ["ou_bf111effd2d71a52ee40c58c7cb4d105", "ou_6ed2164f47fc0634ca45fd3cb02fa384"],
       "business_name": "团队月度目标表",
       "command_aliases": ["团队月度", "月度目标表"],
       "command_groups": ["goal"],
       "source_filename_patterns": [
         "^(?:(?:0?[1-9]|1[0-2])月)?团队月度目标表\\.xlsx$",
-        "^(?:(?:0?[1-9]|1[0-2])月)?月度目标表\\.xlsx$"
+        "^(?:(?:0?[1-9]|1[0-2])月)?月度目标表\\.xlsx$",
+        "(?i)^\\s*(?:(?:青橙(?:项目部)?|20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|(?:0?[1-9]|1[0-2])月|副本|copy)[ _.-]*){0,3}(?:团队月度目标(?:表)?|月度目标(?:表)?|qing_team_goal_moth|qing_team_goal_month|qing_team_goal)(?:[ _.-]*(?:20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|v\\d+(?:\\.\\d+)*|最新(?:版)?|更新(?:版)?|修订(?:版)?|最终(?:版)?|副本|copy|[（(]\\d+[）)])){0,3}\\s*\\.xlsx\\s*$"
       ],
       "source_sheet": "Sheet1",
       "target_workbook": "D:\\GAOTU\\19003_青橙项目部看板维护表格\\qing_team_goal_moth.xlsx",
@@ -235,11 +241,13 @@
     {
       "id": "result_architecture",
       "domain": "qingcheng",
+      "source_sender_open_ids": ["ou_bf111effd2d71a52ee40c58c7cb4d105", "ou_6ed2164f47fc0634ca45fd3cb02fa384"],
       "business_name": "全员结果数据架构",
       "command_aliases": ["结果数据架构", "全员架构"],
       "command_groups": ["architecture"],
       "source_filename_patterns": [
-        "^全员结果数据架构\\.xlsx$"
+        "^全员结果数据架构\\.xlsx$",
+        "(?i)^\\s*(?:(?:青橙(?:项目部)?|20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|(?:0?[1-9]|1[0-2])月|副本|copy)[ _.-]*){0,3}(?:全员结果数据架构(?:表)?|结果数据架构(?:表)?|全员结果架构(?:表)?|qing_team_jg)(?:[ _.-]*(?:20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|v\\d+(?:\\.\\d+)*|最新(?:版)?|更新(?:版)?|修订(?:版)?|最终(?:版)?|副本|copy|[（(]\\d+[）)])){0,3}\\s*\\.xlsx\\s*$"
       ],
       "source_sheet": "data",
       "target_workbook": "D:\\GAOTU\\19003_青橙项目部看板维护表格\\qing_team_jg.xlsx",
@@ -256,7 +264,7 @@
       "source_quality": {
         "policy_version": "1.0.0",
         "max_age_hours": 360,
-        "row_count": {"min": 50, "max": 2000},
+        "row_count": {"min": 50, "max": 10000},
         "relative_change": {
           "baseline": "same_slice_or_latest_target",
           "max_ratio": 0.35
@@ -277,11 +285,13 @@
     {
       "id": "period_architecture",
       "domain": "qingcheng",
+      "source_sender_open_ids": ["ou_bf111effd2d71a52ee40c58c7cb4d105", "ou_6ed2164f47fc0634ca45fd3cb02fa384"],
       "business_name": "青橙期次带班架构",
       "command_aliases": ["青橙带班架构", "期次带班架构", "期度带班架构", "带班架构"],
       "command_groups": ["architecture"],
       "source_filename_patterns": [
-        "^(?:\\d{4}期)?(?:青橙)?(?:带班)?架构\\.xlsx$"
+        "^(?:\\d{4}期)?(?:青橙)?(?:带班)?架构\\.xlsx$",
+        "(?i)^\\s*(?:(?:青橙(?:项目部)?|20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|(?:0?[1-9]|1[0-2])月|副本|copy)[ _.-]*){0,3}(?:青橙带班架构(?:表)?|带班架构(?:表)?|架构|jiagou_db|qing_daiban|daiban)(?:[ _.-]*(?:20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|v\\d+(?:\\.\\d+)*|最新(?:版)?|更新(?:版)?|修订(?:版)?|最终(?:版)?|副本|copy|[（(]\\d+[）)])){0,3}\\s*\\.xlsx\\s*$"
       ],
       "source_sheet": "Sheet1",
       "target_workbook": "D:\\GAOTU\\19002_市场顾问部看板维护表格\\jiagou_db.xlsx",
@@ -336,7 +346,8 @@
       "source_search_query": "",
       "source_filename_patterns": [
         "^青橙行课.*\\.xlsx$",
-        "(?i)^.*(?:到课|开课|行课|课表|课程|daoke|kaike|kebiao).*\\.xlsx$"
+        "(?i)^.*(?:到课|开课|行课|课表|课程|daoke|kaike|kebiao).*\\.xlsx$",
+        "(?i)^\\s*(?:(?:青橙(?:项目部)?|20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|(?:0?[1-9]|1[0-2])月|副本|copy)[ _.-]*){0,3}(?:青橙行课|到课表|开课时间表|课程表|qing_daoke|daoke_t_one_six_qing)(?:[ _.-]*(?:20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|\\d{4}期|v\\d+(?:\\.\\d+)*|最新(?:版)?|更新(?:版)?|修订(?:版)?|最终(?:版)?|副本|copy|[（(]\\d+[）)])){0,3}\\s*\\.xlsx\\s*$"
       ],
       "source_filename_pattern_notes": "2026-10-01 起改为群内 Excel 附件直发。文件名含行课语义关键词即命中；大小写不敏感（含拼音 daoke/kaike/kebiao 变体）。与青橙群内其他登记文件名模式经 fullmatch 比对无交集。",
       "source_sheet": "$active",
@@ -387,6 +398,48 @@
         {"type": "allowed_values", "column": "dow", "values": ["1", "2", "3", "4", "5", "6", "7"]},
         {"type": "allowed_values", "column": "ke_1", "values": ["1", "2", "3", "4", "5", "6"]}
       ]
+    },
+    {
+      "id": "qing_channel",
+      "domain": "qingcheng",
+      "business_name": "青橙渠道映射表",
+      "command_aliases": ["qing_channel", "青橙渠道映射", "渠道映射", "渠道表"],
+      "command_groups": ["channel"],
+      "source_kind": "file_attachment",
+      "source_sender_policy": "registered",
+      "source_sender_name": "崔浩、吕帅",
+      "source_sender_open_id": "ou_6ed2164f47fc0634ca45fd3cb02fa384",
+      "source_sender_open_ids": [
+        "ou_6ed2164f47fc0634ca45fd3cb02fa384",
+        "ou_adde1ef52a52e60a272fb4b8a416eb01"
+      ],
+      "source_filename_patterns": [
+        "(?i)^\\s*(?:(?:青橙(?:项目部)?|20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|副本|copy)[ _.-]*){0,3}(?:qing_channel|青橙渠道映射(?:表)?|渠道映射表)(?:[ _.-]*(?:20\\d{2}[-_.]?\\d{2}[-_.]?\\d{2}|v\\d+(?:\\.\\d+)*|最新(?:版)?|更新(?:版)?|修订(?:版)?|副本|copy|[（(]\\d+[）)])){0,3}\\s*\\.xlsx\\s*$"
+      ],
+      "source_sheet": "$active",
+      "target_workbook": "D:\\GAOTU\\19003_青橙项目部看板维护表格\\qing_channel.xlsx",
+      "target_sheet": "data",
+      "platform_temp_table": "lvshuai01_qing_channel",
+      "target_columns": ["rule_name", "channel_map", "channel"],
+      "column_aliases": {},
+      "constant_columns": {},
+      "slice_column": "rule_name",
+      "slice_order": "asc",
+      "key_columns": ["rule_name"],
+      "source_merge_mode": "all_source_slices",
+      "validate_candidate_records": true,
+      "source_quality": {
+        "policy_version": "1.0.0",
+        "max_age_hours": 360,
+        "row_count": {"min": 1, "max": 2000},
+        "relative_change": {"baseline": "same_slice_or_latest_target", "max_ratio": 0.5},
+        "required_column_null_rate": {"rule_name": 0, "channel_map": 0, "channel": 0}
+      },
+      "validation_rules": [
+        {"type": "required_nonblank", "columns": ["rule_name", "channel_map", "channel"]},
+        {"type": "formula_count_max", "max": 0}
+      ],
+      "maintenance_notes": "2026-12-11 用户确认按新增/修改行增量维护。rule_name 是唯一键和合并切片：同名更新、新名追加、未出现的旧规则保留；不使用 qici，不删除旧规则。逐键行数为 1；平台仍上传合并后的完整工作簿，禁止直接平台 append。"
     },
     {
       "id": "market_cost",
@@ -685,6 +738,7 @@
     "result_architecture",
     "period_architecture",
     "course_schedule",
+    "qing_channel",
     "market_cost",
     "market_period_architecture",
     "market_attendance_schedule",

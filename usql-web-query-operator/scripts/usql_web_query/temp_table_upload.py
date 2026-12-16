@@ -301,11 +301,11 @@ def advance_to_mapping(frame: Any, target_table: str) -> None:
     modal = active_modal(frame)
     modal.get_by_text("目标表信息", exact=False).wait_for(timeout=30_000)
     modal.get_by_text(START_IMPORT_TEXT, exact=True).wait_for(timeout=30_000)
-    if target_table not in _visible_modal_text(frame):
-        raise UsageError(f"Field mapping page did not include target table: {target_table}")
+    # The summary can render before the rows. The loaded mapping rows and live
+    # reuse-table ID are verified before import instead of relying on summary text.
 
 
-def validate_mapping_fields(
+def _read_mapping_fields(
     frame: Any, target_table: str, *, verified_display_alias: str | None = None
 ) -> list[str]:
     rows = active_modal(frame).locator("tbody tr")
@@ -332,6 +332,36 @@ def validate_mapping_fields(
     if len(set(value.casefold() for value in fields)) != len(fields):
         raise UsageError("Temporary-table target field mapping contains duplicate names.")
     return fields
+
+
+def validate_mapping_fields(
+    frame: Any, target_table: str, *, verified_display_alias: str | None = None,
+    expected_fields: list[str] | None = None, timeout_ms: int = 30_000,
+) -> list[str]:
+    deadline = time.monotonic() + max(timeout_ms, 0) / 1000
+    previous: tuple[str, ...] | None = None
+    last_error: Exception | None = None
+    while True:
+        try:
+            fields = _read_mapping_fields(frame, target_table, verified_display_alias=verified_display_alias)
+            if expected_fields is not None and (
+                len(fields) != len(expected_fields)
+                or {value.casefold() for value in fields} != {value.casefold() for value in expected_fields}
+            ):
+                raise UsageError("Temporary-table field mapping is incomplete or differs from the verified workbook columns.")
+            last_error = None
+            snapshot = tuple(fields)
+            if snapshot == previous or timeout_ms <= 0:
+                return fields
+            previous = snapshot
+        except Exception as exc:
+            last_error = exc
+            previous = None
+        if time.monotonic() >= deadline:
+            if last_error is not None:
+                raise last_error
+            raise UsageError("Temporary-table field mapping did not stabilize before import.")
+        frame.wait_for_timeout(250)
 
 
 def matching_table_ids(payload: Any, target_table: str) -> set[str]:

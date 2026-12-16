@@ -12,6 +12,7 @@ from __future__ import annotations
 from qingcheng_schedule import require_delivery_window, resolve_slot
 
 import argparse
+from qingcheng_terminal import read_skip, save_skip, settled_receipt as _existing
 from contextlib import contextmanager
 from datetime import datetime
 import hashlib
@@ -259,20 +260,6 @@ def _build(entry: dict, rows: list[dict], manifest: dict, cfg: dict, folder: Pat
     return review
 
 
-def _existing(path: Path) -> dict | None:
-    """The settled verdict for one receipt, or None while the report may be re-driven.
-
-    A receipt whose send was never confirmed, or whose readback failed, must come
-    back as ``None`` so the round re-drives it. Only a verified send is settled.
-    """
-    if not path.exists():
-        return None
-    receipt = json.loads(path.read_text(encoding="utf-8"))
-    if resend.decide(receipt.get("status"), receipt.get("message_id")) == resend.DONE:
-        return {"status": "sent_verified", "message_id": receipt["message_id"], "receipt": str(path)}
-    return None
-
-
 def _reverify(entry: dict, cfg: dict, prior: dict, receipt_path: Path) -> dict:
     """Read back a partner message that is already in the group; never re-sends."""
     message_id, image_key = prior.get("message_id"), prior.get("image_key")
@@ -437,7 +424,9 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
             if not entry.get("scheduled", True):
                 results[entry["id"]] = {"status": "skipped_schedule_disabled", "reason": "Channel paused by user"}
                 continue
-            results[entry["id"]] = _existing(output / entry["id"] / "send_receipt.json")
+            folder = output / entry["id"]
+            results[entry["id"]] = (_existing(folder / "send_receipt.json")
+                                    or read_skip(folder, period, slot, entry["id"]))
         except Exception as exc:
             results[entry["id"]] = {"status":"blocked","error":str(exc)}
     pending = []
@@ -473,7 +462,7 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
         fetch_key = FETCH_KEY[channel_id]
         try:
             if _expected(entry, audit) == 0:
-                results[channel_id] = {"status": "skipped_no_source_rows"}
+                results[channel_id] = save_skip(folder, period, slot, channel_id, "skipped_no_source_rows")
             else:
                 names = list(entry["audit_secondary_channels"])
                 rows, manifest = _source(fetch_key, cfg["source"]["matches"][channel_id], period,
@@ -491,7 +480,7 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
                 rows = [row for row in rows if row["渠道"] in names]
                 review = _build(entry, rows, manifest, cfg, folder)
                 if review is None:
-                    results[channel_id] = {"status": "skipped_no_eligible_rows"}
+                    results[channel_id] = save_skip(folder, period, slot, channel_id, "skipped_no_eligible_rows")
                 else:
                     results[channel_id] = _deliver(entry, review, manifest, cfg, folder, slot)
         except Exception as exc:
@@ -520,15 +509,18 @@ def run(*, now: datetime | None = None, output: Path | None = None) -> dict:
         try:
             if not entry.get("scheduled",False):
                 outcome = {"status":"skipped_schedule_disabled"}
+            elif prior := read_skip(folder, period, slot, "internal_books"):
+                outcome = prior
             else:
-                review_file = folder/"review.json"
-                if (folder/"send_receipt.json").exists():
-                    review = json.loads(review_file.read_text(encoding="utf-8"))
+                try:
+                    if (folder / "send_receipt.json").exists():
+                        review = json.loads((folder / "review.json").read_text(encoding="utf-8"))
+                    else:
+                        review = internal_books.prepare("process", period, folder)
+                except internal_books.NoEligibleRows:
+                    outcome = save_skip(folder, period, slot, "internal_books", "skipped_no_eligible_rows")
                 else:
-                    review = internal_books.prepare("process",period,folder)
-                outcome = internal_books.deliver(review,folder,slot)
-        except internal_books.NoEligibleRows:
-            outcome = {"status":"skipped_no_eligible_rows"}
+                    outcome = internal_books.deliver(review, folder, slot)
         except Exception as exc:
             outcome = {"status":"blocked","error":str(exc)}
         batch["channels"]["internal_books"] = outcome

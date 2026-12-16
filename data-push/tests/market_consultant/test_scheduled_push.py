@@ -225,6 +225,46 @@ class ScheduledPushTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sp.validate_history(bad, self.cfg, self.slot)
 
+    def test_execute_uses_data_period_and_preserves_file_pin(self):
+        history = self.history()
+        row = history["executions"][0]
+        run = json.loads(row["runConfig"])
+        run["triggerSourceEnum"] = "EXECUTE"
+        row.update(runConfig=json.dumps(run), planRunTime="2026-09-08 13:29:17")
+        self.assertEqual(sp.validate_history(history, self.cfg, self.slot)["id"], 123)
+        row["status"] = 7
+        with self.assertRaisesRegex(ValueError, "No successful upstream execution"):
+            sp.validate_history(history, self.cfg, self.slot)
+        run["execFileId"] -= 1
+        row.update(status=6, runConfig=json.dumps(run))
+        with self.assertRaisesRegex(ValueError, "published execution file changed"):
+            sp.validate_history(history, self.cfg, self.slot)
+
+    def test_newest_complete_success_wins_even_after_failed_attempt(self):
+        history = self.history()
+        first = history["executions"][0]
+        rows = history["executions"]
+        rows.extend([{**first, "id": 124, "startTime": "2026-09-08 13:10:00"},
+                     {**first, "id": 125, "startTime": "2026-09-08 13:15:00", "status": 7}])
+        self.assertEqual(sp.validate_history(history, self.cfg, self.slot)["id"], 124)
+        from lark_delivery.domains.market_consultant.upstream import verify_history
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def fetch(row):
+                directory = root / str(row["id"])
+                directory.mkdir(exist_ok=True)
+                if row["id"] == 123:
+                    (directory / "execution.json").write_text("{}", encoding="utf-8")
+                return directory
+
+            def evidence(doc, directory, cfg, slot, row):
+                return row["id"]
+
+            self.assertEqual(verify_history(history, self.cfg, self.slot, fetch, evidence), 123)
+            with self.assertRaisesRegex(ValueError, "incomplete log/write/readback evidence"):
+                verify_history({**history, "executions": rows[1:]}, self.cfg, self.slot, fetch, evidence)
+
     def test_scope_schedule_and_publication_drift(self):
         for key in ("project_id", "folder", "menu_id", "task_name", "task_id", "nezha_task_id"):
             h = self.history()

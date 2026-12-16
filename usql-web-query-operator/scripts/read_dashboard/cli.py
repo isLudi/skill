@@ -16,10 +16,12 @@ from .commands.check_dashboard_values import cmd_check_dashboard_values
 from .commands.check_pivot_tabs import cmd_check_pivot_tabs
 from .commands.capture_write_evidence import cmd_capture_write_evidence
 from .commands.conversion_ratio_draft import cmd_conversion_ratio_draft
+from .commands.dataset_rebind_draft import cmd_dataset_rebind_draft
 from .commands.advisor_rate import cmd_advisor_rate
 from .commands.outbound_2h import cmd_outbound_2h
 from .commands.outbound_stages import cmd_outbound_stages
 from .commands.pace_rates import cmd_pace_rates
+from .commands.qingcheng_ops_course_pivot import cmd_qingcheng_course_pivot
 from .commands.apply_dashboard_change import cmd_apply_dashboard_change
 from .commands.apply_dashboard_build import cmd_apply_dashboard_build
 from .commands.append_pivot_draft import SELECTION_KEYS, cmd_append_pivot_draft
@@ -746,6 +748,34 @@ def build_parser() -> argparse.ArgumentParser:
             outbound.add_argument("--plan-sha256", required=True)
             outbound.add_argument("--confirm-production-write", action="store_true")
 
+    for course_mode in ("verify", "plan", "apply", "publish"):
+        course_name = "verify-qingcheng-course-pivot-sandbox" if course_mode == "verify" else f"{course_mode}-qingcheng-course-pivot"
+        course = subparsers.add_parser(course_name, help="Govern the exact Qingcheng operations course pivot and shared receiving headcount; sandbox, draft and publish are separate phases.")
+        course.add_argument("--domain", choices=["qingcheng"], required=True)
+        course.add_argument("--output", type=Path, required=True)
+        course.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
+        course.add_argument("--artifacts-dir", type=Path, default=DEFAULT_ARTIFACTS)
+        course.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+        course.add_argument("--headed", action="store_true")
+        course.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL)
+        course.set_defaults(func=cmd_qingcheng_course_pivot, course_mode=course_mode)
+        if course_mode == "verify":
+            course.add_argument("--sandbox-dashboard-id")
+            course.add_argument("--expected-dashboard-name")
+            course.add_argument("--bootstrap-in-folder-id")
+            course.add_argument("--bootstrap-dashboard-name")
+            course.add_argument("--confirm-sandbox-write", action="store_true", required=True)
+        if course_mode in ("apply", "publish"):
+            course.add_argument("--plan", type=Path, required=True)
+            course.add_argument("--plan-sha256", required=True)
+        if course_mode == "apply":
+            course.add_argument("--confirm-production-write", action="store_true", required=True)
+        if course_mode == "publish":
+            course.add_argument("--apply-receipt", type=Path, required=True)
+            course.add_argument("--apply-receipt-sha256", required=True)
+            course.add_argument("--version-description", required=True)
+            course.add_argument("--confirm-publish", action="store_true", required=True)
+
     for rate_mode in ("plan", "apply", "publish", "verify"):
         rate = subparsers.add_parser(f"{rate_mode}-qingcheng-advisor-rate", help="Governed shared adviser breakthrough rate on the registered Qingcheng conversion board.")
         rate.add_argument("--input", type=Path, required=True)
@@ -763,6 +793,44 @@ def build_parser() -> argparse.ArgumentParser:
             rate.add_argument("--receipt-sha256", required=True)
             rate.add_argument("--confirm-publish", action="store_true")
             rate.add_argument("--version-description", required=True)
+
+    for rebind_mode in ("plan", "verify", "apply"):
+        rebind_cmd = (
+            "verify-dataset-rebind-sandbox"
+            if rebind_mode == "verify"
+            else f"{rebind_mode}-dataset-rebind"
+        )
+        rebind_help = {
+            "plan": "Plan a lossless SQL dataset rebind on an existing draft dashboard without writes.",
+            "verify": "Verify forward SQL dataset rebind, live values, drift rejection, and full baseline restoration in an explicit sandbox.",
+            "apply": "Apply an exact hash-bound SQL dataset rebind Plan to an existing draft dashboard with compensating restore; never publishes.",
+        }[rebind_mode]
+        dr = subparsers.add_parser(rebind_cmd, help=rebind_help)
+        dr.add_argument("--domain", choices=["market_consultant", "qingcheng"], required=True)
+        dr.add_argument("--output", type=Path, required=True)
+        dr.add_argument("--headed", action="store_true")
+        dr.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
+        dr.add_argument("--artifacts-dir", type=Path, default=DEFAULT_ARTIFACTS)
+        dr.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+        dr.add_argument("--username", default=os.environ.get("BAIJIA_USERNAME"))
+        dr.add_argument("--password", default=os.environ.get("BAIJIA_PASSWORD"))
+        dr.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL)
+        dr.add_argument("--executable-path", default=None)
+        dr.add_argument("--wait-ms", type=int, default=3_000)
+        dr.set_defaults(func=cmd_dataset_rebind_draft, rebind_mode=rebind_mode)
+        if rebind_mode == "plan":
+            dr.add_argument("--input", type=Path, required=True, help="Dataset rebind selection JSON.")
+            dr.add_argument("--sandbox", action="store_true", help="Plan against an explicit named sandbox dashboard.")
+        elif rebind_mode == "verify":
+            dr.add_argument("--input", type=Path, required=True, help="Sandbox dataset rebind selection JSON.")
+            dr.add_argument("--confirm-sandbox-write", action="store_true", required=True)
+        else:
+            dr.add_argument("--plan", type=Path, required=True, help="Exact DashboardDatasetRebindPlan JSON.")
+            dr.add_argument("--plan-sha256", required=True, help="Exact SHA-256 printed by plan-dataset-rebind.")
+            dr.add_argument("--sandbox", action="store_true", help="Apply to an explicit named sandbox dashboard.")
+            dr.add_argument("--confirm-sandbox-write", action="store_true")
+            dr.add_argument("--confirm-production-write", action="store_true")
+            dr.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
 
     edit_filters = subparsers.add_parser(
         "edit-public-filters",

@@ -88,18 +88,21 @@ foreach ($hour in $hours) {
     $triggers += $trigger
 }
 if ($existing) {
-    Set-ScheduledTask -TaskName $taskName -TaskPath $existing.TaskPath -Trigger $triggers | Out-Null
+    $settings = $existing.Settings
+    $settings.MultipleInstances = (New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew).MultipleInstances
+    Set-ScheduledTask -TaskName $taskName -TaskPath $existing.TaskPath -Trigger $triggers -Settings $settings | Out-Null
 } else {
     $action = New-ScheduledTaskAction -Execute $pythonwExe -Argument $arguments -WorkingDirectory $codexHome
     $principal = New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) `
         -LogonType Interactive -RunLevel Limited
     $settings = New-ScheduledTaskSettingsSet -Hidden -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-        -MultipleInstances Parallel -ExecutionTimeLimit (New-TimeSpan -Minutes 40) -StartWhenAvailable:$false
+        -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 40) -StartWhenAvailable:$false
     Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $triggers `
         -Principal $principal -Settings $settings -Description 'Qingcheng isolated channel-special conversion reports' | Out-Null
 }
 $registered = Get-ScheduledTask -TaskName $taskName -ErrorAction Stop
-if ($registered.State -eq 'Disabled' -or @($registered.Triggers).Count -ne $hours.Count -or
+if ($registered.Settings.MultipleInstances -ne $settings.MultipleInstances -or
+    $registered.State -eq 'Disabled' -or @($registered.Triggers).Count -ne $hours.Count -or
     $registered.Actions[0].Execute -ne $pythonwExe -or $registered.Actions[0].Arguments -ne $arguments) {
     throw 'Registered task readback differs'
 }

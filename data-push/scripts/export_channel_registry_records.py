@@ -31,6 +31,8 @@ DISPLAY_NAMES = {
 }
 
 SCHEDULE_FILES = {
+    "bstation_grade9_supervisor": "departments/market_consultant/bstation_grade9_supervisor.json",
+    "bstation_grade9_advisor": "departments/market_consultant/bstation_grade9_advisor.json",
     "outbound_volume": "departments/market_consultant/outbound_volume.json",
     "app_volume": "departments/market_consultant/app_volume.json",
     "supervisor_chenruichun": "departments/market_consultant/supervisor_chenruichun.json",
@@ -39,6 +41,8 @@ SCHEDULE_FILES = {
 }
 
 SCRIPT_STEMS = {
+    "bstation_grade9_supervisor": ("channels/market_consultant/bstation_grade9_supervisor.py", "register_bstation_grade9_tasks.ps1"),
+    "bstation_grade9_advisor": ("channels/market_consultant/bstation_grade9_advisor.py", "register_bstation_grade9_tasks.ps1"),
     "outbound_volume": ("channels/market_consultant/outbound_volume.py", ""),
     "app_volume": ("channels/market_consultant/app_volume.py", "register_app_volume_push.ps1"),
     "supervisor_chenruichun": ("channels/market_consultant/supervisor_chenruichun.py", "register_chenruichun_daily_push.ps1"),
@@ -297,10 +301,21 @@ def _operator_record(channel_ref: str, config):
         "运营备注": "由本地配置自动导入；修改运营需求后仍需技术评审并同步到受治理配置。" + weekend_note,
     }
 
+    if config.get('adapter') == 'market-bstation-grade9-v1':
+        fields.update({
+            '过程数据星期': _weekdays(report['weekdays']['process']),
+            '转化数据星期': _weekdays(report['weekdays']['result']),
+            '过程文字提醒名次': ['不提醒'], '转化文字提醒名次': ['最低值'],
+            '展示总计行': True, '过程展示总计行': ['是'], '转化展示总计行': ['是'],
+            '过程提醒指标': '',
+            '过程指标（逐项勾选）': [metric for metric in fields['过程指标（逐项勾选）'] if metric != '6h外呼'],
+            '其他过程指标（每行一项）': '6h外呼｜6h外呼线索数之和÷退后线索之和',
+            '指标口径补充（每行一项）': '5min外呼｜5min外呼线索数之和÷退后线索之和\n6h外呼｜6h外呼线索数之和÷退后线索之和',
+        })
     return {key: value for key, value in fields.items() if value is not None}
 
 
-def _technical_record(channel_ref: str, config):
+def _technical_record(channel_ref: str, config, *, config_path_override=None):
     domain, channel_id = channel_ref.split("/", 1)
     source = config.get("source", {})
     match = source.get("channel_match", {})
@@ -314,7 +329,7 @@ def _technical_record(channel_ref: str, config):
         values = config['volume_report'].get('source_values', [config['channel']])
         match = {'field':'渠道', 'match_mode':'casefold_exact', 'case_sensitive':False,
             'values':{config['channel']:values if len(values)>1 else values[0]}}
-    config_path = CONFIG_ROOT / "departments" / domain / f"{channel_id}.json"
+    config_path = config_path_override or CONFIG_ROOT / "departments" / domain / f"{channel_id}.json"
     task_enabled, task_state = _task_state(schedule.get("windows_task_name", ""))
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     fields = {
@@ -351,8 +366,8 @@ def _technical_record(channel_ref: str, config):
         "chat_display_name": target.get("display_name", ""),
         "target_enabled": bool(target.get("enabled", False)),
         "period_rule": report.get("period_rule", ""),
-        "process_weekdays": _compact(report.get("process_weekdays", [])),
-        "result_weekdays": _compact(report.get("result_weekdays", [])),
+        "process_weekdays": _compact(report.get("process_weekdays", report.get("weekdays", {}).get("process", []))),
+        "result_weekdays": _compact(report.get("result_weekdays", report.get("weekdays", {}).get("result", []))),
         "included_grades": _compact(report.get("included_grades", [])),
         "excluded_grades": _compact(report.get("excluded_grades", [])),
         "minimum_post_leads": report.get("minimum_post_leads", 0),

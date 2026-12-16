@@ -10,6 +10,7 @@ import time
 from ...core import catalog
 from ...core.locks import runner_lock
 from ...common import resend
+from ...common.push_errors import permanent_error
 from .channels import app_grade_9 as policy
 from .grade9_components import (
     KEY, specs, prepare_one, validate_definition, validate_message, require_receipt_snapshot,
@@ -77,7 +78,8 @@ def _run_round(definition, target, slot, state, db, evidence, pending, key_for, 
             reason = type(exc).__name__ + ': ' + str(exc)[:200]
             _record(schedule, db, slot, spec, 'blocked_component', reason)
             outcomes.append({**spec, 'status': 'blocked_component', 'reason': reason})
-            failed.append(spec)
+            category = permanent_error(exc)
+            failed.append({**spec, "permanent_error": category} if category else spec)
             # Continue immediately: no component is a prerequisite for another.
             continue
     summary = {'slot': slot.isoformat(), 'preflight': preflight, 'outcomes': outcomes,
@@ -103,12 +105,20 @@ def run_slot(cfg, preflight, slot, state, db):
             pending = _run_round(definition, target, slot, state, db, evidence, pending,
                 lambda spec: schedule.delivery_key(cfg, slot, spec['channel'], spec['report_kind']),
                 lambda: schedule.require_send_window(slot, cfg), preflight=preflight)
+            for item in pending:
+                if item.get("permanent_error"):
+                    schedule.emit("retry_stopped", category=item["permanent_error"], slot=slot.isoformat())
+                    return 1
             if not pending:
                 schedule.emit('grade9_group_finished', slot=slot.isoformat(), preflight=preflight)
                 return 0
             if preflight:
                 return 1
         except (Exception, SystemExit) as exc:
+            category = permanent_error(exc)
+            if category:
+                schedule.emit("retry_stopped", category=category, slot=slot.isoformat())
+                return 1
             schedule.emit('grade9_shared_source_not_ready', reason=type(exc).__name__ + ': ' + str(exc)[:200])
             if preflight:
                 return 1
@@ -147,9 +157,8 @@ def send_now(definition, target, request_id, *, preflight=False, requested_slot=
             def time_guard():
                 immediate.require_fresh_request(started, slot, evidence, logical, schedule.now(),
                                                 allow_expired=allow_expired, cfg=cfg)
-                directory = schedule.operator('list-execution-history', cfg, '--limit', '12')
-                latest = schedule.validate_history(schedule.read_json(directory / 'history.json'), cfg, slot)
-                if latest['id'] != evidence['execution_id']:
+                latest = schedule.upstream_ready(cfg, slot)
+                if latest['execution_id'] != evidence['execution_id']:
                     raise ValueError('Upstream execution changed during one-time preparation')
 
             time_guard()

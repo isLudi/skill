@@ -1008,3 +1008,33 @@
 - 本域新增 `bdg_ba.app_crm_trace_lead_full_link_data_hf`、`bdg_ba.dim_crm_lead_info_hf` 物理表文档，分别依据数据地图表ID `38017`、`36956` 登记255、173个字段（含分区），并更新表索引。
 - 记录留痕粒度、三类期次、三个分配角色、查询范围要求与新线索表缺少截面通信字段的迁移限制；保留本域独立的消费场景。
 - 字段、索引、manifest和共享中性物理catalog按受治理流程生成与验证。业务样本、指标对账结果和账号权限回执留在本次runtime，不作为永久业务等价契约。
+
+## 2026-12-05 数据中心 stable canonical SQL 同步
+
+- 按已审阅同步计划原子更新 model_id：`2460`；每个 model_id 只保留稳定 canonical 路径。
+- 写入后已强制重建反向索引和目录，并运行唯一版本审计、域内 integrity 与完整 Text2SQL 栈验证。
+
+## 2026-12-06 数据中心 stable canonical SQL 同步
+
+- 按已审阅同步计划原子更新 model_id：`2460`；每个 model_id 只保留稳定 canonical 路径。
+- 写入后已强制重建反向索引和目录，并运行唯一版本审计、域内 integrity 与完整 Text2SQL 栈验证。
+
+## 2026-12-06 14:21:02 青橙看板 Web 与编辑页画像同步（2460 看板）
+
+- 经用户明确授权，基于最新线上发布版本只读抓取并同步青橙项目部两张 `2460` 看板的 Web BI 结构快照与 Taitan 编辑页指标公式快照：
+  - `青橙运营侧看板`（`dashboard_4019042032853901313`，生效版本 `version_4198730613436911617`）：更新 `knowledge/dashboard_web_profiles/dashboard_4019042032853901313_web_profile.md` 与 `knowledge/dashboard_web_profiles/edit_metrics/dashboard_4019042032853901313_edit_metrics.md`（`profile_sha256=e1b450c637ce332d26b79fe6238c9517f1704d2dd99895e9838a6275dfc8eb94`，`pivot_units=19`，`2460` 共享 `接量人力` 已记录为 `count(DISTINCT ${receiving_advisor_period_key})`）。
+  - `转化数据看板`（`dashboard_3885764906392891392`，生效版本 `version_4198760105691889664`）：更新 `knowledge/dashboard_web_profiles/qingcheng_conversion_dashboard_web_profile.md` 与 `knowledge/dashboard_web_profiles/edit_metrics/dashboard_3885764906392891392_edit_metrics.md`（`profile_sha256=81940d5e7cd1d38d7518aca49a8e69f9543bf92b82379e1f37b6e3d4cdd20aef`，`pivot_units=10`，`2460` 共享 `接量人力` 已记录为 `count(DISTINCT ${receiving_advisor_period_key})`）。
+- 同步更新 `knowledge/dashboard_web_profiles/edit_metrics/README.md`，保留其余看板与 `青橙播报` 历史快照不变，未引入 `渠道归因沙箱` 临时沙箱看板。
+- 写入后重建反向索引、`domain_manifest.json` 和共享中性目录，并运行域内完整性与全栈校验。
+
+## 2026-12-10 数据中心 stable canonical SQL 同步
+
+- 按已审阅同步计划原子更新 model_id：`3180`；每个 model_id 只保留稳定 canonical 路径。
+- 写入后已强制重建反向索引和目录，并运行唯一版本审计、域内 integrity 与完整 Text2SQL 栈验证。
+- `2026-12-10`: 刷新 `SEC线索析出及转化结果`（`dashboard_4007415299481022465`）Web BI 结构快照与编辑页字段公式快照（前两张透视表维度已切换为 `TMK顾问`，新增第 3 张渠道表 `渠道线索析出及转化`）；同步更新 `knowledge/metrics/qingcheng_tmk_transfer_order_trace_metrics.md` 及 5 项 TMK 指标契约以对齐线上现行 model `3180`（`v_lead`、`transfer_lead_count`、`deal_lead_count`、`deal_order_count`、`is_connected_lead`、`qici > '20260925期'`）。
+- `2026-12-10`: `TMK线索转移明细`（model `3180`，`menu_set_4006225706505322496`）经受治理线上替换并抽数 `SUCCESS`（run `187384775`，SQL SHA-256 `415bc3b602d8dac37328ca3f46f1a915fd218797e5f27d56fe088c74a0c10901`）：`qici`、`assign_day` 统一按 TMK 分配时间归属（`a.lead_qici` / `cast(a.tmk_assign_time as date)`，`qici_basis = 'tmk_assign_time'`），起始期次条件更新为 `a.lead_qici >= '20260925期'`；看板 `dashboard_4007415299481022465` 全部 3 个透视单元取值健康核验通过。
+
+### 2026-12-10（二次更新） - 模型 3180 双事件独立归口与 30 天重复流转复计改造
+- 将生产数据集 `3180`（`TMK线索转移明细`）升级为双事件独立归口（分配事件按 TMK 分配时间计 `v_lead` 与外呼，析出事件按线索析出时间计 `transfer_lead_count` 及成交/营收/退费/净产出），确保天级按析出日展示、期次线索量固定不漂移。
+- 新增单线索（`prelead_id`）维度 30 天滑动间隔重复流转规则：移除 `next_private_is_active = 1`，30 天内重复流转不计算，超过 30 天重新转手再次计为有效析出；订单全局唯一归属防重复计营收。
+- 同步发布永久模板 `9700`（`H业务线_青橙项目部_TMK线索转移明细`，按析出日期区间筛选 + 同口径 30 天规则），并更新指标文档、契约 Hash 及反向索引。

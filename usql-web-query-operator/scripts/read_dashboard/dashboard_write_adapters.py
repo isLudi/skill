@@ -128,12 +128,19 @@ def find_tab_slot(
 
 
 def find_unit_field(detail: dict[str, Any], group: str, field_id: str) -> dict[str, Any]:
+    if not field_id or not field_id.strip():
+        raise UsageError("A real top-level field_id is required; compound filters are read-only.")
     fields = detail.get(group)
     if not isinstance(fields, list):
         raise UsageError(f"Unit field group is missing: {group}")
     matches = [item for item in fields if isinstance(item, dict) and str(item.get("fieldId")) == field_id]
     if len(matches) != 1:
         raise UsageError(f"Stable unit field must resolve exactly once: {group}/{field_id}")
+    if group == "unitFilterList" and any(
+        key in matches[0]
+        for key in ("relationType", "childrenList", "children", "filters", "parentFilterId")
+    ):
+        raise UsageError("Component-filter writes accept only top-level leaf filters; groups and children are read-only.")
     return matches[0]
 
 
@@ -835,6 +842,12 @@ def planned_operation_target(operation: Mapping[str, Any]) -> dict[str, Any]:
     elif operation_type == "update_component_fields":
         target["probe_show_name"] = _planned_component_show_name(operation)
     elif operation_type == "update_component_filter_label":
+        if target.get("field_group") != "unitFilterList" or any(
+            item.get("node_type", "leaf") != "leaf" or item.get("is_nested")
+            or item.get("parent_filter_id") or "children" in item or "relation_type" in item
+            for item in (before, after, target)
+        ):
+            raise UsageError("Component-filter writes accept only top-level leaf filters; groups and children are read-only.")
         target["probe_show_name"] = str(after.get("business_name") or "")
     elif operation_type == "update_component_title":
         target["probe_title"] = str(after.get("title") or "")

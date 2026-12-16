@@ -1,0 +1,550 @@
+{
+  "source_sha256": "f8791a7d8168b37e74c8cdcc4dc97a38b2fc4011b9c6d41f7aab424b5ae9f0f5",
+  "projection": "combo_units_native; volatile UI and preview task metadata omitted",
+  "combo_units_native": {
+    "unit_4019042056543330313": {
+      "unitName": "分渠道-私域",
+      "subjectId": null,
+      "unitFilterList": [
+        {
+          "filterUnitId": "filter_relation_4019260151060152321",
+          "showName": "组合筛选",
+          "relationType": "and",
+          "childrenList": [
+            {
+              "fieldId": "275417",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019260069547659265",
+              "showName": "channel_map_1",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 0,
+                "displayFilterName": "channel_map_1",
+                "multipleFilter": 2,
+                "condition": "in",
+                "filterValue": [
+                  "私域"
+                ],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isSelectAll": 0,
+                "isShowName": 0,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019260151060152321"
+            },
+            {
+              "fieldId": "275420",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019493572767125505",
+              "showName": "xiaozu",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 1,
+                "displayFilterName": "小组",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019260151060152321"
+            }
+          ]
+        }
+      ]
+    },
+    "unit_4019379753810636801": {
+      "unitName": "私域",
+      "subjectId": null,
+      "unitFilterList": [
+        {
+          "filterUnitId": "filter_relation_4019423623941337088",
+          "showName": "组合筛选",
+          "relationType": "and",
+          "childrenList": [
+            {
+              "fieldId": "408280",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019423590905548801",
+              "showName": "channel_1",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 0,
+                "displayFilterName": "channel_1",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [
+                  "私域"
+                ],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isSelectAll": 0,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019423623941337088"
+            },
+            {
+              "fieldId": "388420",
+              "fieldType": 2,
+              "filterUnitId": "filter_4020518279254417409",
+              "showName": "xiaozu",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 1,
+                "displayFilterName": "小组",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019423623941337088"
+            }
+          ]
+        }
+      ]
+    },
+    "unit_4019413773031190528": {
+      "unitName": "公域",
+      "subjectId": null,
+      "unitFilterList": [
+        {
+          "filterUnitId": "filter_relation_4019425643683037184",
+          "showName": "组合筛选",
+          "relationType": "and",
+          "childrenList": [
+            {
+              "fieldId": "408280",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019425612825972737",
+              "showName": "channel_1",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 0,
+                "displayFilterName": "channel_1",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [
+                  "公域"
+                ],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isSelectAll": 0,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019425643683037184"
+            },
+            {
+              "fieldId": "388420",
+              "fieldType": 2,
+              "filterUnitId": "filter_4020522114621739009",
+              "showName": "xiaozu",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 1,
+                "displayFilterName": "小组",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019425643683037184"
+            }
+          ]
+        }
+      ]
+    },
+    "unit_4019414176620449792": {
+      "unitName": "图书",
+      "subjectId": null,
+      "unitFilterList": [
+        {
+          "filterUnitId": "filter_relation_4019426740574019584",
+          "showName": "组合筛选",
+          "relationType": "and",
+          "childrenList": [
+            {
+              "fieldId": "408280",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019426715326484481",
+              "showName": "channel_1",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 0,
+                "displayFilterName": "channel_1",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [
+                  "APP"
+                ],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isSelectAll": 0,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019426740574019584"
+            },
+            {
+              "fieldId": "388420",
+              "fieldType": 2,
+              "filterUnitId": "filter_4020525763968208897",
+              "showName": "xiaozu",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 1,
+                "displayFilterName": "小组",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019426740574019584"
+            }
+          ]
+        }
+      ]
+    },
+    "unit_4019414443730329601": {
+      "unitName": "抖音",
+      "subjectId": null,
+      "unitFilterList": [
+        {
+          "filterUnitId": "filter_relation_4019427620538634240",
+          "showName": "组合筛选",
+          "relationType": "and",
+          "childrenList": [
+            {
+              "fieldId": "408280",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019427593488412672",
+              "showName": "channel_1",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 0,
+                "displayFilterName": "channel_1",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [
+                  "抖音私信"
+                ],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isSelectAll": 0,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019427620538634240"
+            },
+            {
+              "fieldId": "388420",
+              "fieldType": 2,
+              "filterUnitId": "filter_4020536018217066496",
+              "showName": "xiaozu",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 1,
+                "displayFilterName": "小组",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019427620538634240"
+            }
+          ]
+        }
+      ]
+    },
+    "unit_4019535982580654082": {
+      "unitName": "分渠道-公域",
+      "subjectId": null,
+      "unitFilterList": [
+        {
+          "filterUnitId": "filter_relation_4019535982580654092",
+          "showName": "组合筛选",
+          "relationType": "and",
+          "childrenList": [
+            {
+              "fieldId": "275417",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019535982580654086",
+              "showName": "channel_map_1",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 0,
+                "displayFilterName": "channel_map_1",
+                "multipleFilter": 2,
+                "condition": "in",
+                "filterValue": [
+                  "公域"
+                ],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isSelectAll": 0,
+                "isShowName": 0,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019535982580654092"
+            },
+            {
+              "fieldId": "275420",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019535982580654084",
+              "showName": "xiaozu",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 1,
+                "displayFilterName": "小组",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019535982580654092"
+            }
+          ]
+        }
+      ]
+    },
+    "unit_4019537115816660995": {
+      "unitName": "分渠道-app",
+      "subjectId": null,
+      "unitFilterList": [
+        {
+          "filterUnitId": "filter_relation_4019537115833438216",
+          "showName": "组合筛选",
+          "relationType": "and",
+          "childrenList": [
+            {
+              "fieldId": "275417",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019537115833438210",
+              "showName": "channel_map_1",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 0,
+                "displayFilterName": "channel_map_1",
+                "multipleFilter": 2,
+                "condition": "in",
+                "filterValue": [
+                  "APP"
+                ],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isSelectAll": 0,
+                "isShowName": 0,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019537115833438216"
+            },
+            {
+              "fieldId": "275420",
+              "fieldType": 2,
+              "filterUnitId": "filter_4019537115833438208",
+              "showName": "xiaozu",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 1,
+                "displayFilterName": "小组",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_relation_4019537115833438216"
+            }
+          ]
+        }
+      ]
+    },
+    "unit_4020643086500487181": {
+      "unitName": "分渠道-抖音",
+      "subjectId": null,
+      "unitFilterList": [
+        {
+          "filterUnitId": "filter_4020643086500487171",
+          "showName": "组合筛选",
+          "relationType": "and",
+          "childrenList": [
+            {
+              "fieldId": "275417",
+              "fieldType": 2,
+              "filterUnitId": "filter_4020643086500487174",
+              "showName": "channel_map_1",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 0,
+                "displayFilterName": "channel_map_1",
+                "multipleFilter": 2,
+                "condition": "in",
+                "filterValue": [
+                  "抖音私信"
+                ],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isSelectAll": 0,
+                "isShowName": 0,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_4020643086500487171"
+            },
+            {
+              "fieldId": "275420",
+              "fieldType": 2,
+              "filterUnitId": "filter_4020643086500487173",
+              "showName": "xiaozu",
+              "frontRender": 1,
+              "format": {
+                "dataType": 2,
+                "definition": [],
+                "isDisplayFilter": 1,
+                "displayFilterName": "小组",
+                "multipleFilter": 1,
+                "condition": "in",
+                "filterValue": [],
+                "isAggregation": false,
+                "changeParamType": 2,
+                "orgParamType": 2,
+                "isShowName": 1,
+                "defaultFilterValue": [],
+                "filterType": [
+                  "detailFilter"
+                ],
+                "dynamicsFilter": false
+              },
+              "parentFilterId": "filter_4020643086500487171"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

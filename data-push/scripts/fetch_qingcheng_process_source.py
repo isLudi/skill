@@ -86,7 +86,7 @@ def prune_old_slot_dirs(
 
 
 def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | None = None,
-          allow_empty: bool = False, excluded_secondary_channels: tuple[str, ...] = ()) -> dict:
+          allow_empty: bool = False, allow_empty_pool: bool = False, excluded_secondary_channels: tuple[str, ...] = ()) -> dict:
     if channel not in PRIMARY or not re.fullmatch(r"20\d{6}期", period):
         raise ValueError("Channel or period is invalid")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -170,7 +170,8 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
     else:
         raise ValueError("Base pagination exceeded the reviewed bound")
     empty_scope_verified = False
-    if not rows and allow_empty and channel in {"partner_books", *LIVE_CHANNELS}:
+    pool = channel == "public_pool" and allow_empty_pool
+    if not rows and (pool or (allow_empty and channel in {"partner_books", *LIVE_CHANNELS})):
         # An empty channel still needs a current-period snapshot at the same
         # Base revision. Never infer freshness from an old period or a clock.
         witness = output.with_name(output.stem + ".period_snapshot.ndjson")
@@ -183,6 +184,9 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
         if ((proof.get("base_token"), proof.get("table_id"), proof.get("rev"), proof.get("records_count"))
                 != (BASE_TOKEN, TABLE_ID, revision, 1) or len(sample) != 1 or sample[0].get("期次") != period):
             raise ValueError("Empty channel snapshot witness is missing or changed revision")
+        if pool and (not sample[0].get("一级渠道") or not sample[0].get("渠道")
+                     or sample[0]["一级渠道"] == PRIMARY[channel]):
+            raise ValueError("No independent current-period channel evidence for empty public pool")
         snapshot = (sample[0].get("分区日期"), sample[0].get("分区小时"))
         if (not re.fullmatch(r"20\d{6}", str(snapshot[0]))
                 or not re.fullmatch(r"\d{1,2}", str(snapshot[1])) or not 0 <= int(snapshot[1]) <= 23):
@@ -195,7 +199,10 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
     if channel in {"public_pool", "special_public_pool"}:
         excluded_channels = Counter(row["渠道"] for row in rows if row["渠道"] not in PUBLIC_POOL_CHANNELS)
         rows = [row for row in rows if row["渠道"] in PUBLIC_POOL_CHANNELS]
-        if not rows:
+        if not rows and pool:
+            # The original slice was nonempty or the same-revision witness passed.
+            empty_scope_verified = True
+        elif not rows:
             raise ValueError("No rows match this public-pool report's secondary channels")
     if channel == "private":
         excluded_channels = Counter(row["渠道"] for row in rows if row["渠道"] not in PRIVATE_CHANNELS)
@@ -209,6 +216,8 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
                 "snapshot": list(snapshot)}
     if empty_scope_verified:
         combined["empty_scope_verified"] = True
+        if pool:
+            combined["status"] = "skipped_no_source_rows"
     if secondary_channel is not None:
         combined["secondary_channel"] = secondary_channel
     if excluded_secondary_channels:
@@ -222,10 +231,12 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
 
 
 def shared_fetch(channel: str, period: str, output: Path, *, secondary_channel: str | None = None,
-                 allow_empty: bool = False, excluded_secondary_channels: tuple[str, ...] = (), fetcher=None) -> dict:
+                 allow_empty: bool = False, allow_empty_pool: bool = False, excluded_secondary_channels: tuple[str, ...] = (), fetcher=None) -> dict:
     """Coalesce identical scheduled Base slices; the send-time revision gate remains separate."""
     options = {"secondary_channel": secondary_channel, "allow_empty": allow_empty,
                "excluded_secondary_channels": tuple(excluded_secondary_channels)}
+    if allow_empty_pool:
+        options["allow_empty_pool"] = True
     cache_channel = channel
     if channel in {"public_pool", "special_public_pool"}:
         cache_channel = "public_pool"
@@ -236,6 +247,8 @@ def shared_fetch(channel: str, period: str, output: Path, *, secondary_channel: 
     evidence = {"period": period, "contract_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     # Preserve the original call contract for injected fetchers and existing tests.
     kwargs = {}
+    if allow_empty_pool:
+        kwargs["allow_empty_pool"] = True
     if secondary_channel is not None:
         kwargs["secondary_channel"] = secondary_channel
     if allow_empty:

@@ -15,6 +15,8 @@
 
 ## 附件文件名识别
 
+另兼容 [青橙统一文件名规则](registered_sources.md#青橙文件名兼容) 中的本地维护名、日期、版本和复制编号；登记群、维护人、字段和质量门禁仍适用。
+
 身份锚点为三重：精确群 + 到课表来源白名单 open_id + 登记文件名模式（`re.fullmatch`）。登记于 Registry `source_filename_patterns`：
 
 - `^青橙行课.*\.xlsx$` —— 官方完整命名系列；

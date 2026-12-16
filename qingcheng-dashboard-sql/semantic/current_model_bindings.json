@@ -41,10 +41,10 @@
       "model_id": "2460",
       "ordinal": 3,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/青橙项目部/转化数据",
-      "source_observed_on": "2026-11-22",
-      "sql_bytes": 70696,
-      "sql_lines": 1472,
-      "sql_sha256": "474685308c68a4ac4a2f2d49b9a3895d082cf639733e50644a6448d67b5150b3",
+      "source_observed_on": "2026-12-06",
+      "sql_bytes": 76737,
+      "sql_lines": 1525,
+      "sql_sha256": "a8d20ad019ed5dc164a76dc615de41833a904701398e2a6ad2e38b3046af5e3d",
       "subject_id": "2450"
     },
     {
@@ -146,10 +146,10 @@
       "model_id": "3180",
       "ordinal": 10,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/青橙项目部/TMK线索转移明细",
-      "source_observed_on": "2026-10-08",
-      "sql_bytes": 45689,
-      "sql_lines": 1215,
-      "sql_sha256": "d891bd304a2ca44e896a9a7d103b149eac3d67e9837c2ec3bdbc3a721085f4f0",
+      "source_observed_on": "2026-12-10",
+      "sql_bytes": 51273,
+      "sql_lines": 1326,
+      "sql_sha256": "9a7391a1c010549b0466d6b31b6fad8f1c76625266332e25d398454c31d2b573",
       "subject_id": "3168"
     },
     {

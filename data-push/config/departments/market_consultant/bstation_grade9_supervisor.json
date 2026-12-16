@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "domain": "market_consultant",
+  "channel_id": "bstation_grade9_supervisor",
+  "channel": "B站主管",
+  "channels": [
+    "B站主管"
+  ],
+  "adapter": "market-bstation-grade9-v1",
+  "source": {
+    "base_token": "PmpybDuXGaudYost6I3cTwChn3d",
+    "raw_table_id": "tbljWRvaqKTdrCx4",
+    "view_id": "",
+    "field_contract": "release/market2lark_raw_fields.json",
+    "report_profile": "supervisor-detail",
+    "max_snapshot_age_hours": 7,
+    "mention_target": "supervisor",
+    "reminder_rule": "channel_grade_source_supervisor_minimum_all_ties",
+    "report_type": "auto",
+    "channel_match": {
+      "field": "渠道",
+      "match_mode": "values",
+      "case_sensitive": true,
+      "values": {
+        "B站主管": "B站信息流-亚飞"
+      }
+    },
+    "source_url": "https://gaotuedu.feishu.cn/base/PmpybDuXGaudYost6I3cTwChn3d?table=tbljWRvaqKTdrCx4",
+    "raw_source_url": "https://gaotuedu.feishu.cn/base/PmpybDuXGaudYost6I3cTwChn3d?table=tbljWRvaqKTdrCx4"
+  },
+  "sender": {
+    "identity": "bot",
+    "name": "管家",
+    "open_id": "ou_f3907e865135732c15a1dfce27828411"
+  },
+  "targets": [
+    {
+      "id": "supervisor",
+      "chat_id": "oc_3be9b914593ba873276cc5aa0a5007fc",
+      "display_name": "初三主管群",
+      "enabled": true
+    }
+  ],
+  "components": [
+    {
+      "id": "bstation_grade9_supervisor",
+      "label": "B站主管",
+      "grain": "主管",
+      "match": "any_exact",
+      "source_values": [
+        "B站信息流-亚飞"
+      ],
+      "grades": [
+        "初三"
+      ],
+      "minimum_post_leads": 5,
+      "column_order": {
+        "process": [
+          "期次",
+          "负责人",
+          "主管",
+          "退后线索",
+          "首call率",
+          "5min外呼",
+          "6h外呼",
+          "外呼频次",
+          "5min",
+          "好友率",
+          "APP登陆率",
+          "深沟率",
+          "双沟率",
+          "当期单效",
+          "截面单效"
+        ],
+        "result": [
+          "期次",
+          "负责人",
+          "主管",
+          "退后线索",
+          "5min",
+          "双沟率",
+          "首节到课率",
+          "当期单效",
+          "截面单效"
+        ]
+      }
+    }
+  ],
+  "operator_record_id": "reczz28jmAMjsfQH",
+  "base_identity": "user",
+  "verification_identity": "bot",
+  "upstream": {
+    "task_key": "market_consultant.leads"
+  },
+  "state_dir": "C:\\Users\\lvshuai01\\.codex\\runtime\\channel-broadcast-push\\market_consultant\\bstation_grade9_supervisor",
+  "schedule": {
+    "enabled": true,
+    "kind": "grade_bundle_twice_daily",
+    "timezone": "Asia/Shanghai",
+    "hours": [
+      14,
+      19
+    ],
+    "prepare_minute": 0,
+    "send_minute": 0,
+    "deadline_minute": 50,
+    "retry_minutes": 2,
+    "upstream_hours": {
+      "14": 13,
+      "19": 17
+    },
+    "first_send_at": "2026-12-11T19:00:00+08:00",
+    "windows_task_name": "Codex-Lark-Market-Bstation-Grade9-Supervisor-Push"
+  },
+  "report": {
+    "period_rule": "natural_week_friday",
+    "included_grades": [
+      "初三"
+    ],
+    "minimum_post_leads": 5,
+    "weekdays": {
+      "process": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "result": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "show_totals": {
+      "process": true,
+      "result": true
+    },
+    "column_order": {
+      "process": [
+        "期次",
+        "负责人",
+        "主管",
+        "退后线索",
+        "首call率",
+        "5min外呼",
+        "6h外呼",
+        "外呼频次",
+        "5min",
+        "好友率",
+        "APP登陆率",
+        "深沟率",
+        "双沟率",
+        "当期单效",
+        "截面单效"
+      ],
+      "result": [
+        "期次",
+        "负责人",
+        "主管",
+        "退后线索",
+        "5min",
+        "双沟率",
+        "首节到课率",
+        "当期单效",
+        "截面单效"
+      ]
+    },
+    "reminder": {
+      "process": "不提醒",
+      "result": "截面单效最低值",
+      "ties": "全部提醒"
+    }
+  }
+}

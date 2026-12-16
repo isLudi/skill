@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from threading import Lock
 import shutil
 import subprocess
 import sys
@@ -152,6 +153,15 @@ def looks_like_transport(detail: str) -> bool:
     return any(marker in detail for marker in TRANSPORT_MARKERS)
 
 
+# Count CLI read attempts (pages and probes), never arguments or credentials.
+_BASE_READS = 0
+_READ_LOCK = Lock()
+
+
+def base_read_calls() -> int:
+    return _BASE_READS
+
+
 def run_lark(
     args: Sequence[object],
     *,
@@ -165,6 +175,10 @@ def run_lark(
     child_env = dict(os.environ if env is None else env)
     child_env.setdefault("PYTHONIOENCODING", "utf-8")
     child_env.setdefault("PYTHONUTF8", "1")
+    if command[1:3] in (["base", "+record-list"], ["base", "+field-list"], ["base", "+record-get"]):
+        global _BASE_READS
+        with _READ_LOCK:
+            _BASE_READS += 1
     result = subprocess.run(
         command,
         cwd=os.fspath(cwd) if cwd is not None else None,

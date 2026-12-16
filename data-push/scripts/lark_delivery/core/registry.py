@@ -3,6 +3,10 @@
 
 def adapter_for(definition):
     key = (definition["domain"], definition["adapter"])
+    if key == ("market_consultant", "market-bstation-grade9-v1"):
+        from ..domains.market_consultant import bstation_grade9_adapter
+        bstation_grade9_adapter.validate_definition(definition)
+        return bstation_grade9_adapter
     if key == ("market_consultant", "market-volume-v1"):
         from ..domains.market_consultant import volume_adapter
         volume_adapter.validate_definition(definition)

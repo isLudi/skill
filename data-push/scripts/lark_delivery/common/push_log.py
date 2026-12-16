@@ -37,6 +37,8 @@ import sys
 from typing import Any
 
 from ..paths import WORKSPACE_ROOT
+from .push_errors import ERROR_CATEGORIES, category_for, sanitized
+from .runtime import base_read_calls
 
 TZ = timezone(timedelta(hours=8))
 MACHINE_LOCAL = WORKSPACE_ROOT / "machine.local.json"
@@ -51,7 +53,7 @@ RETENTION_DAYS = 30
 # would be a false alarm. Only groups declared or probed as unreadable produce it.
 CLEAN_STATUSES = frozenset({
     "sent_verified", "sent_unverified", "sent_unverifiable", "skipped_no_eligible_rows",
-    "skipped_no_source_rows", "prepared",
+    "skipped_no_source_rows", "skipped_schedule_disabled", "prepared",
 })
 
 # Event field carried by run_slot's per-channel verdicts; the summary collects
@@ -67,8 +69,11 @@ def _warn(detail: str) -> None:
     if _warned:
         return
     _warned = True
-    print(json.dumps({"at": None, "event": "push_log_unavailable", "reason": detail[:400]},
-                     ensure_ascii=False), flush=True)
+    try:
+        print(json.dumps({"at": None, "event": "push_log_unavailable", "reason": sanitized(detail[:400])},
+                         ensure_ascii=False), flush=True)
+    except Exception:
+        pass
 
 
 def log_root() -> Path:
@@ -128,6 +133,8 @@ class RunLog:
 
     def __init__(self, channel_id: str, task_name: str, started_at,
                  department: str = DEPARTMENT) -> None:
+        self.read_start = base_read_calls()
+        self.categories: set[str] = set()
         self.root = log_root()
         day = started_at.strftime("%Y-%m-%d")
         stamp = started_at.strftime("%H%M%S")
@@ -160,14 +167,24 @@ class RunLog:
                 "reason": payload.get("reason"),
                 "message_id": payload.get("message_id"),
             }
+        if name in {"run_failed", "retry_stopped"} and payload.get("category") in ERROR_CATEGORIES:
+            self.categories.add(payload["category"])
+        reason = payload.get("reason") or payload.get("error")
+        if reason and payload.get("status") not in CLEAN_STATUSES:
+            self.categories.add(category_for(reason))
         with self.stream_path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(payload, ensure_ascii=False, default=str) + "\n")
+            handle.write(json.dumps(sanitized(payload), ensure_ascii=False, default=str) + "\n")
 
     def finish(self, exit_code: int, finished_at,
                outcomes: dict[str, dict[str, Any]] | None = None) -> None:
         """Persist the run verdict. Summary only: never the full event stream."""
         verdicts = self.outcomes if outcomes is None else outcomes
+        for value in verdicts.values():
+            if value.get("status") not in CLEAN_STATUSES:
+                self.categories.add(category_for(value.get("reason") or value.get("error") or value.get("status")))
         summary = {
+            "error_categories": sorted(self.categories),
+            "base_read_calls": base_read_calls() - self.read_start,
             "department": self.department,
             "channel_id": self.channel_id,
             "task_name": self.task_name,
@@ -181,6 +198,7 @@ class RunLog:
             "needs_attention": sorted(key for key, value in verdicts.items()
                                       if value.get("status") not in CLEAN_STATUSES),
         }
+        summary = sanitized(summary)
         _write_atomic(self.result_path, summary)
         with self.index_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(summary, ensure_ascii=False, default=str) + "\n")
@@ -235,11 +253,11 @@ class _Tee:
 
     def write(self, data):
         try:
-            self._handle.write(data)
+            self._handle.write(sanitized(data))
             self._handle.flush()
         except Exception:  # noqa: BLE001
             pass
-        return self._stream.write(data)
+        return self._stream.write(sanitized(data))
 
     def flush(self):
         try:
@@ -270,8 +288,8 @@ class RunScope:
             return
         try:
             self.log.event({"at": self.log.started_at.isoformat(), "event": name, **fields})
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            _warn(type(exc).__name__)
 
     def outcome(self, key: str, status: str, reason: str = "", **extra: Any) -> None:
         self.outcomes[key] = {"status": status, "reason": reason}
@@ -287,8 +305,8 @@ class RunScope:
             return
         try:
             self.log.finish(self.exit_code, datetime.now(TZ), self.outcomes)
-        except Exception:  # noqa: BLE001
-            pass
+        except Exception as exc:  # noqa: BLE001
+            _warn(type(exc).__name__)
 
 
 @contextmanager
@@ -311,6 +329,12 @@ def run_scope(department: str, channel_id: str, task_name: str, started_at=None)
             except Exception as exc:  # noqa: BLE001
                 _warn("%s: %s" % (type(exc).__name__, exc))
         yield scope
+    except Exception as exc:
+        try:
+            scope.event("run_failed", error_type=type(exc).__name__, category=category_for(exc))
+        except Exception:
+            _warn("run_failed event unavailable")
+        raise
     finally:
         if handle is not None:
             sys.stdout, sys.stderr = original_out, original_err

@@ -17,6 +17,7 @@ profiles). The send step delegates to send_qingcheng_transformation.py.
 from __future__ import annotations
 
 import argparse
+from qingcheng_terminal import CLEAN, EMPTY, read_skip, save_skip
 from contextlib import contextmanager
 import hashlib
 import html
@@ -37,8 +38,9 @@ from lark_delivery.common import push_log, resend
 from lark_delivery.common.retry import retry_transport
 from lark_delivery.common.runtime import CREATE_NO_WINDOW, ensure_console_streams, run_lark
 from lark_delivery.integrations.producer_bindings import load_binding
-from lark_delivery.integrations.push_platform import tiangong_read
-from run_qingcheng_process import PROCESS_TASK_KEY, process_binding
+from lark_delivery.integrations.push_executions import candidates, first_complete
+from lark_delivery.integrations.qingcheng_upstream import read_stage_log, qingcheng_evidence
+from run_qingcheng_process import PROCESS_TASK_KEY, _operator_read, process_binding
 import qingcheng_internal_books as internal_books
 
 
@@ -153,25 +155,19 @@ def _period(day: date) -> str:
 def _conversion_upstream_ready(batch: dict) -> int:
     """Do not treat a producer's temporary empty replacement window as no data."""
     upstream = batch["upstream_bindings"]["conversion"]
-    cli = SKILL.parent / "usql-web-query-operator/scripts/tiangong2_task.py"
-    command = [sys.executable, str(cli), "list-execution-history", "--project-id", str(upstream["project_id"]),
-               "--folder", upstream["folder"], "--menu-id", str(upstream["menu_id"]),
-               "--task-name", upstream["task_name"], "--limit", "50"]
-    child_env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
-    result = tiangong_read(command, cwd=WORKSPACE, timeout=1200, env=child_env, binding=upstream)
-    if result.returncode:
-        raise ValueError("Conversion producer readiness could not be verified")
-    response = json.loads(result.stdout)
+    response = _operator_read(upstream, "list-execution-history", "--limit", "50")
     history = json.loads((Path(response["artifact_dir"]) / "history.json").read_text(encoding="utf-8"))
     begun = [row for row in history["executions"] if row.get("startTime") or row.get("dispatchTime")]
-    if not begun:
-        raise ValueError("Conversion producer has no started execution")
-    latest = max(begun, key=lambda row: (row.get("startTime") or row["dispatchTime"], int(row["id"])))
-    run_config = json.loads(latest.get("runConfig") or "{}")
-    if (latest.get("taskId"), latest.get("status"), run_config.get("execFileId")) != (
-            upstream["nezha_task_id"], 6, upstream["exec_file_id"]):
-        raise ValueError("Conversion producer is running, failed, or differs from the reviewed binding")
-    return int(latest["id"])
+
+    def verify(row):
+        response = _operator_read(upstream, "fetch-execution-log", "--exec-id", str(row["id"]))
+        log = read_stage_log(Path(response["artifact_dir"]), upstream, row, (upstream["task_name"],))
+        audit = qingcheng_evidence(log, "qingcheng.transformation", upstream["table_id"])
+        if audit["field_count"] != upstream["audit_field_count"]:
+            raise ValueError("Conversion stage field count differs from the published binding")
+        return int(row["id"])
+
+    return first_complete(candidates(begun, upstream), verify)
 
 
 def _slot(now: datetime, batch: dict, audience: str = "standard") -> datetime:
@@ -194,17 +190,17 @@ def _key(channel: str, level: str, chat_id: str, period: str, slot: datetime) ->
 def _fresh(review: dict, period: str, slot: datetime, batch: dict) -> None:
     if review["period"] != period:
         raise ValueError("Raw Base period differs from the business Friday")
-    newest = None
+    found = False
     for name in ("process_snapshot", "conversion_snapshot"):
         value = review.get(name)
         if value:
             parsed = datetime.strptime(value, "%Y%m%d %H:%M").replace(tzinfo=ZoneInfo("Asia/Shanghai"))
-            newest = parsed if newest is None else max(newest, parsed)
-    if newest is None:
+            found = True
+            age = (slot - parsed).total_seconds() / 60
+            if age < 0 or age > batch["freshness_max_age_minutes"]:
+                raise ValueError(f"Raw Base {name} is outside the freshness window")
+    if not found:
         raise ValueError("Review carries no source snapshot")
-    age = (slot - newest).total_seconds() / 60
-    if age < 0 or age > batch["freshness_max_age_minutes"]:
-        raise ValueError("Raw Base source snapshot is outside the freshness window")
 
 
 def _conversion_output(rows: list[dict]) -> bool:
@@ -233,11 +229,13 @@ def _receipt_state(receipt: Path) -> tuple[str, str]:
     if not receipt.exists():
         return resend.RESEND, ""
     saved = json.loads(receipt.read_text(encoding="utf-8"))
-    message_id = str((saved.get("response") or {}).get("message_id") or "")
+    message_id = str((saved.get("response") or {}).get("message_id") or saved.get("message_id") or "")
     if saved.get("status"):
         saved_status = saved["status"]
     else:
         saved_status = "sent_verified" if (saved.get("readback") or {}).get("verified") is True else "sent_unverified"
+    if saved_status == resend.UNVERIFIABLE and message_id:
+        return resend.UNVERIFIABLE, message_id
     return resend.decide(saved_status, message_id), message_id
 
 
@@ -261,8 +259,9 @@ def _send_group(channel: str, level: str, review_dir: Path, key: str,
                 deadline: datetime | None = None, source_versions: dict | None = None) -> dict:
     receipt = review_dir / f"{level}_transformation_send_{key}.json"
     verdict, message_id = _receipt_state(receipt)
-    if verdict == resend.DONE:
-        return {"status": "sent_verified", "message_id": message_id, "receipt": str(receipt)}
+    if verdict in (resend.DONE, resend.UNVERIFIABLE):
+        return {"status": "sent_verified" if verdict == resend.DONE else verdict,
+                "message_id": message_id, "receipt": str(receipt)}
     mode = "--reverify-only" if verdict == resend.REVERIFY else "--send"
     # 2026-10-02 always-send policy: the scheduled path is pre-authorized to send
     # fallback-only messages (no-data groups carry the flag line instead of being
@@ -421,20 +420,40 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
                         key = _key(channel, level, _config_chat_id(channel, level), period, slot)
                         receipt = channel_dir / f"{level}_transformation_send_{key}.json"
                         verdict, message_id = _receipt_state(receipt)
-                        if verdict == resend.DONE:
-                            channel_result["groups"][level] = {"status": "sent_verified", "message_id": message_id,
+                        if verdict in (resend.DONE, resend.UNVERIFIABLE):
+                            status = "sent_verified" if verdict == resend.DONE else verdict
+                            channel_result["groups"][level] = {"status": status, "message_id": message_id,
                                                                 "receipt": str(receipt)}
                             continue
                         if verdict == resend.REVERIFY:
                             channel_result["groups"][level] = {"status": resend.REVERIFY}
                             continue
+                        skipped = read_skip(channel_dir / level, period, slot, receipt.name, receipt)
+                        if skipped:
+                            channel_result["groups"][level] = skipped
+                            continue
                     process_source = channel_dir / level / "source_process.ndjson"
                     options = {"allow_empty": True} if channel in {"partner_books", "partner_shandong_live", "partner_jiangsu_live"} else {}
+                    if channel == "public_pool":
+                        options["allow_empty_pool"] = True
                     manifest = (shared_fetch(channel, period, process_source, fetcher=fetch, **options)
                                 if confirm_send else fetch(channel, period, process_source, **options))
                     channel_result["process_rev"] = manifest["rev"]
                     channel_result["snapshots"]["process"] = " ".join(
                         (manifest["snapshot"][0], manifest["snapshot"][1] + ":00"))
+                    if channel == "public_pool" and manifest.get("records_count") == 0:
+                        if (manifest.get("empty_scope_verified") is not True or manifest.get("has_more") is not False
+                                or manifest.get("status") != "skipped_no_source_rows"
+                                or (manifest.get("period"), manifest.get("channel")) != (period, channel)):
+                            raise ValueError("Unverified empty public pool")
+                        if slot:
+                            _fresh({"period": period, "process_snapshot": channel_result["snapshots"]["process"]},
+                                   period, slot, batch)
+                            channel_result["groups"][level] = save_skip(
+                                channel_dir / level, period, slot, receipt.name, "skipped_no_source_rows", receipt)
+                        else:
+                            channel_result["groups"][level] = {"status": "skipped_no_source_rows"}
+                        continue
                     conversion_source = channel_dir / level / "source_conversion.ndjson"
                     conversion_manifest = (
                         shared_export_conversion(channel, period, conversion_source,
@@ -489,6 +508,10 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
                     != (item["process_rev"], item["conversion_rev"])):
                 drifted.append(ch)
     result["source_version_drift"] = drifted
+    if slot and all(group["status"] in CLEAN for item in result["channels"].values()
+                    for group in item["groups"].values()):
+        _write_json(result_path, result)
+        return result
     try:
         _index(output, result)
     except Exception as exc:
@@ -543,11 +566,8 @@ def main() -> None:
                          ensure_ascii=True, indent=2))
         scope.event("report_ready", period=result["period"], slot=result["slot"])
         scope.adopt(result)
-        accepted = ({"sent_verified", resend.UNVERIFIABLE, "skipped_no_conversion_data",
-                     "skipped_schedule_disabled", "skipped_not_in_window"}
-                    if args.confirm_send else
-                    {"prepared", "skipped_no_conversion_data", "skipped_schedule_disabled",
-                     "skipped_not_in_window"})
+        accepted = (CLEAN if args.confirm_send else EMPTY | {"prepared", "skipped_schedule_disabled"})
+        accepted = accepted | {"skipped_no_conversion_data", "skipped_not_in_window"}
         failed = any(value.get("status") not in accepted
                      for item in result["channels"].values() for value in item["groups"].values())
         scope.exit_code = 1 if failed else 0

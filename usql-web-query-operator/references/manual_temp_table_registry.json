@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "updated_at": "2026-11-14",
+  "version": 3,
+  "updated_at": "2026-12-11",
   "default_database": "temp_table",
   "owner_prefix": "lvshuai01_",
   "roots": {
@@ -215,6 +215,26 @@
         {"type": "required_columns", "columns": ["year", "qici", "group_id", "group_name"]}
       ],
       "notes": ["本地文件名与平台临时表名去掉 lvshuai01_ 前缀后一致。"]
+    },
+    {
+      "id": "qingcheng.qing_channel",
+      "domain": "qingcheng",
+      "business_name": "青橙渠道映射",
+      "local_filename": "qing_channel.xlsx",
+      "standard_temp_table": "lvshuai01_qing_channel",
+      "mapping_status": "user_confirmed_name",
+      "confidence": "high",
+      "auto_target": true,
+      "sheet": "data",
+      "header_row": true,
+      "headers": ["rule_name", "channel_map", "channel"],
+      "validation_rules": [
+        {"type": "required_columns", "columns": ["rule_name", "channel_map", "channel"]},
+        {"type": "no_blank_header"},
+        {"type": "no_blank_or_dash", "columns": ["rule_name", "channel_map", "channel"]},
+        {"type": "unique_key", "columns": ["rule_name"]}
+      ],
+      "notes": ["2026-12-11 接入群内增量维护；源附件按 rule_name 更新/追加，平台只上传合并后的完整 data 工作表。", "复用上传前仍须核对当前账号、唯一实时目标表 ID、字段映射和本次导入回执。"]
     },
     {
       "id": "qingcheng.daoke_t_one_six_qing",

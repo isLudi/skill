@@ -29,6 +29,8 @@
 | high_school_supervisor_bundle | KOC保留高中主管群；APP、人工外呼分发各自高阳对接群 | 14:00、19:00 | APP→APP高阳市场业务群；人工外呼→自营TMK高阳群；原文字提醒及@保留，KOC规则与周末下期过程保持原样 |
 | douyin_advisor_bundle | 抖音私信内部群 | 14:00、19:00 | 全部年级合并，顾问退后线索≥3；过程增加截面单效，5min＜40.00%标红并说明标准，无人员@提醒 |
 | supervisor_chenruichun | 朱博士IP对接群（标准名朱汉祺IP） | 14:00、19:00 | 名称包含朱博士或朱汉祺的来源合并；高中顾问退后线索≥5，过程16列、转化12列，年级总计与最低值并列提醒 |
+| bstation_grade9_supervisor | 初三主管群 | 14:00、19:00 | B站信息流-亚飞初三主管。周一至周四过程，周三至周日转化。 |
+| bstation_grade9_advisor | 【B站-初中】沟通群 | 14:00、19:00 | B站信息流-亚飞初三顾问。周一至周四过程，周三至周日转化。 |
 | app_volume | APP高阳市场业务对接群 | 17:20 | APP精确匹配并忽略大小写，按年级播报进量及总计，提示完成度最低的一个年级 |
 
 人工外呼进量另登记为一次试发配置 `outbound_volume`，业务来源合并为人工外呼与唐山TMK，目标为自营TMK高阳群。已完成本地预览及单次试发，Base常态状态为待上线，期望时点17:20。参数及实际规则渠道见[人工外呼进量](market_consultant/outbound_volume.md)。
@@ -63,6 +65,7 @@
 | 山东本地化主管、顾问 | [原群内分渠道播报](market_consultant/shandong_localization.md) |
 | APP渠道进量 | [每天17:20的年级进量播报](market_consultant/app_volume.md) |
 | 朱汉祺IP（原陈瑞春IP任务） | [双关键词合并、≥5、14/19点](market_consultant/zhu_doctor_ip.md) |
+| B站初三主管、顾问 | [两群独立调度与5min、6h外呼](market_consultant/bstation_grade9.md) |
 
 ## 2026-09-13 跨渠道指标归属故障
 

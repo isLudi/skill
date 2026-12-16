@@ -8,18 +8,18 @@
 - 文件夹：`青橙项目部`
 - dashboard_id：`dashboard_3885764906392891392`
 - 打开入口：`https://uanalysis.baijia.com/dashboard-market?id=dashboard_3885764906392891392&sourceType=1`
-- profile 时间：2026-10-08 12:23:55
-- 原始结构 profile：`..\runtime\usql-web-query-operator\production-knowledge-sync-20261008\dashboards\青橙项目部\转化数据看板\profile.json`
+- profile 时间：2026-12-06 14:18:59
+- 原始结构 profile：`..\runtime\usql-web-query-operator\qingcheng-profile-sync-20261206\dashboard_3885764906392891392_profile.json`
 - 页面渲染：成功
 
 ## 2. 刷新验证
 
 | 项目 | 数值 |
 |---|---:|
-| `unit_count` | 12 |
+| `unit_count` | 13 |
 | `value_unit_count` | 0 |
 | `data_ready_unit_count` | 0 |
-| `analytic_unit_count` | 10 |
+| `analytic_unit_count` | 11 |
 | `analytic_data_ready_unit_count` | 0 |
 | `error_count` | 0 |
 | `all_analytic_units_ready` | None |
@@ -28,11 +28,12 @@
 
 | 筛选器 | 字段/展示名 | field_id | 默认/动态值样例 | 作用单元数 |
 |---|---|---|---|---|
-| 期次 | qici | 408276 | 1 | 9 |
-| 渠道 | channel_1 | 408280 |  | 9 |
-| 年级 | grade_1 | 408277 |  | 9 |
-| 学部 | dept_2 | 408282 |  | 9 |
-| 大组 | dazu | 439812 |  | 9 |
+| 期次 | qici | 408276 | 1 | 11 |
+| 渠道 | channel_1 | 408280 |  | 11 |
+| 年级 | grade_1 | 408277 |  | 11 |
+| 学部 | dept_2 | 408282 |  | 11 |
+| 大组 | dazu | 439812 |  | 11 |
+| 分配规则 | rule_name | 657857 |  | 11 |
 
 ## 4. 组件和单元
 
@@ -49,6 +50,7 @@
 | 一级渠道-年级_副本_副本 | unit_3885809281027678208 | u_pivot | 2460 转化数据 | page=500<br>download=1 | unprofiled |  |
 | 二级渠道-年级 | unit_3885812440113995776 | u_pivot | 2460 转化数据 | page=500<br>download=1 | unprofiled |  |
 | 二级渠道-主管 | unit_3885812858531909632 | u_pivot | 2460 转化数据 | page=500<br>download=1 | unprofiled |  |
+| APP渠道 | unit_4169552851811827723 | u_pivot | 2460 转化数据 | page=500<br>download=1 | unprofiled |  |
 | 伙伴数据 | unit_3885813531449008129 | u_pivot | 2460 转化数据 | page=500<br>download=1 | unprofiled |  |
 
 ## 5. 分析单元字段结构
@@ -101,8 +103,14 @@
 - 刷新：unknown；task_ids：``；行数：0；序列：0 / 0 点
 - 单元筛选字段：channel_map_2（id=374753）
 
+### APP渠道
+
+- unit_id：`unit_4169552851811827723`；类型：`u_pivot`；模型：`2460` / 转化数据
+- 刷新：unknown；task_ids：``；行数：0；序列：0 / 0 点
+- 单元筛选字段：channel_map_2（id=374753）、rule_name（id=657857）、dept_2（id=408282）
+
 ### 伙伴数据
 
 - unit_id：`unit_3885813531449008129`；类型：`u_pivot`；模型：`2460` / 转化数据
 - 刷新：unknown；task_ids：``；行数：0；序列：0 / 0 点
-- 单元筛选字段：grade_1（id=408277）、channel_map_2（id=374753）、xiaozu（id=388420）、employee_email_name（id=408278）
+- 单元筛选字段：grade_1（id=408277）、channel_map_2（id=374753）、xiaozu（id=388420）、employee_email_name（id=408278）、rule_name（id=657857）

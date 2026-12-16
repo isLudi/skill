@@ -16,7 +16,7 @@ sys.path.insert(0, str(SKILL_ROOT / "scripts"))
 from _shared.errors import UsageError
 from usql_web_query.commands.upload_temp_table import assert_file_unchanged, assert_import_row_count, cmd_upload_temp_table, file_sha256
 from usql_web_query.temp_table_upload import (
-    find_matching_history_row, install_reuse_request_guard, matching_table_ids, validate_mapping_fields,
+    advance_to_mapping, find_matching_history_row, install_reuse_request_guard, matching_table_ids, validate_mapping_fields,
 )
 
 
@@ -67,7 +67,7 @@ class TempTableUploadSafetyTests(unittest.TestCase):
                 self.assertEqual(validate_mapping_fields(frame, "lvshuai01_test"), fields)
             else:
                 with self.assertRaises(UsageError):
-                    validate_mapping_fields(frame, "lvshuai01_test")
+                    validate_mapping_fields(frame, "lvshuai01_test", timeout_ms=0)
 
     @staticmethod
     def _mapping_cell(column, field):
@@ -125,7 +125,7 @@ class TempTableUploadSafetyTests(unittest.TestCase):
         cells.nth.side_effect = cell
         rows.nth.return_value.locator.return_value = cells
         with self.assertRaisesRegex(UsageError, "target differs"):
-            validate_mapping_fields(frame, "lvshuai01_test")
+            validate_mapping_fields(frame, "lvshuai01_test", timeout_ms=0)
         self.assertEqual(validate_mapping_fields(frame, "lvshuai01_test",
                                                 verified_display_alias="lvshuai01_lvshuai01_test"), ["channel"])
 
@@ -143,6 +143,29 @@ class TempTableUploadSafetyTests(unittest.TestCase):
             self.assertEqual(route.continue_.called, allowed)
             self.assertEqual(route.abort.called, not allowed)
             self.assertEqual(bool(state["error"]), not allowed)
+
+    def test_mapping_waits_for_complete_stable_rows(self):
+        frame = MagicMock()
+        with patch("usql_web_query.temp_table_upload._read_mapping_fields", side_effect=[
+            UsageError("mapping rows not loaded"), ["channel"], ["channel", "grade"], ["channel", "grade"],
+        ]) as read:
+            self.assertEqual(validate_mapping_fields(frame, "lvshuai01_test", expected_fields=["channel", "grade"]), ["channel", "grade"])
+        self.assertEqual(read.call_count, 4)
+        self.assertEqual(frame.wait_for_timeout.call_count, 3)
+
+    def test_loaded_mapping_is_checked_even_when_summary_omits_the_table_name(self):
+        frame = MagicMock()
+        module = "usql_web_query.temp_table_upload"
+        with patch(module + ".click_modal_button"), patch(module + ".active_modal") as modal, \
+             patch(module + "._visible_modal_text", return_value="目标表信息 开始导入"), \
+             patch(module + "._read_mapping_fields", return_value=["channel"]):
+            advance_to_mapping(frame, "lvshuai01_test")
+            self.assertEqual(validate_mapping_fields(frame, "lvshuai01_test", expected_fields=["channel"]), ["channel"])
+
+    def test_complete_mapping_must_match_all_verified_workbook_columns(self):
+        with patch("usql_web_query.temp_table_upload._read_mapping_fields", return_value=["channel", "wrong_field"]):
+            with self.assertRaisesRegex(UsageError, "verified workbook columns"):
+                validate_mapping_fields(MagicMock(), "lvshuai01_test", expected_fields=["channel", "grade"], timeout_ms=0)
 
 
 if __name__ == "__main__":

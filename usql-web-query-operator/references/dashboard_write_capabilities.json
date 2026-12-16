@@ -103,7 +103,8 @@
       ],
       "evidence": [],
       "limitations": [
-        "Dataset identities are profiled, but rebinding payload and impact scope are not verified."
+        "Generic P4B ChangePlan bind_dataset and non-SQL model rebinding remain blocked.",
+        "Governed lossless SQL dataset rebinding in draft is allowlisted only via the dedicated rebind_dashboard_dataset_draft capability and its plan/verify/apply commands."
       ]
     },
     {
@@ -236,7 +237,7 @@
         },
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Verified payload construction and conditional double-read draft save."
         },
         {
@@ -303,7 +304,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Existing guarded unit and schema writers, exact observations and conditional layout restoration."
         },
         {
@@ -392,7 +393,7 @@
         },
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Production request and double-read schema writer, saved unit and calculated column adapters."
         },
         {
@@ -710,7 +711,7 @@
         },
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Dashboard schema writes bind the reviewed schema hash, double-read before mutation, preserve description metadata, and verify recovery against observed state."
         },
         {
@@ -747,7 +748,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Stable unit/group/field adapter with target-state readback and reversible recovery."
         },
         {
@@ -803,7 +804,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Stable unitFilterList field adapter changes only showName and restores the exact original label."
         },
         {
@@ -842,7 +843,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Stable component adapter keeps schema componentName and data-unit unitName consistent with compensating recovery."
         },
         {
@@ -926,7 +927,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Existing-formula adapter excludes volatile server metadata and restores exact expression."
         },
         {
@@ -1050,7 +1051,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Stable relation_id + filter_id + field_id adapter changes only unitName and restores the original title."
         },
         {
@@ -1110,7 +1111,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Stable component_id + slot_key + slot_id adapter changes only one existing tab label."
         },
         {
@@ -1184,7 +1185,7 @@
         },
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Recorded create endpoint and conditional double-read draft save."
         },
         {
@@ -1258,7 +1259,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Stable component_id + slot_key + slot_id adapter changes only one existing tab label."
         },
         {
@@ -1295,7 +1296,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Stable node layout patch with full schema readback and target-only recovery."
         },
         {
@@ -1332,7 +1333,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Root background-color adapter with theme identity readback and target-only recovery."
         },
         {
@@ -1844,7 +1845,7 @@
       "evidence": [
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Production calculation write, immutable unit refresh and guarded schema save."
         },
         {
@@ -2002,7 +2003,7 @@
         },
         {
           "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
-          "source_sha256": "d0cf9e557ffa51198ad99eaf53defd8e86cf98224c0e294595aa90b84fe2d4fe",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
           "note": "Existing readback and guarded relation and layout writers."
         },
         {
@@ -2215,7 +2216,129 @@
         "Requires a verified dataset receipt, independent stage checks, three-period total readback per pivot, immutable scope, explicit draft confirmation, reverse recovery and no publication.",
         "Only the four identified call-duration totals normalize floating-point aggregation noise at eight decimals. Other old measure values use exact comparisons."
       ]
+    },
+    {
+      "operation": "append_qingcheng_ops_course_pivot_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.qingcheng_ops_course_pivot.cmd_qingcheng_course_pivot",
+      "write_endpoints": [
+        "model/customized/column/saveAndUpdate",
+        "config/update/unit",
+        "config/save/dashboardHtml",
+        "config/update/public/relation/unit"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/public/unit/relation/detail",
+        "value/unit",
+        "model/customized/column/list",
+        "model/subject/paramList",
+        "version/dashboard/searchPublishVersionList",
+        "value/filter"
+      ],
+      "evidence": [
+        {
+          "source_path": "scripts/read_dashboard/qingcheng_course_pivot.py",
+          "source_sha256": "95b9e4eaf9a929b5d33f00cd58160988c399552719ab9e639394af857dcd281f",
+          "note": "Fixed Qingcheng scope, string field IDs, ordered 18-column native pivot and four-array filter-target contract reviewed against Stage 4 evidence."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/qingcheng_ops_course_pivot.py",
+          "source_sha256": "c791634987d3923f5171f3282992ddcf4f4d0ccdccc3c5ac8792a4bbe49f418f",
+          "note": "Dedicated transaction, exact live readback, five value/filter checks, drift rejection and reverse compensation exercised in reviewed Stage 4 Round 2/3 evidence."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/qingcheng_course_pivot_bootstrap.py",
+          "source_sha256": "89aa8bcc168f4605f03368b77a8cfef869f70bd88677ed8f839c554a2f237a32",
+          "note": "Isolated allowlisted 2A/2B sandbox bootstrap and retained-resource receipts; no automatic publication, deletion or registry promotion."
+        },
+        {
+          "source_path": "tests/test_qingcheng_ops_course_pivot.py",
+          "source_sha256": "cc57a7a613680e0c2ef2f141dee89abee409aea8233f3a172f438ff4e9d4c277",
+          "note": "Offline authorization, real-registry, transaction, four-array readback/restoration and pagination-jitter regressions; tests themselves are not live evidence."
+        },
+        {
+          "source_path": "references/dashboard_qingcheng_ops_course_pivot_evidence_20261206.json",
+          "source_sha256": "21a6dcc1a5c56a75838750c1dba0a004c7189ca4c0088d46999aaa1355089ad6",
+          "note": "Reviewed original Round 2 real formula creation/failure compensation and Round 3 seven write observations, five value checks, zero-write drift rejection and complete reverse restoration."
+        }
+      ],
+      "limitations": [
+        "Production hard-bound to Qingcheng operations dashboard_4019042032853901313, owner lvshuai01, model 2460, draft subject 219969, reference unit_4026286046721392643 and public_filter_relation_4019550535730110464.",
+        "Verified only for the dedicated 18-column native course pivot, shared receiving-key formula switch and exact creation or reuse of two course formulas; unrelated units, formulas, layout and defaults remain unchanged.",
+        "Four public-filter leaves append the new unit to every existing target array, including format.filterUnitParamList when present; all four arrays per leaf were read back and restored in Stage 4.",
+        "Complete paginated value checks require arithmetic reconciliation, six shared server totals and independent filter witnesses; absolute pagination/shared-total tolerance is 1e-6 and field IDs remain literal strings.",
+        "Reviewed Round 2 proves real formula creation and failure compensation; Round 3 proves the full transaction, five value cases, zero-write stale-baseline rejection and protected-baseline restoration, not production execution.",
+        "Restore public filter targets, canvas and original receiving formula only from exact observed states; third or unreadable states stop compensation.",
+        "Created formulas and detached or uncertain units are retained and listed for manual cleanup; automatic deletion and automatic publication are forbidden.",
+        "Plan, Apply and Publish remain separate hash-bound, independently authorized, single-attempt phases; publication still requires the separate publish capability and full online readback.",
+        "The explicitly confirmed isolated sandbox command always keeps registry_promoted=false; this reviewed promotion changes no other capability or generic P4B nine-operation allowlist."
+      ]
+    },
+    {
+      "operation": "rebind_dashboard_dataset_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.dataset_rebind_draft.cmd_dataset_rebind_draft",
+      "write_endpoints": [
+        "model/selected",
+        "model/customized/column/saveAndUpdate",
+        "config/update/unit",
+        "config/update/public/relation/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "model/list",
+        "model/subject/detail",
+        "model/subject/paramList",
+        "model/customized/column/list",
+        "version/dashboard/searchPublishVersionList"
+      ],
+      "evidence": [
+        {
+          "source_path": "references/dashboard_dataset_rebind_evidence_20261206.json",
+          "source_sha256": "c2eae09b2513cd144fa334c851f11357b98524566bb2c7875f3f512dfd984824",
+          "note": "Reviewed live sandbox verification on dashboard_4198763863865757697: 38/38 HTTP 200 writes (20 formulas, 6 units, 1 five-leaf public filter relation, schema filterConfigList), 12/12 live /value/unit data_ready checks, zero-write drift refusal, and exact baseline profile SHA-256 restoration."
+        },
+        {
+          "source_path": "scripts/read_dashboard/dashboard_dataset_rebind.py",
+          "source_sha256": "e6c34dbf9847f49ec8937b6b37b7c10b458f28f970431b0a5f2e48c37857bd26",
+          "note": "Pure selection validation, model/list + model/subject/detail catalog resolution, topological formula closure, physical column compatibility, lossless unit/public-filter/schema projection, and residual source-ID self-check gate."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/dataset_rebind_draft.py",
+          "source_sha256": "28a46c2d4d6b4ea47288e0090831812bea06a0cd3e8d42a0fb13e5d6375abc8f",
+          "note": "Dedicated three-phase plan/verify/apply draft adapter with pre-browser capability and plan-hash gates, single-dashboard lock, single-attempt marker, full pre-write backup, double-read readback, live value checks, published isolation, and guarded reverse compensating restore."
+        },
+        {
+          "source_path": "tests/test_dashboard_dataset_rebind.py",
+          "source_sha256": "8413df4b186282f14e92c922082ccb81bfbf746b35db3896556c9c677a2e4e2c",
+          "note": "Offline regression suite covering domain/sandbox guards, catalog resolution, missing/type-mismatched columns, topological formula migration/conflict rejection, full and partial public-filter splits, schema sync, pre-browser capability gates, and mocked forward/restore/failure-compensation transactions."
+        }
+      ],
+      "limitations": [
+        "SQL datasets (modelType=2) in existing drafts only; generic P4B bind_dataset and non-SQL model rebinding remain blocked.",
+        "All physical columns referenced by target units, their transitive custom formulas, local filters, and affected public filters must exist in the target SQL dataset with matching dimension/metric types; conflicting same-name target formulas block execution.",
+        "Draft only; never publishes. Non-sandbox drafts require domain registration, exact Plan SHA-256, --confirm-production-write, and verified published-baseline isolation.",
+        "Failed writes restore schema, public filters, and units only from exact observed states and stop on third states; allocated target subjects and created formulas are retained and listed without automatic deletion.",
+        "verify-dataset-rebind-sandbox always keeps registry_promoted=false and restores the exact baseline profile."
+      ]
     }
   ],
-  "registry_sha256": "e40eda547b95ce5dcd6014426b09c1e131de225545bfe1692531782583641d47"
+  "registry_sha256": "253801c3f13e6749e5a8fbd94321acf7bc44fcddf1232b9314aa54a2a4933bb4"
 }

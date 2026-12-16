@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from qingcheng_terminal import read_skip, save_skip, settled_receipt as _receipt_status
 from contextlib import contextmanager
 from copy import deepcopy
 import hashlib
@@ -318,25 +319,6 @@ def _render(review: dict, resolved: dict[str, str], display: dict[str, str], tex
     return rendered
 
 
-def _receipt_status(path: Path) -> dict | None:
-    """The settled verdict for one receipt, or None while the report may be re-driven.
-
-    A receipt whose send was never confirmed, or whose readback failed, must come
-    back as ``None`` so the round re-drives it. Only a verified send is settled.
-
-    This used to return ``previous_attempt_requires_review`` for everything else,
-    which made one transport reset unrecoverable: on 2026-09-29 12:20 the SEC
-    公域主管 broadcast took a token-endpoint reset, and every later round read that
-    verdict and refused, burning the whole window without re-trying.
-    """
-    if not path.exists():
-        return None
-    saved = json.loads(path.read_text(encoding="utf-8"))
-    if resend.decide(saved.get("status"), saved.get("message_id")) == resend.DONE:
-        return {"status": "sent_verified", "message_id": saved["message_id"], "receipt": str(path)}
-    return None
-
-
 def _key(entry: dict, period: str, slot: datetime) -> str:
     seed = "|".join(("qingcheng", "sec", entry["id"], entry["chat_id"], period, slot.isoformat()))
     return f"qcsec_{entry['id'][:12]}_{slot:%Y%m%d%H%M}_{hashlib.sha256(seed.encode('utf-8')).hexdigest()[:12]}"
@@ -475,7 +457,9 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
                 results[entry["id"]] = {"status": "skipped_schedule_disabled", "reason": "Awaiting preview review"}
                 continue
             _validate_entry(entry)
-            results[entry["id"]] = _receipt_status(output / entry["id"] / "send_receipt.json")
+            folder = output / entry["id"]
+            results[entry["id"]] = (_receipt_status(folder / "send_receipt.json")
+                                    or read_skip(folder, period, slot, entry["id"]))
         except Exception as exc:
             results[entry["id"]] = {"status": "blocked", "error": str(exc)}
     pending = [entry for entry in cfg["reports"] if results[entry["id"]] is None]
@@ -507,7 +491,7 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
             empty_filtered_scope = (bool(excluded) and primary_counts is not None
                                     and not any(count for name, count in primary_counts.items() if name not in excluded))
             if (secondary and audit["raw_channel_counts"].get(secondary, 0) == 0) or empty_filtered_scope:
-                results[report_id] = {"status": "skipped_no_source_rows"}
+                results[report_id] = save_skip(report_dir, period, slot, report_id, "skipped_no_source_rows")
             else:
                 rows, manifest = _source_rows(entry["source"], period, report_dir, audit, scoped)
                 _pin_report_source(entry, manifest, period, slot, output)
@@ -515,7 +499,7 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
                     batch.setdefault("source_scope_audits", {})[report_id] = manifest["scope_audit"]
                 review = _build_report(entry, rows, manifest, scoped, report_dir)
                 if review is None:
-                    results[report_id] = {"status": "skipped_no_eligible_rows"}
+                    results[report_id] = save_skip(report_dir, period, slot, report_id, "skipped_no_eligible_rows")
                 else:
                     results[report_id] = _deliver(entry, review, manifest, scoped, report_dir, slot)
         except Exception as exc:
@@ -569,7 +553,8 @@ def internal_books_definition(cfg: dict) -> tuple[dict, dict]:
 def _run_internal_books(cfg: dict, period: str, slot: datetime, output: Path, audit: dict | None = None) -> dict:
     entry, scoped = internal_books_definition(cfg)
     report_dir = output / entry["id"]
-    receipt = _receipt_status(report_dir / "send_receipt.json")
+    receipt = (_receipt_status(report_dir / "send_receipt.json")
+               or read_skip(report_dir, period, slot, entry["id"]))
     if receipt:
         return receipt
     audit = audit or _latest_verified_snapshot(period, cfg)
@@ -578,10 +563,10 @@ def _run_internal_books(cfg: dict, period: str, slot: datetime, output: Path, au
         # proves zero; a partial or unqualified channel map still blocks.
         total = audit.get("period_row_count")
         if type(total) is int and total > 0 and total == sum(audit["raw_channel_counts"].values()):
-            return {"status": "skipped_no_source_rows"}
+            return save_skip(report_dir, period, slot, entry["id"], "skipped_no_source_rows")
         raise ValueError("Qingcheng audit has no internal-books channel evidence")
     if audit["raw_channel_counts"]["内部图书"] == 0:
-        return {"status": "skipped_no_source_rows"}
+        return save_skip(report_dir, period, slot, entry["id"], "skipped_no_source_rows")
     rows, manifest = _source_rows("internal_books", period, output, audit, scoped)
     pin_path = report_dir / "source_version.json"
     pin = {"period": period, "slot": slot.isoformat(), "rev": manifest["rev"], "snapshot": manifest["snapshot"]}
@@ -590,7 +575,7 @@ def _run_internal_books(cfg: dict, period: str, slot: datetime, output: Path, au
     _write_json(pin_path, pin)
     review = _build_report(entry, rows, manifest, scoped, report_dir)
     if review is None:
-        return {"status": "skipped_no_eligible_rows"}
+        return save_skip(report_dir, period, slot, entry["id"], "skipped_no_eligible_rows")
     return _deliver(entry, review, manifest, scoped, report_dir, slot)
 
 

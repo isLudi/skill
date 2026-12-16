@@ -3,14 +3,14 @@
   "domain": "qingcheng",
   "execution_surface": "local",
   "task_key": "qingcheng.transformation",
-  "release_name": "qing2lark_zhuanhua-239317",
+  "release_name": "qing2lark_zhuanhua-241885",
   "target_table_id": "tbl9CcVtXPntqGvP",
   "schedule_interval_hours": 4,
   "schedule_start_minute": 40,
   "schedule_anchor_hour": 21,
   "source_hash_algorithm": "sha256-utf8-ver-getCode",
-  "bound_execution_id": 186365345,
-  "bound_execution_start": "2026-12-05T13:40:03+08:00",
+  "bound_execution_id": 187613145,
+  "bound_execution_start": "2026-12-11T22:22:04+08:00",
   "upstream": {
     "project_id": 308,
     "folder": "吕帅",
@@ -19,38 +19,42 @@
     "task_id": 47775,
     "nezha_task_id": 67397,
     "owner": "lvshuai01",
-    "published_version": "V32",
-    "version_id": 239317,
-    "exec_file_id": 918564,
-    "source_sha256": "7e5b315b3cfa4f68d3da3cdddc557d7debef4c9f760441551ff1f3aeca0e154d",
+    "published_version": "V33",
+    "version_id": 241885,
+    "exec_file_id": 927422,
+    "source_sha256": "e322c887f87102d949d3d432267af933a2ab8c00f2a22371ff7c47c53c3201fa",
     "audit_mode": "none",
     "table_id": "tbl9CcVtXPntqGvP",
     "audit_field_count": 49
   },
   "release_review": {
-    "reference": "C:\\Users\\lvshuai01\\.gemini\\antigravity\\scratch\\old_table_migration_20261204\\wave1_acceptance\\base_schedule_20261205\\47775_qing2lark_zhuanhua_schedule_20261205_summary.json",
+    "reference": "C:\\Users\\lvshuai01\\.codex\\runtime\\qingcheng-jiangsu-merge-fix-20261211\\qing2lark_release_review.json",
     "association": "explicitly_reviewed_mapping",
-    "verified_at": "2026-12-05T06:33:04.576458+00:00",
+    "verified_at": "2026-12-11T14:52:18.831438+00:00",
     "target_table_id": "tbl9CcVtXPntqGvP",
-    "rows": 31690,
+    "rows": 28771,
     "business_periods": [
-      "20261127期",
-      "20261204期"
+      "20261204期",
+      "20261211期"
     ],
     "audit_field_count": 49,
     "stage_logs": [
       {
-        "stage_id": 187959340,
-        "sha256": "63e41bfe1a2bffbc80f9bf08bb7171ca73c88c6928d164f3139f06d9254495c7"
+        "stage_id": 189188645,
+        "sha256": "ddb1701562ee1ffe22f6d4ad75b6e2e70202844f7a5ad88f7717057b009c240b"
       }
     ],
-    "version_id": 239317,
-    "version_label": "V32",
-    "published_at": "2026-12-04 19:09:49",
-    "source_sha256": "7e5b315b3cfa4f68d3da3cdddc557d7debef4c9f760441551ff1f3aeca0e154d",
-    "exec_file_id": 918564,
-    "execution_id": 186365345,
-    "execution_period": "2026-12-05T13:00:00+08:00",
-    "execution_start": "2026-12-05T13:40:03+08:00"
+    "version_id": 241885,
+    "version_label": "V33",
+    "published_at": "2026-12-11 22:21:23",
+    "source_sha256": "e322c887f87102d949d3d432267af933a2ab8c00f2a22371ff7c47c53c3201fa",
+    "exec_file_id": 927422,
+    "execution_id": 187613145,
+    "execution_period": "2026-12-11T22:00:00+08:00",
+    "execution_start": "2026-12-11T22:22:04+08:00",
+    "controlled_execution_receipt": {
+      "path": "C:\\Users\\lvshuai01\\.codex\\runtime\\usql-web-query-operator\\tiangong2-task\\execution-receipts\\task_execution_receipt_103713_20261211T142152Z_cc5e0642dfad.json",
+      "sha256": "f24b7206deaf0513840e3491aaccea6e2d448f7b5c61703f050eb18b3ad688fd"
+    }
   }
 }

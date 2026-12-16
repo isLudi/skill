@@ -41,8 +41,12 @@ description: 执行受治理的 USQL 查询与下载，管理 SQL 模板、临�
 |---|---|
 | 扫描目录、读取看板结构、编辑页字段、公式、筛选器及取值，离线核对页签与透视表绑定 | [看板画像](references/platform_profile.md) |
 | 设计变更、比较差异、追加或调整透视表、编排页签、关联筛选器、更新指标与展示、核验草稿及发布 | [既有看板变更](references/dashboard_change_workflow.md)；涉及共享字段迁移时查[字段切换与版本核验](references/dashboard_receiving_key_workflow.md) |
+| 青橙运营侧分课程透视表、接量人力修复与独立沙箱演练 | [分课程透视表流程](references/dashboard_qingcheng_course_pivot_workflow.md) |
+| 既有看板草稿 SQL 数据集无损切换，含计算列与全局、局部筛选器 | [数据集切换流程](references/dashboard_dataset_rebind_workflow.md) |
 | 新建看板、绑定数据集、创建组件并组装布局 | [新建看板](references/dashboard_build_workflow.md) |
 | 评估接口支持范围、沙箱取证与恢复 | [写能力验证](references/dashboard_write_capabilities.md) |
+
+数据集切换使用独立的 `plan-dataset-rebind`、`verify-dataset-rebind-sandbox`、`apply-dataset-rebind`。核对精确 Plan Hash、全量被引用物理列、专属 `verified/allowlisted/full` 能力、写前备份与漂移、全组件实时取值回读；只写草稿，失败时逆序补偿恢复，新建计算列不自动删除。通用 P4B `bind_dataset` 仍阻断。
 
 通用变更和专用适配器各有适用范围。只使用与目标匹配、已验证且列入白名单的草稿写入路径。没有匹配项时，停在只读画像或方案阶段。不得借用其他看板的 ID、计划或回执，不能把沙箱验证当作生产许可。
 

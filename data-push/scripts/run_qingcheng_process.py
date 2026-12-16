@@ -5,6 +5,7 @@ from __future__ import annotations
 from qingcheng_schedule import delivery_deadline, resolve_slot
 
 import argparse
+from qingcheng_terminal import CLEAN, read_skip, save_skip
 from contextlib import contextmanager
 import hashlib
 import html
@@ -20,13 +21,15 @@ from zoneinfo import ZoneInfo
 from fetch_qingcheng_process_source import (
     PRIVATE_CHANNELS, PUBLIC_POOL_CHANNELS, TABLE_ID, fetch, probe_revision, prune_old_slot_dirs, shared_fetch,
 )
-from preview_qingcheng_public_pool_process import build
+from preview_qingcheng_public_pool_process import NoEligibleRows, build
 from lark_delivery.common import push_log, resend
 from lark_delivery.common.readback import available as readback_available
 from lark_delivery.common.retry import retry_transport
 from lark_delivery.common.runtime import CREATE_NO_WINDOW, ensure_console_streams
 from lark_delivery.integrations.producer_bindings import load_binding
 from lark_delivery.integrations.push_platform import tiangong_read
+from lark_delivery.integrations.push_executions import TRIGGERS, candidates, execution_order, first_complete
+from lark_delivery.integrations.qingcheng_upstream import read_stage_log
 
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -159,22 +162,6 @@ def _expected_upstream_period_time(slot: datetime) -> str:
     return upstream_start.replace(minute=0, second=0, microsecond=0).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def _execution_order(entry: dict) -> tuple[datetime, int]:
-    # Scheduled rows receive IDs before dispatch. A later manual validation can
-    # have a larger ID while starting earlier than the queued natural run.
-    # A row still queued without a start/dispatch cannot have replaced Base.
-    # Other rows without an actual time retain their conservative planned time.
-    point = (entry.get("startTime") or entry.get("dispatchTime") or entry.get("planRunTime")
-             or entry.get("triggerTime") or entry.get("periodTime"))
-    try:
-        observed = datetime.strptime(point, "%Y-%m-%d %H:%M:%S")
-        if entry.get("status") == 0 and not entry.get("startTime") and not entry.get("dispatchTime"):
-            observed = datetime.min
-        return observed, int(entry["id"])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError("Qingcheng execution chronology is missing or invalid") from exc
-
-
 def _process_executions(upstream: dict) -> list[dict]:
     history_result = _operator_read(upstream, "list-execution-history", "--limit", "50")
     history = json.loads((Path(history_result["artifact_dir"]) / "history.json").read_text(encoding="utf-8"))
@@ -182,43 +169,21 @@ def _process_executions(upstream: dict) -> list[dict]:
 
 
 def _upstream_audit(period: str, slot: datetime, upstream: dict) -> dict:
-    executions = _process_executions(upstream)
-    execution_binding = (upstream["project_id"], upstream["exec_file_id"])
-    upstream_period_time = _expected_upstream_period_time(slot)
-    # The upstream runs at :40 before each local on-the-hour batch. Nezha reports
-    # that execution's periodTime at the containing hour (for example, 11:40 as
-    # 11:00). The source of truth is still the unique successful execution pinned
-    # to the reviewed exec file, whatever way it was triggered; uniqueness and the
-    # newest-execution guard stay enforced.
-    candidates = []
-    for entry in executions:
-        if entry.get("periodTime") != upstream_period_time or entry.get("status") != 6:
-            continue
-        try:
-            entry_config = json.loads(entry.get("runConfig") or "{}")
-        except (TypeError, json.JSONDecodeError):
-            continue
-        if (entry_config.get("projectId"), entry_config.get("execFileId")) == execution_binding:
-            candidates.append(entry)
-    if len(candidates) != 1:
-        raise ValueError("Expected upstream-hour successful qing2lark execution is not unique")
-    latest = candidates[0]
-    if latest["id"] != max(executions, key=_execution_order)["id"]:
-        raise ValueError("A newer qing2lark execution may have replaced the source")
-    return _read_process_audit(period, latest, upstream)
+    rows = candidates(_process_executions(upstream), upstream, _expected_upstream_period_time(slot))
+    return first_complete(rows, lambda row: _read_process_audit(period, row, upstream))
 
 
 def latest_completed_process_audit(period: str, upstream: dict) -> dict:
-    """Prove the latest writer finished before using its current-period Base snapshot."""
-    latest = max(_process_executions(upstream), key=_execution_order, default=None)
-    if (not latest or latest.get("status") != 6 or not latest.get("startTime")
-            or not latest.get("endTime") or not latest.get("periodTime")):
-        raise ValueError("The latest qing2lark writer has no completed success; Base may be replacing")
-    finished = datetime.strptime(latest["endTime"], "%Y-%m-%d %H:%M:%S")
-    if finished < _execution_order(latest)[0]:
-        raise ValueError("The latest qing2lark completion precedes its start")
-    audit = _read_process_audit(period, latest, upstream, require_table=True)
-    return {**audit, "completed_at": finished.replace(tzinfo=ZoneInfo("Asia/Shanghai")).isoformat()}
+    """Prove a current-period writer completed before using its Base snapshot."""
+    def verify(row):
+        finished = datetime.strptime(row["endTime"], "%Y-%m-%d %H:%M:%S")
+        if not row.get("startTime") or not row.get("periodTime") or finished < execution_order(row)[0]:
+            raise ValueError("Qingcheng writer completion is invalid")
+        audit = _read_process_audit(period, row, upstream, require_table=True)
+        return {**audit, "completed_at": finished.replace(tzinfo=ZoneInfo("Asia/Shanghai")).isoformat()}
+
+    rows = candidates(_process_executions(upstream), upstream)
+    return first_complete(rows, verify)
 
 
 def _read_process_audit(period: str, latest: dict, upstream: dict, *, require_table: bool = False) -> dict:
@@ -231,22 +196,11 @@ def _read_process_audit(period: str, latest: dict, upstream: dict, *, require_ta
     if (latest.get("taskId"), run_config.get("projectId"), run_config.get("execFileId")) != (
             upstream["nezha_task_id"], upstream["project_id"], upstream["exec_file_id"]):
         raise ValueError("The expected upstream-hour qing2lark execution is not successful or has drifted")
-    if run_config.get("triggerSourceEnum") not in ("SCHEDULE", "EXECUTE"):
+    if run_config.get("triggerSourceEnum") not in TRIGGERS:
         raise ValueError("The expected upstream-hour qing2lark execution has an unexpected trigger")
     log_result = _operator_read(upstream, "fetch-execution-log", "--exec-id", str(latest["id"]))
     log_dir = Path(log_result["artifact_dir"])
-    execution = json.loads((log_dir / "execution.json").read_text(encoding="utf-8"))
-    if (execution["scope"]["project_id"], execution["scope"]["menu_id"], execution["scope"]["task_id"],
-            execution["scope"]["nezha_task_id"], execution["scope"]["execution_id"],
-            execution["identity"]["name"], execution["diagnostic"]["classification"]) != (
-            upstream["project_id"], upstream["menu_id"], upstream["task_id"], upstream["nezha_task_id"],
-            latest["id"], upstream["owner"], "execution_success"):
-        raise ValueError("Tiangong2 execution identity or outcome differs")
-    stage_suffixes = tuple(f"_{name}.log" for name in task_names)
-    logs = [path for path in log_dir.glob("stage_*.log") if path.name.endswith(stage_suffixes)]
-    if len(logs) != 1:
-        raise ValueError("Qingcheng upstream audit stage is not unique")
-    lines = logs[0].read_text(encoding="utf-8").splitlines()
+    lines = read_stage_log(log_dir, upstream, latest, task_names).splitlines()
     if require_table and f"目标多维表格校验通过：table_id={upstream['table_id']}" not in lines:
         raise ValueError("Qingcheng writer did not confirm the configured Base table")
     audit_lines = [line.split("：", 1)[1] for line in lines if line.startswith("process表快照清单：")]
@@ -256,9 +210,11 @@ def _read_process_audit(period: str, latest: dict, upstream: dict, *, require_ta
     info = audit.get("periods", {}).get(period)
     if (audit.get("schema_version") != upstream["audit_schema"]
             or audit.get("field_count") != upstream.get("audit_field_count", 33)
-            or info is None or len(info.get("snapshots", [])) != 1 or
+            or info is None or info["row_count"] <= 0 or len(info.get("snapshots", [])) != 1 or
             sum(audit["periods"][name]["row_count"] for name in audit["periods"]) != audit["row_count"] or
             any(sum(part["channel_counts"].values()) != part["row_count"] for part in audit["periods"].values()) or
+            f"新记录创建完成：{audit['row_count']}条" not in lines or
+            "新记录回读校验通过" not in lines or
             f"最终回读校验通过：{audit['row_count']}条" not in lines):
         raise ValueError("Process audit period, fields, or snapshot differs")
     snapshot = info["snapshots"][0]
@@ -290,11 +246,13 @@ def _receipt_state(receipt: Path) -> tuple[str, str]:
     if not receipt.exists():
         return resend.RESEND, ""
     saved = json.loads(receipt.read_text(encoding="utf-8"))
-    message_id = str((saved.get("response") or {}).get("message_id") or "")
+    message_id = str((saved.get("response") or {}).get("message_id") or saved.get("message_id") or "")
     if saved.get("status"):
         saved_status = saved["status"]
     else:
         saved_status = "sent_verified" if (saved.get("readback") or {}).get("verified") is True else "sent_unverified"
+    if saved_status == resend.UNVERIFIABLE and message_id:
+        return resend.UNVERIFIABLE, message_id
     return resend.decide(saved_status, message_id), message_id
 
 
@@ -305,8 +263,9 @@ def _send_group(channel: str, level: str, config_path: Path, review_dir: Path, p
     key = _key(channel, level, chat_id, period, slot)
     receipt = review_dir / f"{level}_process_send_{key}.json"
     verdict, message_id = _receipt_state(receipt)
-    if verdict == resend.DONE:
-        return {"status": "sent_verified", "message_id": message_id, "receipt": str(receipt)}
+    if verdict in (resend.DONE, resend.UNVERIFIABLE):
+        return {"status": "sent_verified" if verdict == resend.DONE else verdict,
+                "message_id": message_id, "receipt": str(receipt)}
     # The availability question is asked only on a readback failure (below), so a normal
     # send costs no extra API call.
     script = SKILL / "scripts/send_qingcheng_process.py"
@@ -339,7 +298,7 @@ def _send_group(channel: str, level: str, config_path: Path, review_dir: Path, p
     if response.get("readback", {}).get("verified") is not True:
         unreadable = not readback_available(config["profiles"][level], chat_id)
         return {"status": resend.UNVERIFIABLE if unreadable else "readback_failed",
-                "receipt": str(receipt)}
+                "message_id": (response.get("response") or {}).get("message_id"), "receipt": str(receipt)}
     return {"status": "sent_verified", "message_id": response["readback"]["message_id"], "receipt": str(receipt)}
 
 
@@ -397,19 +356,34 @@ def _deliver_groups(batch: dict, result: dict, output: Path, slot: datetime) -> 
             _write_json(result_path, result)
 
 
-def _all_groups_already_verified(batch: dict, output: Path, period: str, slot: datetime) -> bool:
-    """No upstream read is needed when every configured delivery is settled."""
-    try:
-        for entry in batch["channels"]:
-            channel = entry["id"]
-            config_path = CONFIG_DIR / entry["config"]
-            for level in LEVELS:
-                receipt = _receipt_path(channel, level, config_path, output / channel / level, period, slot)
-                if _receipt_state(receipt)[0] != resend.DONE:
-                    return False
-        return bool(batch["channels"])
-    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
-        return False
+def _settled_groups(batch: dict, output: Path, period: str, slot: datetime, previous: dict) -> dict:
+    """Resolve exact group claims locally before deciding whether to read the producer."""
+    settled = {}
+    for entry in batch["channels"]:
+        channel = entry["id"]
+        prior = previous.get("channels", {}).get(channel, {}).get("groups", {})
+        for level in LEVELS:
+            if entry.get("scheduled") is False:
+                settled[channel, level] = {"status": "skipped_schedule_disabled"}
+                continue
+            try:
+                path = _receipt_path(channel, level, CONFIG_DIR / entry["config"], output / channel / level, period, slot)
+                verdict, message_id = _receipt_state(path)
+                last = prior.get(level) or {}
+                # Some raw sender receipts record the acknowledged message but only
+                # the batch records the group's readback restriction.
+                if (verdict == resend.REVERIFY and message_id and last.get("status") == resend.UNVERIFIABLE
+                        and last.get("message_id") == message_id and last.get("receipt") == str(path)):
+                    verdict = resend.UNVERIFIABLE
+                if verdict in (resend.DONE, resend.UNVERIFIABLE):
+                    settled[channel, level] = {"status": "sent_verified" if verdict == resend.DONE else verdict,
+                                               "message_id": message_id, "receipt": str(path)}
+                elif skipped := read_skip(path.parent, period, slot, path.name, path):
+                    settled[channel, level] = skipped
+            except (OSError, ValueError, KeyError, TypeError):
+                # The normal per-group path reports invalid receipts independently.
+                continue
+    return settled
 
 
 def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | None = None, output: Path | None = None) -> dict:
@@ -433,11 +407,13 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
     previous = json.loads(result_path.read_text(encoding="utf-8")) if result_path.exists() else None
     if previous and (previous["period"], previous["slot"]) != (period, slot.isoformat() if slot else None):
         raise ValueError("Existing batch identity differs from this run")
-    all_verified = bool(slot and _all_groups_already_verified(batch, output, period, slot))
-    audit = _upstream_audit(period, slot, batch["upstream_binding"]) if slot and not all_verified else None
+    settled = _settled_groups(batch, output, period, slot, previous or {}) if slot else {}
+    complete = bool(settled) and len(settled) == len(batch["channels"]) * len(LEVELS)
+    audit = _upstream_audit(period, slot, batch["upstream_binding"]) if slot and not complete else None
     result = {"period": period, "slot": slot.isoformat() if slot else None, "upstream_audit": audit, "channels": {}}
-    if all_verified:
-        result["upstream_check_skipped"] = "all_groups_already_verified"
+    if complete:
+        result["upstream_check_skipped"] = ("all_groups_already_verified" if all(
+            group["status"] == "sent_verified" for group in settled.values()) else "all_groups_terminal")
     for entry in batch["channels"]:
         channel = entry["id"]
         config_path = CONFIG_DIR / entry["config"]
@@ -445,6 +421,9 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
         source = channel_dir / "source.ndjson"
         channel_result = {"source_rev": None, "snapshot": None, "reviews": {}, "groups": {}}
         result["channels"][channel] = channel_result
+        if slot and entry.get("scheduled") is False:
+            channel_result["groups"] = {level: settled[channel, level] for level in LEVELS}
+            continue
         try:
             config = json.loads(config_path.read_text(encoding="utf-8"))
             if config["channel_id"] != channel or config["report_type"] != "process":
@@ -455,17 +434,17 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
             for level in LEVELS:
                 channel_result["groups"][level] = {"status": "blocked_config", "error": str(exc)}
             continue
-        if audit and audit["expected_counts"][channel] == 0:
-            for level in LEVELS:
-                channel_result["groups"][level] = {"status": "skipped_no_eligible_rows"}
-            continue
         for level in LEVELS:
             try:
                 if slot:
+                    if (channel, level) in settled:
+                        channel_result["groups"][level] = settled[channel, level]
+                        continue
                     path = _receipt_path(channel, level, config_path, channel_dir / level, period, slot)
                     verdict, message_id = _receipt_state(path)
-                    if verdict == resend.DONE:
-                        channel_result["groups"][level] = {"status": "sent_verified",
+                    if verdict in (resend.DONE, resend.UNVERIFIABLE):
+                        status = "sent_verified" if verdict == resend.DONE else verdict
+                        channel_result["groups"][level] = {"status": status,
                                                            "message_id": message_id, "receipt": str(path)}
                         continue
                     if path.exists():
@@ -476,6 +455,10 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
                             saved = json.loads((channel_dir / level / "review.json").read_text(encoding="utf-8"))
                             channel_result.setdefault("source_versions", {})[level] = {"rev": saved["source_rev"]}
                         channel_result["groups"][level] = {"status": verdict}
+                        continue
+                    if audit and audit["expected_counts"][channel] == 0:
+                        channel_result["groups"][level] = save_skip(
+                            path.parent, period, slot, path.name, "skipped_no_source_rows", path)
                         continue
                 source = channel_dir / level / "source.ndjson"
                 try:
@@ -490,8 +473,16 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
                 except Exception as exc:
                     channel_result["groups"][level] = {"status": "blocked_source", "error": str(exc)}
                     continue
-                review = build(source, CONFIG_DIR / entry["supervisor_request"], CONFIG_DIR / entry["consultant_request"],
-                               channel_dir / level, config_path, levels=(level,))
+                try:
+                    review = build(source, CONFIG_DIR / entry["supervisor_request"], CONFIG_DIR / entry["consultant_request"],
+                                   channel_dir / level, config_path, levels=(level,))
+                except NoEligibleRows as empty:
+                    if not slot:
+                        raise
+                    _fresh({"period": empty.period, "snapshot": empty.snapshot}, period, slot)
+                    channel_result["groups"][level] = save_skip(
+                        path.parent, period, slot, path.name, "skipped_no_eligible_rows", path)
+                    continue
                 if review["period"] != period:
                     raise ValueError("Source period differs from requested period")
                 if slot:
@@ -514,6 +505,9 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
                     != (item["source_rev"], item["snapshot"])):
                 drifted.append(channel)
     result["source_version_drift"] = drifted
+    if complete:
+        _write_json(result_path, result)
+        return result
     try:
         _index(output, result)
     except Exception as exc:
@@ -566,8 +560,7 @@ def main() -> None:
                          ensure_ascii=True, indent=2))
         scope.event("report_ready", period=result["period"], slot=result["slot"])
         scope.adopt(result)
-        accepted = ({"sent_verified", resend.UNVERIFIABLE, "skipped_no_eligible_rows"}
-                    if args.confirm_send else {"prepared"})
+        accepted = CLEAN if args.confirm_send else {"prepared"}
         failed = any(value.get("status") not in accepted
                      for item in result["channels"].values() for value in item["groups"].values())
         scope.exit_code = 1 if failed else 0

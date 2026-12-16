@@ -6,6 +6,7 @@
     "oc_7b9873ee89b18d11cf60c8768c6eba9e"
   ],
   "source_sender_ids": [
+    "ou_adde1ef52a52e60a272fb4b8a416eb01",
     "ou_bf111effd2d71a52ee40c58c7cb4d105",
     "ou_6ed2164f47fc0634ca45fd3cb02fa384",
     "ou_04f543bec3cdd195bbdd53a582f68443"
@@ -13,7 +14,11 @@
   "approver_ids": [
     "ou_adde1ef52a52e60a272fb4b8a416eb01"
   ],
-  "approver_ids_by_chat": {},
+  "approver_ids_by_chat": {
+    "oc_e604e064976c022ab4289fc2fb979332": [
+      "ou_6ed2164f47fc0634ca45fd3cb02fa384"
+    ]
+  },
   "bot_open_id": "ou_f3907e865135732c15a1dfce27828411",
   "bot_names": [
     "管家"

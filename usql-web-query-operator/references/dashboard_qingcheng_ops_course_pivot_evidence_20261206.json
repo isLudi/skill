@@ -1,0 +1,428 @@
+{
+  "artifact_type": "ReviewedQingchengOpsCoursePivotEvidence",
+  "schema_version": "1.0.0",
+  "date": "2026-12-06",
+  "operation": "append_qingcheng_ops_course_pivot_draft",
+  "domain": "qingcheng",
+  "sandbox_scope": {
+    "dashboard_id": "dashboard_4198547732085280769",
+    "dashboard_name": "青橙分课程P4C沙箱_Stage4_20261206_01",
+    "relation_id": "public_filter_relation_4198565369704026113",
+    "reference_unit_id": "unit_4198549966575570945",
+    "subject_id": 220080,
+    "domain": "qingcheng",
+    "owner": "lvshuai01",
+    "model_id": 2460,
+    "sandbox": true,
+    "user_authorized_folder_id": "menu_dashboard_3733927286941265921"
+  },
+  "production_scope": {
+    "dashboard_id": "dashboard_4019042032853901313",
+    "owner": "lvshuai01",
+    "model_id": 2460,
+    "subject_id": 219969,
+    "relation_id": "public_filter_relation_4019550535730110464",
+    "reference_unit_id": "unit_4026286046721392643"
+  },
+  "rounds": [
+    {
+      "round": 2,
+      "source_runtime_relative_path": "stage4_2b_direct_02/sandbox-evidence.json",
+      "source_file_sha256": "cfe41e03318783433002c94538ae77784fbb8e99c47abd585a7c2c0223febfc3",
+      "plan_source_file_sha256": "5beba0b0ec1e5ab336db452b0a823b7307992fe6955e636407201a97432614d8",
+      "receipt_source_file_sha256": "9b2521f2c75cadcade8cdf4a6660292b7e6e1d1761ce65bde66dcbdd36ab2e46",
+      "evidence_sha256": "eb7166a43d809814a2dcd64c9cf9600b64a8be6746220c265ca7e0a2d0bc813f",
+      "plan_sha256": "8ad798cdf618d1c7bc02b96d867c0e99ce025bf6efaa1d932d6c010d2a6ee7d9",
+      "apply_receipt_sha256": "337a896cd6da4129d9beb661b7e78a49401802ed5cfcb09ba163fe9e6151e1f6",
+      "ok": false,
+      "native_write_exercised": true,
+      "published": false,
+      "automatic_delete_attempted": false,
+      "registry_promoted": false,
+      "baseline_sha256": "3d9f2fc0206d64d2d739538c154e3e40c8be1d86cddf27e2e0daef15f6deea10",
+      "post_state_sha256": null,
+      "post_profile_sha256": null,
+      "recovery": {
+        "status": "restored",
+        "baseline_sha256": "3d9f2fc0206d64d2d739538c154e3e40c8be1d86cddf27e2e0daef15f6deea10",
+        "restored_protected_sha256": "3d9f2fc0206d64d2d739538c154e3e40c8be1d86cddf27e2e0daef15f6deea10",
+        "restored_profile_sha256": "485e54ce72c5dc22a1ffe95cfb565f143ecf4dd1ee6542354ab0c28452689e7c",
+        "existing_units_sha256": "a9d083422558a4a0afdad2af651c40b27ff1fc9c34e53ffff2f8e0a6fb9ae95e",
+        "retained_catalog_additions": 2
+      },
+      "drift_probe": null,
+      "value_checks": [],
+      "retained_resources": [
+        {
+          "type": "formula",
+          "id": "customized_1049642556193136640",
+          "name": "班课退费率",
+          "subject_id": 220080,
+          "status": "created"
+        },
+        {
+          "type": "formula",
+          "id": "customized_1049642572902981632",
+          "name": "一对一客单价",
+          "subject_id": 220080,
+          "status": "created"
+        },
+        {
+          "type": "u_pivot",
+          "id": null,
+          "name": "分课程转化数据",
+          "status": "outcome_unknown"
+        }
+      ],
+      "orphaned_resources": [
+        {
+          "type": "formula",
+          "id": "customized_1049642556193136640",
+          "name": "班课退费率",
+          "subject_id": 220080,
+          "status": "created"
+        },
+        {
+          "type": "formula",
+          "id": "customized_1049642572902981632",
+          "name": "一对一客单价",
+          "subject_id": 220080,
+          "status": "created"
+        },
+        {
+          "type": "u_pivot",
+          "id": null,
+          "name": "分课程转化数据",
+          "status": "outcome_unknown"
+        }
+      ],
+      "sandbox_reported_policy": {
+        "maturity": "unverified",
+        "write_policy": "blocked"
+      },
+      "write_observation_count": 5,
+      "forward_write_observation_count": 4,
+      "restore_write_observation_count": 1,
+      "recorded_http_status_counts": {
+        "200": 4,
+        "404": 1
+      },
+      "http_status_not_recorded_count": 0,
+      "observations": [
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/model/customized/column/saveAndUpdate",
+          "payload_bytes": 312,
+          "payload_sha256": "7b4e8699923f3e7ec319b47389681d40b0c0d58d6a2c06f139167f25440be008",
+          "response_status": 200
+        },
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/model/customized/column/saveAndUpdate",
+          "payload_bytes": 381,
+          "payload_sha256": "08935b9f1a5afd76bbec8c22ab0d0b4f6c6b37563b81c07d2339bdecdf5339cb",
+          "response_status": 200
+        },
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/model/customized/column/saveAndUpdate",
+          "payload_bytes": 396,
+          "payload_sha256": "df5a0dcabcc2928146f1288f27c6501efd074429dc66d29d403e4dbbef499043",
+          "response_status": 200
+        },
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/config/save/unit",
+          "payload_bytes": 7196,
+          "payload_sha256": "a5127195b9d12b566f0351dd98c29698138fb987852ee3dae094490fee1729a7",
+          "response_status": 404
+        },
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/model/customized/column/saveAndUpdate",
+          "payload_bytes": 308,
+          "payload_sha256": "e451075c62bc4c090a8a6d8d5f374a9701efcb16fdab48d69afeafadd89bac75",
+          "response_status": 200
+        }
+      ],
+      "stages": [
+        {
+          "stage": "receiving",
+          "status": "observed_after",
+          "before_sha256": "3d9f2fc0206d64d2d739538c154e3e40c8be1d86cddf27e2e0daef15f6deea10",
+          "expected_after_sha256": "e54855293b5f4b87533cac2ad3e3b3a3c9b517b7dea4cd116cf894cb2fca3ceb"
+        },
+        {
+          "stage": "restore_receiving",
+          "status": "observed_after",
+          "before_sha256": "628fd3b00dd5af5fafc3d685296eae5407906a200c76b9efc225e0398a4f0909",
+          "expected_after_sha256": "0562baa475b734a1948031abda922bc6e599fca2f65d2777aeccda8d4cea7ff9"
+        }
+      ],
+      "formula_ids": {
+        "接量人力": "customized_1049637594293755905",
+        "人效": "customized_1049637619809255424",
+        "退费率": "customized_1049637602031636481",
+        "综合单效": "customized_1049637610954362881",
+        "班课退费率": "customized_1049642556193136640",
+        "一对一客单价": "customized_1049642572902981632"
+      },
+      "reviewed_conclusion": "Three formula requests returned HTTP 200, including two genuinely new formulas. The following config/save/unit request returned HTTP 404. Automatic compensation restored the original receiving formula and the protected baseline. Two new formulas and an outcome-unknown unit were retained and listed; this failed round proves formula creation and failure recovery, not full-chain success."
+    },
+    {
+      "round": 3,
+      "source_runtime_relative_path": "stage4_2b_direct_03/sandbox-evidence.json",
+      "source_file_sha256": "93cc9d07a3141364c4abbcaf265f7571305d34e67e33a012620c248e3e40ee02",
+      "plan_source_file_sha256": "d033693cb28222ba405e9c9a701b771582c91f8de92e1668c0b329045b2635a1",
+      "receipt_source_file_sha256": "4f0f5e652ac35756531a202c2b0cb84fd5de54498ffee616bbd1080e0ced7dbf",
+      "evidence_sha256": "28696b0c885a4541cb5fefc81b85a7c64bb690e1860e2bfa8f38cd19bf20acc0",
+      "plan_sha256": "cd41ecf1a1693e48a5b64795a339e8c721ea5cfaa2cd4e7efda66d6b0346fa84",
+      "apply_receipt_sha256": "6cd5dd7144026936fd1ec14d946aab7c3717f45b5a4a8cef7569827fba1bd6af",
+      "ok": true,
+      "native_write_exercised": true,
+      "published": false,
+      "automatic_delete_attempted": false,
+      "registry_promoted": false,
+      "baseline_sha256": "0562baa475b734a1948031abda922bc6e599fca2f65d2777aeccda8d4cea7ff9",
+      "post_state_sha256": "4b21c55443800f4a63b1be6aa629f3569b2b8c9fe676e9a74d80bfc3296530cd",
+      "post_profile_sha256": "f0f73b038ff9d3594e61db698649c58d492cd529ecdbac41a29c4c14546ff70c",
+      "recovery": {
+        "status": "restored",
+        "baseline_sha256": "0562baa475b734a1948031abda922bc6e599fca2f65d2777aeccda8d4cea7ff9",
+        "restored_protected_sha256": "0562baa475b734a1948031abda922bc6e599fca2f65d2777aeccda8d4cea7ff9",
+        "restored_profile_sha256": "485e54ce72c5dc22a1ffe95cfb565f143ecf4dd1ee6542354ab0c28452689e7c",
+        "existing_units_sha256": "a9d083422558a4a0afdad2af651c40b27ff1fc9c34e53ffff2f8e0a6fb9ae95e",
+        "retained_catalog_additions": 0
+      },
+      "drift_probe": {
+        "kind": "live_read_vs_stale_in_memory_baseline",
+        "rejected": true,
+        "write_calls": 0
+      },
+      "value_checks": [
+        {
+          "case": "unfiltered",
+          "row_count": 346,
+          "rows_sha256": "ea287845435f04ac4875e0c468577f0be753555ef8ddac182c304d0fbef0325c",
+          "filter_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+          "arithmetic_verified": true,
+          "six_shared_totals_equal": true,
+          "same_grain_rows_equal": null,
+          "filter_witness_verified": false
+        },
+        {
+          "case": "qici",
+          "row_count": 15,
+          "rows_sha256": "d3614800950ac876c44543f0cea85bbb90681d733eae0d675a88ce4d988f612a",
+          "filter_sha256": "aac9d4e15b70617139b37a0e32ee1f9fed124be366c8b74116e1f555f882b50c",
+          "arithmetic_verified": true,
+          "six_shared_totals_equal": true,
+          "same_grain_rows_equal": null,
+          "filter_witness_verified": true
+        },
+        {
+          "case": "xiaozu",
+          "row_count": 13,
+          "rows_sha256": "0d518894e8a53018ff985c811bff8aa569fc0ff7e4ca770a1c8f91bf4067b619",
+          "filter_sha256": "b43a3948003d08a14adaea2491e661ad2cf64c4772b70f2071e1d85d69be32b9",
+          "arithmetic_verified": true,
+          "six_shared_totals_equal": true,
+          "same_grain_rows_equal": null,
+          "filter_witness_verified": true
+        },
+        {
+          "case": "grade_1",
+          "row_count": 3,
+          "rows_sha256": "c6d43cd281dd30cbe12fef3965d6de6cef4d82d921c9d1f63f25661179bac6f5",
+          "filter_sha256": "d0e48227aaa1f9332b83ff048c323a37ad609860aa37739688c1c42dd12fc95e",
+          "arithmetic_verified": true,
+          "six_shared_totals_equal": true,
+          "same_grain_rows_equal": null,
+          "filter_witness_verified": true
+        },
+        {
+          "case": "dazu",
+          "row_count": 218,
+          "rows_sha256": "2e235f83a1282af11feaa685c009af6e229ae8d84725c831543af6e193e65c7d",
+          "filter_sha256": "f5a24b5f4a0f2a0af1e9bd52320ac02c1d21c50ded3eaea6f524b1b068d7dfce",
+          "arithmetic_verified": true,
+          "six_shared_totals_equal": true,
+          "same_grain_rows_equal": null,
+          "filter_witness_verified": true
+        }
+      ],
+      "retained_resources": [
+        {
+          "type": "formula",
+          "id": "customized_1049642556193136640",
+          "name": "班课退费率",
+          "status": "reused"
+        },
+        {
+          "type": "formula",
+          "id": "customized_1049642572902981632",
+          "name": "一对一客单价",
+          "status": "reused"
+        },
+        {
+          "type": "u_pivot",
+          "id": "unit_4198573086854287361",
+          "name": "分课程转化数据",
+          "status": "created"
+        }
+      ],
+      "orphaned_resources": [
+        {
+          "type": "u_pivot",
+          "id": "unit_4198573086854287361",
+          "name": "分课程转化数据",
+          "status": "created"
+        }
+      ],
+      "sandbox_reported_policy": {
+        "maturity": "unverified",
+        "write_policy": "blocked"
+      },
+      "write_observation_count": 7,
+      "forward_write_observation_count": 4,
+      "restore_write_observation_count": 3,
+      "recorded_http_status_counts": {
+        "200": 5
+      },
+      "http_status_not_recorded_count": 2,
+      "observations": [
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/model/customized/column/saveAndUpdate",
+          "payload_bytes": 312,
+          "payload_sha256": "7b4e8699923f3e7ec319b47389681d40b0c0d58d6a2c06f139167f25440be008",
+          "response_status": 200
+        },
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/config/update/unit",
+          "payload_bytes": 7196,
+          "payload_sha256": "6a11b7e732b8754726b65af312ec9e51f6ba63c197cd458ff532c6a9e2f19c11",
+          "response_status": 200
+        },
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/config/save/dashboardHtml",
+          "payload_bytes": 5166,
+          "payload_sha256": "1b488c0426b9487b4c637a3fed65d98464e30c52f6a17d2b08994e9a709ad21c",
+          "response_status": 200
+        },
+        {
+          "url_path": "/config/update/public/relation/unit",
+          "payload_sha256": "410c34e7b07ec4eb4e73184bd1f103587ee5cc450c35e8b4de41f37274de41ff"
+        },
+        {
+          "url_path": "/config/update/public/relation/unit",
+          "payload_sha256": "47ddd4573b2ba9250d48d28689057ef9271deaad8b579be198c489a87d4cfd30"
+        },
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/config/save/dashboardHtml",
+          "payload_bytes": 4365,
+          "payload_sha256": "d70147822dcfcaeee7e7d063ea1fded5180c29ca89c5e6d41fce895a0291c2bc",
+          "response_status": 200
+        },
+        {
+          "method": "POST",
+          "url_path": "/uanalysis-intelligence/model/customized/column/saveAndUpdate",
+          "payload_bytes": 308,
+          "payload_sha256": "e451075c62bc4c090a8a6d8d5f374a9701efcb16fdab48d69afeafadd89bac75",
+          "response_status": 200
+        }
+      ],
+      "stages": [
+        {
+          "stage": "receiving",
+          "status": "observed_after",
+          "before_sha256": "0562baa475b734a1948031abda922bc6e599fca2f65d2777aeccda8d4cea7ff9",
+          "expected_after_sha256": "628fd3b00dd5af5fafc3d685296eae5407906a200c76b9efc225e0398a4f0909"
+        },
+        {
+          "stage": "schema",
+          "status": "observed_after",
+          "before_sha256": "628fd3b00dd5af5fafc3d685296eae5407906a200c76b9efc225e0398a4f0909",
+          "expected_after_sha256": "bad75d8a12745bf66fe82a0dd9cf859e976d2b77cd3ab506490af8b03eda51ae"
+        },
+        {
+          "stage": "filters",
+          "status": "observed_after",
+          "before_sha256": "bad75d8a12745bf66fe82a0dd9cf859e976d2b77cd3ab506490af8b03eda51ae",
+          "expected_after_sha256": "4b21c55443800f4a63b1be6aa629f3569b2b8c9fe676e9a74d80bfc3296530cd"
+        },
+        {
+          "stage": "restore_filters",
+          "status": "observed_after",
+          "before_sha256": "4b21c55443800f4a63b1be6aa629f3569b2b8c9fe676e9a74d80bfc3296530cd",
+          "expected_after_sha256": "bad75d8a12745bf66fe82a0dd9cf859e976d2b77cd3ab506490af8b03eda51ae"
+        },
+        {
+          "stage": "restore_schema",
+          "status": "observed_after",
+          "before_sha256": "bad75d8a12745bf66fe82a0dd9cf859e976d2b77cd3ab506490af8b03eda51ae",
+          "expected_after_sha256": "628fd3b00dd5af5fafc3d685296eae5407906a200c76b9efc225e0398a4f0909"
+        },
+        {
+          "stage": "restore_receiving",
+          "status": "observed_after",
+          "before_sha256": "628fd3b00dd5af5fafc3d685296eae5407906a200c76b9efc225e0398a4f0909",
+          "expected_after_sha256": "0562baa475b734a1948031abda922bc6e599fca2f65d2777aeccda8d4cea7ff9"
+        }
+      ],
+      "formula_ids": {
+        "接量人力": "customized_1049637594293755905",
+        "人效": "customized_1049637619809255424",
+        "退费率": "customized_1049637602031636481",
+        "综合单效": "customized_1049637610954362881",
+        "班课退费率": "customized_1049642556193136640",
+        "一对一客单价": "customized_1049642572902981632"
+      },
+      "readback_summary": {
+        "new_unit_id": "unit_4198573086854287361",
+        "row_dimension_count": 4,
+        "measure_count": 14,
+        "ordered_column_count": 18,
+        "public_filter_leaf_count": 4,
+        "target_arrays_per_leaf": 4,
+        "target_array_count": 16,
+        "all_target_arrays_append_only_and_equal": true,
+        "field_ids_and_formula_dependency_ids_are_strings": true,
+        "full_post_state_matches_receipt_sha256": true,
+        "sandbox_verified_and_restored": true
+      },
+      "reviewed_conclusion": "Four forward write observations and three reverse-restoration observations exercised the complete dedicated transaction. Two existing course formulas were exactly reused. Five value cases passed arithmetic and six shared-total comparisons; four filtered cases also passed independent witnesses. The live-versus-stale-memory drift probe rejected with zero writes. Public filter relation, dashboardHtml and receiving formula were restored in reverse order to the protected baseline; the detached new unit remains an orphan. Two filter-relation observations omit HTTP status; observed_after stages and full-state hashes prove readback, and no HTTP 200 value is invented for them."
+    }
+  ],
+  "readback_contract": {
+    "config_and_values": [
+      "config/dashBoard",
+      "value/unit/detail",
+      "value/public/unit/relation/detail",
+      "value/unit"
+    ],
+    "catalog_and_release": [
+      "model/customized/column/list",
+      "model/subject/paramList",
+      "version/dashboard/searchPublishVersionList"
+    ],
+    "filter_option_endpoint": "value/filter",
+    "filter_option_endpoint_evidence": "Dedicated adapter and offline exact-leaf payload test; options are used only when a dimension-row witness is unavailable.",
+    "absolute_total_comparison_tolerance": "1e-6",
+    "unfiltered_filter_witness_required": false,
+    "same_grain_row_equality": "Not asserted by either live round: Round 3 records null for all five cases."
+  },
+  "review": "Stage 5 separately reviewed original Stage 4 Round 2 formula creation and automatic failure compensation, and Round 3 complete write/read/value/drift/restoration evidence. Approve only the exact dedicated Qingcheng operations draft capability as verified/allowlisted/full; no other capability or generic P4B operation is promoted.",
+  "limits": [
+    "Sandbox reports preserve historical unverified/blocked values and registry_promoted=false; the command never changes the registry.",
+    "Production Plan, draft Apply and Publish require separate authorizations, exact hashes, owner/target identity, live drift checks and single attempts.",
+    "This review is not a production Apply or Publish receipt and grants no remote execution authorization.",
+    "Only the fixed 18-column pivot, existing shared receiving formula, two exact course formulas and four public-filter leaves are covered.",
+    "Compensation stops on third or unreadable states; created formulas and detached or uncertain units are retained for manual cleanup, never automatically deleted.",
+    "Seven Round 3 observations include three restoration writes; two filter-relation observations have no recorded HTTP status.",
+    "Raw configurations, row data, filter values, cookies, credentials, tokens and browser state are excluded; only identities, hashes, counts, paths and conclusions are retained."
+  ]
+}

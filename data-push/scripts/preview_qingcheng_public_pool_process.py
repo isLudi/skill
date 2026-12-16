@@ -290,6 +290,15 @@ def _reminder_by_grade(level: str, rows: list[dict]) -> dict[str, list[dict]]:
             for grade in dict.fromkeys(row["年级"] for row in rows)}
 
 
+class NoEligibleRows(ValueError):
+    """A validated process slice yielded no rows for this report level."""
+
+    def __init__(self, period, snapshot):
+        super().__init__("No eligible rows in report block")
+        self.period = period
+        self.snapshot = snapshot
+
+
 def build(source: Path, supervisor_request: Path, consultant_request: Path, output: Path,
           config_path: Path = DEFAULT_CONFIG, levels: tuple[str, ...] = ("supervisor", "consultant")) -> dict:
     config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -324,6 +333,8 @@ def build(source: Path, supervisor_request: Path, consultant_request: Path, outp
             raise ValueError(f"Unexpected process reminder config for {level}")
         split_grade = config["channel_id"] == "private"
         grouped = _sort_process_rows(_aggregate(rows, level, request, split_grade=split_grade), split_grade=split_grade)
+        if not grouped:
+            raise NoEligibleRows(period, f"{source_dt} {source_hour}:00")
         columns = [c.strip() for c in request["report"]["process_display_order"].split("、")]
         process_png = output / f"{slug}_process.png"
         _table_image(grouped, columns, process_png, level, period, channel, split_grade=split_grade)

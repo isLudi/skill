@@ -16,7 +16,7 @@ P4A 只建立写能力证据和白名单，不把自然语言请求直接变成�
 
 通用 P4B `apply-dashboard-change` 仍只支持九类既有对象窄修改。`sync_existing_pivot_fields_from_same_model_source` 是独立注册的专用 draft 能力，仅可经 `sync-pivot-fields-draft` 和其独立 manifest/receipt 流程调用，不进入通用 ChangePlan Apply。透视表 `rebuild_pivot_unit_by_copy` 仍为 `sandbox_verified/sandbox_only`，不能进入生产 Apply。这不是开放式写权限：每类生产操作都受窄约束，必须绑定完整 Profile、精确 Hash、目标双读、写后回读、最终全量画像和恢复策略。
 
-Registry 共 46 项，其中 36 项 `verified/allowlisted`、3 项 `sandbox_verified/sandbox_only`、6 项 `blocked`、1 项 `separate_confirmation`。比例字段配置和转化率分母调整目前只有沙箱证据，因此保持 sandbox-only；不得将沙箱证据自动提升为生产能力。`replace_pivot_measure_fields` 为 `unverified/blocked`，目前只有本地契约与测试证据。P4C 的十三项创建操作使用 `taitan_dashboard_build_v1`、`transaction_class=creation_saga` 和 `recovery_policy=creation_saga_no_auto_delete`。既有局部筛选器仅开放单个 `showName` 标签修改。泛化 `update_component_filter`、既有组件 `bind_dataset`、模板克隆、移动文件夹和权限修改均阻断。详见 `references/dashboard_build_workflow.md`。
+Registry 共 48 项，其中 38 项 `verified/allowlisted`、6 项 `blocked`、3 项 `sandbox_verified/sandbox_only`、1 项 `separate_confirmation`。比例字段配置和转化率分母调整目前只有沙箱证据，因此保持 sandbox-only；不得将沙箱证据自动提升为生产能力。`replace_pivot_measure_fields` 为 `unverified/blocked`，目前只有本地契约与测试证据。P4C 的十三项创建操作使用 `taitan_dashboard_build_v1`、`transaction_class=creation_saga` 和 `recovery_policy=creation_saga_no_auto_delete`。既有局部筛选器仅开放单个 `showName` 标签修改。泛化 `update_component_filter`、通用 P4B `bind_dataset`、模板克隆、移动文件夹和权限修改均阻断；既有草稿的 SQL 数据集无损切换通过独立专用能力 `rebind_dashboard_dataset_draft` 执行。详见 `references/dashboard_build_workflow.md` 与 `references/dashboard_dataset_rebind_workflow.md`。
 
 `append_new_dataset_pivots_to_draft` 复用已有生产创建、计算列和草稿保存接口，仅允许给青橙已有草稿追加使用新数据集的行透视表。新模型只随新单元创建绑定，旧单元不可写。具体约束和验收见[草稿追加流程](dashboard_change_workflow.md#在已有青橙看板中追加使用新数据集的透视表)。
 
@@ -47,6 +47,18 @@ Registry 共 46 项，其中 36 项 `verified/allowlisted`、3 项 `sandbox_veri
 `align_sec_process_display_draft` 只允许在青橙 SEC 草稿的八张指定透视表中设置数字精度和下载按钮，并按明确表头选取潜客过程三表的现有指标。禁止修改公式、权限、其他组件或发布。详见[SEC 展示调整](dashboard_change_workflow.md#青橙-sec-过程表和数字展示)。
 
 <code>align_qingcheng_sec_call_metrics</code> 仅用于青橙 SEC 看板的两个既有通话计算列。固定草稿主题、公式 ID、三个使用方及全链路参照值，保留原有顺序及样式。需对比两期明细、合计及已发布版本，单独确认发布。详见[SEC 过程通话指标](dashboard_change_workflow.md#青橙-sec-过程通话指标)。
+
+## 青橙运营侧分课程透视表
+
+`append_qingcheng_ops_course_pivot_draft` 经 Stage 5 审阅真实 Stage 4 Round 2/3 证据，晋级为 `verified/allowlisted/full`。仅允许专用适配器处理 `qingcheng`、`lvshuai01`、`dashboard_4019042032853901313`、模型 2460、草稿 subject 219969：切换既有接量人力公式，创建或精确复用两项课程公式，追加固定 18 列透视表，并同步四叶子各四处目标数组。通用 P4B 九类白名单与其余 37 项 capability 状态不变。
+
+[脱敏证据](dashboard_qingcheng_ops_course_pivot_evidence_20261206.json) 保留两轮原件及 Plan/Receipt Hash。Round 2 覆盖两项公式真实创建、unit 请求 404 后接量公式恢复；Round 3 覆盖 7 条写入观测（4 条正向、3 条恢复）、5 项真实取值/筛选核验、零写入漂移拒绝及受保护基线 Hash 复原。两条筛选关系观测未记录 HTTP 状态，其成功依据为事务逐阶段精确回读；不补造 200 状态。
+
+Plan、草稿 Apply 和 Publish 保持独立授权、精确 Hash、实时漂移检查和单次尝试；本次晋级不代表生产已 Apply 或发布。新增公式与已解绑 unit 不自动删除，回执列出孤立资源。沙箱命令始终 `registry_promoted=false`，不能自动晋级。入口及恢复约束见[专用流程](dashboard_qingcheng_course_pivot_workflow.md)。
+
+## 既有看板 SQL 数据集切换
+
+`rebind_dashboard_dataset_draft` 经审阅 2026-12-06 真实沙箱正反向实证晋级为 `verified/allowlisted/full`，仅允许通过专用 `plan-dataset-rebind`、`verify-dataset-rebind-sandbox` 和 `apply-dataset-rebind` 执行，不扩大通用 P4B 九类白名单，通用 `bind_dataset` 继续阻断。切换流程严格校对被引用的全部物理列兼容性、拓扑序迁移自定义指标（等价复用、冲突阻断）、无损重映射组件五类字段组/公式定义/条件格式/局部筛选器、受影响全局筛选器关系及 `dashboardHtmlJson` 局部筛选 `filterConfigList`，写后核验完整画像、无关对象不变量、全组件实时 `/value/unit` 与正式版基线隔离，失败时按逆序补偿恢复并保留新建计算列。详见[数据集切换流程](dashboard_dataset_rebind_workflow.md)与[脱敏证据](dashboard_dataset_rebind_evidence_20261206.json)。
 
 ## 离线检查
 
