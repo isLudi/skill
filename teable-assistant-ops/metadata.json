@@ -1,0 +1,17 @@
+{
+  "version": "1.15.1",
+  "organization": "teable",
+  "authors": ["teable"],
+  "tags": ["database", "teable", "no-code", "automation", "routines", "app-builder", "media", "ai-tools"],
+  "abstract": "高途 AI 基座（GaoTu AI Foundation）— AI assistant skill for operating Teable databases: manage projects, tables, fields, views, records, public HTML publishing, automations, routines, media, and app workflows, including Feishu Bitable integration, with a safe read-before-write process.",
+  "engines": {
+    "teableCli": "0.6.54",
+    "node": ">=22.0.0"
+  },
+  "references": [
+    {
+      "title": "Teable (Baijia)",
+      "url": "https://os.baijia.com"
+    }
+  ]
+}

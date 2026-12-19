@@ -81,6 +81,10 @@
 | `apply-sec-calls` | Align and verify the two shared SEC process call measures. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `publish-sec-calls` | Align and verify the two shared SEC process call measures. | `publish` | `separate_publish_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `verify-sec-calls` | Align and verify the two shared SEC process call measures. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `plan-sec-process-period` | SEC process tabs only: share the period filter and use connected calls per outbound call. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `apply-sec-process-period` | SEC process tabs only: share the period filter and use connected calls per outbound call. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `publish-sec-process-period` | SEC process tabs only: share the period filter and use connected calls per outbound call. | `publish` | `separate_publish_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
+| `verify-sec-process-period` | SEC process tabs only: share the period filter and use connected calls per outbound call. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `plan-sec-columns` | Review the four SEC pivot headers, formulas and filters. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `apply-sec-columns` | Align the four SEC draft pivots with the reviewed field sheet. | `draft_write` | `exact_plan_hash_and_confirmation` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |
 | `plan-period-date-rebind` | Review one period filter and its charts' row dimensions without writes. | `remote_read_only` | `explicit_command` | [dashboard_change_workflow.md](dashboard_change_workflow.md) |

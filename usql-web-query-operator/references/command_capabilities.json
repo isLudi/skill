@@ -456,6 +456,30 @@
           "reference": "dashboard_change_workflow.md"
         },
         {
+          "name": "plan-sec-process-period",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "apply-sec-process-period",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "publish-sec-process-period",
+          "effect": "publish",
+          "authorization": "separate_publish_confirmation",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
+          "name": "verify-sec-process-period",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_change_workflow.md"
+        },
+        {
           "name": "plan-sec-columns",
           "effect": "remote_read_only",
           "authorization": "explicit_command",

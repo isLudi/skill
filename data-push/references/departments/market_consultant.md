@@ -5,7 +5,7 @@
 ## 当前资源
 
 - 本地渠道以 `config/channels.json` 中 `market_consultant/*` 为准；每个渠道拥有独立配置、入口、Windows 任务和状态目录。
-- 妙搭唯一登记部署为 `market_consultant/miaoda/cloud_data_push`，其中 `supervisor_koc_douyin_sync` workflow 对应当前主管播报；源码仍在 `C:\Users\Ludim\.codex\runtime\cloud-data-push-miaoda`，app 身份由该工程 `.spark/meta.json` 读回。
+- 妙搭唯一登记部署为 `market_consultant/miaoda/cloud_data_push`，其中 `supervisor_koc_douyin_sync` workflow 保留原主管播报原型；同名本地任务已退役，不再登记本地对照引用。源码仍在 `C:\Users\Ludim\.codex\runtime\cloud-data-push-miaoda`，app 身份由该工程 `.spark/meta.json` 读回。
 - 该妙搭工程目前是市场顾问部主管 KOC/抖音推送原型，不是通用跨部门宿主，也未因存在本地代码或 app 资产而自动接管 Windows 任务。
 
 ## 本部门所有的个性化规则

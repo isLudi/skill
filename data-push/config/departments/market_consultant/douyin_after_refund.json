@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "domain": "market_consultant",
+  "channel_id": "douyin_after_refund",
+  "channel": "抖音私信",
+  "adapter": "market-dashboard-text-v1",
+  "source": {
+    "dashboard_id": "dashboard_3759973841100165121",
+    "dashboard_name": "运营侧数据看板",
+    "unit_id": "unit_3793248921101189120",
+    "unit_name": "同渠道转化数据对比",
+    "model_id": 2310,
+    "metric_id": "customized_1052970553902829569",
+    "metric": "退后单效"
+  },
+  "report": {
+    "departments": ["市场部", "精品班学部", "青橙项目部"],
+    "period_rule": "current_iso_week_friday"
+  },
+  "sender": {
+    "identity": "bot",
+    "name": "管家",
+    "open_id": "ou_f3907e865135732c15a1dfce27828411",
+    "app_id": "cli_a976d53492fa1be6"
+  },
+  "targets": [
+    {"id": "group", "chat_id": "oc_49a9e5f6856916dacf08395a038bbd2a", "display_name": "数据需求对接", "enabled": true}
+  ],
+  "schedule": {
+    "kind": "weekly_random_windows", "enabled": true, "timezone": "Asia/Shanghai",
+    "iso_weekdays": [4, 5, 6, 7],
+    "windows": [["16:00", "18:19"], ["18:20", "20:39"], ["20:40", "22:59"]],
+    "windows_task_name": "Codex-Lark-Market-Douyin-AfterRefund",
+    "first_send_at": "2026-12-18T16:00:00+08:00", "hours": [], "prepare_minute": null, "send_minute": null
+  },
+  "state_dir": "C:/Users/Ludim/.codex/runtime/channel-broadcast-push/market_consultant/douyin_after_refund"
+}

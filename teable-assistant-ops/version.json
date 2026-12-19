@@ -1,0 +1,8 @@
+{
+  "skillName" : "teable-assistant-ops",
+  "repoName" : "teable-agent-skills",
+  "skillId" : "1818",
+  "version" : "V10",
+  "skillDescription" : "高途 AI 基座（GaoTu AI Foundation）—— 基于 Teable 构建的数据与应用底座。 Operate Teable projects (bases): tables, fields, views, records, SQL, automations, routines, apps, HTML publishing, images, scraping, data import/export and AI fill. Use for 高途 AI 基座, 高途AI基座, Teable, teable CLI, Teable-style IDs (bseXXX, tblXXX, fldXXX, recXXX, viwXXX), or these tasks in a Teable project. Also use for Teable Skill onboarding, including a first-use greeting without a concrete task, and requests to browse scenarios or examples. Also use to publish existing local static, frontend, or Node full-stack projects as Teable apps, or create, clone, develop and sync Teable app Git checkouts locally, including connecting those apps to Feishu Bitable with a user-owned Feishu app. For Teable pages and tools, guide app development (local/cloud, new/migrated) or explicit static sharing. In WorkBuddy, also use for native 大航海/数据集 or 本体 data sync, source access, and following a previously prepared sync approval or task.",
+  "slug" : "teable-agent-skills-teable-assistant-ops"
+}

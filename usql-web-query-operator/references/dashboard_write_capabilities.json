@@ -1891,6 +1891,73 @@
       ]
     },
     {
+      "operation": "align_qingcheng_sec_process_period",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "creation_saga",
+      "recovery_policy": "creation_saga_no_auto_delete",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.sec_process_period.cmd_sec_period",
+      "write_endpoints": [
+        "config/update/public/relation/unit",
+        "model/customized/column/saveAndUpdate",
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "value/public/unit/relation/detail",
+        "model/customized/column/list",
+        "model/subject/paramList"
+      ],
+      "evidence": [
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
+          "note": "Reviewed production writers for unit configuration, formula, public relation and dashboard schema."
+        },
+        {
+          "source_path": "references/dashboard_build_evidence_20260718.json",
+          "source_sha256": "7eaf0c07395f8271c30da9dd04d3b1de78c2714583a4a2725e4d34f4bd422e3c",
+          "note": "Native public relation request and three-target readback. No general permission to create or edit other components."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/channel_tabs.py",
+          "source_sha256": "0ee7c6f6ee8ff71af6d2d8a6dea0b3c6516b7bbf2de58b0a462182b1d577fa7d",
+          "note": "Production tab targets with both native public-filter representations and confirmed readback."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_calls.py",
+          "source_sha256": "722ec2b3cd060f545c6ac6927759d7c447d89051d6aff2a89825cfa87fa90635",
+          "note": "Verified SEC protected metrics, shared formula write and independently confirmed publication protocol."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_process_display.py",
+          "source_sha256": "53c1397f7f40ecfc5e3e4ac2c2812fc622db586c379277eef0487ee437e398ce",
+          "note": "Exact eight SEC pivots and original header, download and version identities."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_process_period.py",
+          "source_sha256": "b6e4b663d617bcf16eaa2cd15f4b551fe04f3031ec1bf9b2790205c1d57484f8",
+          "note": "Change only the existing SEC call rate and promote the three qici filters to one native dynamic period control."
+        },
+        {
+          "source_path": "tests/test_sec_process_period.py",
+          "source_sha256": "9ef1599a21580a2933ac436177e8a4ab2871b88b4db7918e7d9545f4a214a304",
+          "note": "Target binding, zero denominator, weighted totals, plan integrity and recovery drift tests."
+        }
+      ],
+      "limitations": [
+        "Only the fixed SEC process pivots, model 3791 subject 223079 and existing connection calculation. Preserve all other metrics, filters, and the full chain.",
+        "One public period allocated with exact three targets. Verify two periods, rates and other columns. Do not delete detached resources. Compensate only exact modifications.",
+        "Draft only. Publication needs independent approval and a verified receipt with the current registry."
+      ]
+    },
+    {
       "operation": "append_market_outbound_2h_draft",
       "phase": "draft",
       "maturity": "verified",
@@ -2312,7 +2379,7 @@
       "evidence": [
         {
           "source_path": "references/dashboard_dataset_rebind_evidence_20261206.json",
-          "source_sha256": "c2eae09b2513cd144fa334c851f11357b98524566bb2c7875f3f512dfd984824",
+          "source_sha256": "b19601b818736c8b54704802d8868ca57bf150092d0bc67b1c33c5b5ff8188df",
           "note": "Reviewed live sandbox verification on dashboard_4198763863865757697: 38/38 HTTP 200 writes (20 formulas, 6 units, 1 five-leaf public filter relation, schema filterConfigList), 12/12 live /value/unit data_ready checks, zero-write drift refusal, and exact baseline profile SHA-256 restoration."
         },
         {
@@ -2340,5 +2407,5 @@
       ]
     }
   ],
-  "registry_sha256": "253801c3f13e6749e5a8fbd94321acf7bc44fcddf1232b9314aa54a2a4933bb4"
+  "registry_sha256": "5278bf26cd78e94b13074ac07da300d1cc7c75fa8d2bdcdfa040f9a3596c852a"
 }

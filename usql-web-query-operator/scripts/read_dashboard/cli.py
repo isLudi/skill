@@ -32,6 +32,7 @@ from .commands.sec_columns import cmd_sec_columns
 from .commands.sec_daily_tabs import cmd_sec_daily_tabs
 from .commands.sec_process_display import cmd_sec_process_display
 from .commands.sec_calls import cmd_sec_calls
+from .commands.sec_process_period import cmd_sec_period
 from .commands.design_dashboard import cmd_design_dashboard
 from .commands.edit_public_filters import cmd_edit_public_filters
 from .commands.plan_dashboard_change import cmd_plan_dashboard_change
@@ -561,8 +562,10 @@ def build_parser() -> argparse.ArgumentParser:
     process_apply = subparsers.add_parser("apply-sec-process-display", help="Apply the exact SEC presentation plan to draft and compare filtered values.")
     calls = {mode: subparsers.add_parser(f"{mode}-sec-calls", help="Align and verify the two shared SEC process call measures.")
              for mode in ("plan", "apply", "publish", "verify")}
+    periods = {mode: subparsers.add_parser(f"{mode}-sec-process-period", help="SEC process tabs only: share the period filter and use connected calls per outbound call.")
+               for mode in calls}
     for append_parser in (append_plan, append_apply, dataset_plan, dataset_apply, tabs_plan, tabs_apply, sec_plan, sec_apply,
-                          daily_plan, daily_apply, process_plan, process_apply, *channels, *calls.values()):
+                          daily_plan, daily_apply, process_plan, process_apply, *channels, *calls.values(), *periods.values()):
         append_parser.add_argument("--dashboard-id", required=True)
         append_parser.add_argument("--expected-dashboard-name", required=True)
         domains = ["market_consultant", "qingcheng"] if append_parser in (append_plan, append_apply) else ["qingcheng"]
@@ -583,12 +586,13 @@ def build_parser() -> argparse.ArgumentParser:
     for key in SELECTION_KEYS:
         if key not in {"dashboard_id", "expected_dashboard_name"}:
             append_plan.add_argument("--" + key.replace("_", "-"), required=True)
-    for mode, command in calls.items():
-        command.set_defaults(func=cmd_sec_calls, mode=mode)
+    for mode, command in (*calls.items(), *periods.items()):
+        command.set_defaults(func=cmd_sec_calls if command in calls.values() else cmd_sec_period, mode=mode)
         if mode == "plan":
             command.add_argument("--period", action="append", required=True, help="Repeat for two populated periods.")
         if mode in ("publish", "verify"):
-            command.add_argument("--draft-registry", type=Path, help="Archived registry for the reviewed first SEC draft.")
+            if command in calls.values():
+                command.add_argument("--draft-registry", type=Path, help="Archived registry for the reviewed first SEC draft.")
             command.add_argument("--release-registry-sha256", required=True)
             command.add_argument("--plan", type=Path, required=True)
             command.add_argument("--plan-sha256", required=True)
@@ -596,7 +600,7 @@ def build_parser() -> argparse.ArgumentParser:
             command.add_argument("--receipt-sha256", required=True)
         if mode == "publish":
             command.add_argument("--confirm-publish", action="store_true", required=True)
-    for command in (append_apply, tabs_apply, sec_apply, daily_apply, process_apply, calls["apply"]):
+    for command in (append_apply, tabs_apply, sec_apply, daily_apply, process_apply, calls["apply"], periods["apply"]):
         command.add_argument("--plan", type=Path, required=True)
         command.add_argument("--plan-sha256", required=True)
         command.add_argument("--confirm-production-write", action="store_true", required=True)

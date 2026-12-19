@@ -20,6 +20,9 @@ _shared/text2sql_core/config/*.json text eol=lf
 usql-web-query-operator/references/*.json text eol=lf
 usql-web-query-operator/scripts/read_dashboard/** text eol=lf
 usql-web-query-operator/tests/** text eol=lf
+teable-assistant-ops/** text eol=lf
+# Preserve intentional Markdown hard breaks in the upstream API reference.
+teable-assistant-ops/api-reference/*.md whitespace=-blank-at-eol
 
 # Hash-bound report wrappers must reproduce on Windows deployment machines.
 qingcheng-dashboard-sql/references/fixed_queries/*.sql text eol=lf

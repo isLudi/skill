@@ -17,6 +17,7 @@
     "market_consultant/localization_advisor_bundle": "departments/market_consultant/localization_advisor_bundle.json",
     "market_consultant/high_school_supervisor_bundle": "departments/market_consultant/high_school_supervisor_bundle.json",
     "market_consultant/douyin_advisor_bundle": "departments/market_consultant/douyin_advisor_bundle.json",
+    "market_consultant/douyin_after_refund": "departments/market_consultant/douyin_after_refund.json",
     "market_consultant/supervisor_chenruichun": "departments/market_consultant/supervisor_chenruichun.json",
     "market_consultant/bstation_grade9_supervisor": "departments/market_consultant/bstation_grade9_supervisor.json",
     "market_consultant/bstation_grade9_advisor": "departments/market_consultant/bstation_grade9_advisor.json"

@@ -427,6 +427,12 @@ Apply 需传 `--plan`、`--plan-sha256` 和 `--confirm-production-write`。仅�
 
 `publish-sec-calls` 需单独授权。传相同的计划及哈希、`--apply-receipt`、`--receipt-sha256`、`--release-registry-sha256`、`--confirm-publish` 和独立输出路径。发布前使用已加载页面的 htmlId 两次校验实际提交配置。首版已验收草稿跨发布适配器修订时额外传 `--draft-registry`，验证原登记表的固定哈希、当前登记表哈希和除本适配器源码外的全部证据与策略相同。该版本衔接不适用于草稿写入。发布后核实全量版本 ID、配置和两期数值。`verify-sec-calls` 使用相同计划及草稿回执，不传发布确认，只回读已获成功响应的版本。
 
+### 青橙 SEC 过程三表共享期次
+
+`plan-sec-process-period` 只在已登记的 SEC 看板上核对模型 3791 三个页签、原有三个独立期次、共享接通率和其余五张全链路表。传 `--domain qingcheng`、`--dashboard-id`、`--expected-dashboard-name`、`--output`，另传两次 `--period`。固定把接通率改为累计接通次数除以累计外呼次数，零外呼显示 0。按行与合计核对原始通次和其余 12 项指标。独立期次合并到容器上方的一个原生公共筛选器，动态选择最新一期。
+
+`apply-sec-process-period` 另传 `--plan`、`--plan-sha256` 和 `--confirm-production-write`。锁内核对完整基线和生产能力，登记单次尝试。失败时仅对精确匹配本次改动的原有配置执行恢复并复核原画像。新建的筛选器不自动删除，检查回执中的资源状态和标识。独立授权后 `publish-sec-process-period` 使用相同计划及哈希、`--apply-receipt`、`--receipt-sha256`、`--release-registry-sha256` 和 `--confirm-publish`。保存和发布分别使用独立输出路径。`verify-sec-process-period` 不带发布确认，只校验已有发布回执对应的线上版本、绑定和数据。
+
 ### 青橙 SEC 过程表和数字展示
 
 `plan-sec-process-display` 与 `apply-sec-process-display` 仅支持登记的青橙 SEC 看板。两条命令均指定 `--domain qingcheng`、`--dashboard-id`、`--expected-dashboard-name`、`--headers`、`--day`、`--period` 和独立的 `--output`。headers 为已核对的飞书表头，包含 sheet_id、range 和依序排列的 columns。仅在 3791 三表原位选取 B2 至 N2 对应的 13 个原有指标，并按原字段 ID 保留公式和样式。3180 五表全部保留。百分比、外呼频次和户均通时显示一位小数，其余指标显示整数。

@@ -3,6 +3,10 @@
 
 def adapter_for(definition):
     key = (definition["domain"], definition["adapter"])
+    if key == ("market_consultant", "market-dashboard-text-v1"):
+        from ..domains.market_consultant import douyin_after_refund
+        douyin_after_refund.validate_definition(definition)
+        return douyin_after_refund
     if key == ("market_consultant", "market-bstation-grade9-v1"):
         from ..domains.market_consultant import bstation_grade9_adapter
         bstation_grade9_adapter.validate_definition(definition)

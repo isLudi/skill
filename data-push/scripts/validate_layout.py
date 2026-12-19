@@ -106,6 +106,7 @@ def validate(root=SKILL_ROOT):
             schedule = definition.get("schedule", {})
             if schedule.get("enabled"):
                 if (definition.get("adapter"),schedule.get("kind")) in {
+                        ("market-dashboard-text-v1","weekly_random_windows"),
                         ("market-grade-bundle-v2","grade_bundle_twice_daily"),
                         ("market-bstation-grade9-v1","grade_bundle_twice_daily"),
                         ("market-highschool-channel-v1","grade_bundle_twice_daily"),

@@ -26,6 +26,8 @@
 !*.svg
 !usql-web-query-operator/assets/oes_credentials.env.example
 !usql-web-query-operator/assets/oes_install.cmd
+!teable-assistant-ops/scripts/**/*.mjs
+!teable-assistant-ops/scripts/**/*.sh
 
 # Environment and secrets
 .env
@@ -67,3 +69,4 @@ storageState*
 *.pem
 *.p12
 *.crt
+!teable-assistant-ops/guides/secret-guide.md

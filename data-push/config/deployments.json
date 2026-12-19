@@ -15,7 +15,6 @@
       "workflows": {
         "supervisor_koc_douyin_sync": {
           "contract_ref": "departments/market_consultant/supervisor_koc_douyin_sync.md",
-          "source_channel_ref": "market_consultant/supervisor_koc_douyin_sync",
           "module_root": "server/modules/cloud-push-demo",
           "automation_namespace": "supervisor-koc-douyin",
           "ledger_namespace": "cloud_push_demo",

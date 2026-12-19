@@ -427,6 +427,9 @@ def export(mode: str, link_map):
     records = []
     for channel_ref, relative_path in registry["channels"].items():
         config = _load(CONFIG_ROOT / relative_path)
+        if config.get("adapter") == "market-dashboard-text-v1":
+            # Dashboard OCR has no Base producer or operator registry record.
+            continue
         if config.get("adapter") in {"market-grade-bundle-v2", "market-highschool-channel-v1"}:
             from lark_delivery.domains.market_consultant.registry_export import records as grouped_records
             records.extend(grouped_records(channel_ref, config, mode, link_map))

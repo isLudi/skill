@@ -1,0 +1,284 @@
+[
+  {
+    "id": "amazon_product",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "amazon_product_reviews",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "amazon_product_search",
+    "inputs": [
+      "keyword",
+      "url"
+    ]
+  },
+  {
+    "id": "walmart_product",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "walmart_seller",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "ebay_product",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "homedepot_products",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "zara_products",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "etsy_products",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "bestbuy_products",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "linkedin_person_profile",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "linkedin_company_profile",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "linkedin_job_listings",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "linkedin_posts",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "linkedin_people_search",
+    "inputs": [
+      "url",
+      "first_name",
+      "last_name"
+    ]
+  },
+  {
+    "id": "crunchbase_company",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "zoominfo_company_profile",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "instagram_profiles",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "instagram_posts",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "instagram_reels",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "instagram_comments",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "facebook_posts",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "facebook_marketplace_listings",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "facebook_company_reviews",
+    "inputs": [
+      "url",
+      "num_of_reviews"
+    ]
+  },
+  {
+    "id": "facebook_events",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "tiktok_profiles",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "tiktok_posts",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "tiktok_shop",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "tiktok_comments",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "google_maps_reviews",
+    "inputs": [
+      "url",
+      "days_limit"
+    ],
+    "defaults": {
+      "days_limit": "3"
+    }
+  },
+  {
+    "id": "google_shopping",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "google_play_store",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "apple_app_store",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "reuter_news",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "github_repository_file",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "yahoo_finance_business",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "x_posts",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "x_profile_posts",
+    "inputs": [
+      "url",
+      "start_date",
+      "end_date"
+    ],
+    "defaults": {
+      "start_date": "",
+      "end_date": ""
+    }
+  },
+  {
+    "id": "zillow_properties_listing",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "booking_hotel_listings",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "youtube_profiles",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "youtube_comments",
+    "inputs": [
+      "url",
+      "num_of_comments"
+    ],
+    "defaults": {
+      "num_of_comments": "10"
+    }
+  },
+  {
+    "id": "youtube_videos",
+    "inputs": [
+      "url"
+    ]
+  },
+  {
+    "id": "reddit_posts",
+    "inputs": [
+      "url"
+    ]
+  }
+]
