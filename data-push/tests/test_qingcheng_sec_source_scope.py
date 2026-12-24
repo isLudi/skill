@@ -144,15 +144,19 @@ def test_zero_sec_rows_skip_without_building_empty_message(monkeypatch, tmp_path
 def test_current_period_snapshot_requires_the_complete_base_revision(monkeypatch, tmp_path):
     rows = _rows(["SEC", "SEC"])
     audit = {**_audit(2), "period_row_count": 2, "execution_id": 77}
-    monkeypatch.setattr(sec, "latest_completed_process_audit", lambda *_: audit)
+    from qingcheng_sec_source import diagnostic_writer_snapshot
+    from lark_delivery.integrations.push_platform import shared_base_snapshot
+    def diagnostic():
+        return diagnostic_writer_snapshot(PERIOD, sec._config(), latest_audit=lambda *_: audit,
+                                          fetch_records=read, retry_transport=lambda f: f(),
+                                          shared_snapshot=shared_base_snapshot)
 
     def read(*_, **kwargs):
         assert kwargs["filter_json"]["conditions"] == [["期次", "==", PERIOD]]
         kwargs["audit"].update(rev=42, pages=2, records_count=len(rows), has_more=False)
         return rows
 
-    monkeypatch.setattr(sec, "_fetch_view_records", read)
-    verified = sec._latest_verified_snapshot(PERIOD, sec._config())
+    verified = diagnostic()
     assert (verified["base_revision"], verified["base_pages"]) == (42, 2)
     _fetch_stub(monkeypatch, rows, rev=43)
     with pytest.raises(ValueError, match="revision differs from the complete period snapshot"):
@@ -160,4 +164,4 @@ def test_current_period_snapshot_requires_the_complete_base_revision(monkeypatch
     rows.pop()
     monkeypatch.setenv("CODEX_PUSH_COORDINATOR_ROOT", str(tmp_path / "fresh-coordinator"))
     with pytest.raises(ValueError, match="does not match the completed writer audit"):
-        sec._latest_verified_snapshot(PERIOD, sec._config())
+        diagnostic()

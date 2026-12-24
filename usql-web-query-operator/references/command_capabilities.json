@@ -570,6 +570,78 @@
           "reference": "dashboard_write_capabilities.md"
         },
         {
+          "name": "plan-qingcheng-ops-advisor-rate",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "apply-qingcheng-ops-advisor-rate",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "publish-qingcheng-ops-advisor-rate",
+          "effect": "publish",
+          "authorization": "separate_publish_confirmation",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "verify-qingcheng-ops-advisor-rate",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "plan-qingcheng-sec-3791-call-rate",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "apply-qingcheng-sec-3791-call-rate",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "publish-qingcheng-sec-3791-call-rate",
+          "effect": "publish",
+          "authorization": "separate_publish_confirmation",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "verify-qingcheng-sec-3791-call-rate",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "plan-qingcheng-order-rate-titles",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "apply-qingcheng-order-rate-titles",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "publish-qingcheng-order-rate-titles",
+          "effect": "publish",
+          "authorization": "separate_publish_confirmation",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
+          "name": "verify-qingcheng-order-rate-titles",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_rates_workflow.md"
+        },
+        {
           "name": "plan-market-pace-rates",
           "effect": "remote_read_only",
           "authorization": "explicit_command",

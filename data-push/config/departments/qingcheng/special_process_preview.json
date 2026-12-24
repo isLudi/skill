@@ -63,6 +63,7 @@
     {
       "id": "special_private",
       "name": "私域",
+      "secondary_channels": ["私域表单", "私域品效", "表单浙江", "表单江苏", "表单本地化"],
       "operator_record_id": "recvwk1kzL4vtb"
     },
     {

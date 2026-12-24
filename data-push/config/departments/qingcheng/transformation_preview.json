@@ -47,15 +47,25 @@
     "total_row": "sum_detail_then_recalculate_ratios",
     "number_format": "带班人数、有效线索、综合营收、退费金额、净收款取整数；比率保留一位小数百分比；单效、人效、平均成交周期保留一位小数；联报率以一位小数数值显示（人均科次，如 1.2、2.0、4.3），不使用百分比"
   },
-  "metric_definitions_note": "青橙指标：综合人头转化率=sum(成交人头)/有效线索；综合订单转化率=sum(报科数)/有效线索（报科数=2460 pay_sub科目人次）；当期单效=sum(当期收款)/有效线索；综合单效=sum(净收款)/有效线索；人效=sum(净收款)/带班人数；联报率=sum(报科数)/sum(成交人头)；破蛋率=同范围内先按顾问账号汇总营收，再以营收>0的顾问去重人数/顾问去重总人数（2026-11-22用户确认，已替代podan/有效线索；营收使用收款，不扣退费）；平均成交周期=sum(成交周期天数分子)/sum(成交周期成交人数分母)。",
+  "metric_definitions_note": "青橙指标：综合人头转化率=sum(成交人头)/有效线索；综合订单转化率=sum(报科数)/有效线索（报科数=2460 pay_sub科目人次）；当期单效=sum(当期收款)/有效线索；综合单效=sum(净收款)/有效线索；人效=sum(净收款)/带班人数；联报率=sum(报科数)/sum(成交人头)；破蛋率=本期过程顾问与同范围往期财务补挂顾问的有效账号并集内，综合营收>0的顾问去重人数/顾问去重总人数（2026-12-20确认；收款不扣退费）；平均成交周期=sum(成交周期天数分子)/sum(成交周期成交人数分母)。",
   "advisor_breakthrough_rate": {
-    "confirmed_on": "2026-11-22",
+    "confirmed_on": "2026-12-20",
     "numerator": "同范围内按顾问账号汇总收款后，营收严格大于0的顾问去重人数",
-    "denominator": "同范围顾问账号去重总人数，沿用本报表现有顾问范围及展示门槛",
+    "denominator": "同一已展示分组中，本期过程顾问与该交易期次往期财务补挂顾问的有效账号并集，零营收顾问也计入；保留原渠道、年级、主管及展示门槛。",
     "revenue_field": "收款",
     "account_field": "顾问账号",
-    "total_rule": "合并明细范围的顾问账号和各账号营收后重新计人，不相加各年级人数、不平均百分比",
-    "raw_customer_podan_used": false
+    "total_rule": "合并各已展示分组的破蛋率顾问账号及各账号营收，重新去重计算；与带班人数使用的过程账号集合分开。",
+    "raw_customer_podan_used": false,
+    "population_sources": [
+      "process",
+      "conversion_finance_only"
+    ],
+    "excluded_accounts": [
+      "",
+      "0",
+      "未分配账号",
+      "未分配顾问"
+    ]
   },
   "transformation_bars": {
     "首节到课率": {
@@ -140,7 +150,8 @@
       "id": "private",
       "name": "私域",
       "match": {
-        "一级渠道": "私域"
+        "一级渠道": "私域",
+        "渠道": ["私域表单", "私域品效", "表单浙江", "表单江苏", "表单本地化"]
       },
       "split_grade": true,
       "supervisor_request": "private_supervisor_request.json",
@@ -253,7 +264,9 @@
         "consultant": {
           "target_chat_id": "oc_7e4ac041d00e583b49749b9a0d01a64c",
           "level": "顾问",
-          "minimum_effective_leads": 3
+          "minimum_effective_leads": 3,
+          "scheduled": false,
+          "pause_reason": "2026-12-24确认：青橙本地化伙伴群只发过程数据。"
         }
       },
       "note": "2026-10-01 配置：主管=Base recvwjZaMMix5H（已上线）→ 青橙-河南本地化项目，按年级分块（layout 与过程一致），提醒沿用过程样式——不 @ 主管、点名综合单效较高年级（reminder_mode=grade_text：按年级聚合综合单效取最高、并列全列）；顾问=Base recvwjX409k8f2（草稿）→ 🍊青橙河南本地化伙伴，minimum 3、按年级前三名 @。20261002期转化表 305 行（全为河南本地化），收款 ¥11,600/人头 1/报科 4 全部在高三（张卫卫11 净收款 ¥11,600），高一/高二为 0。2026-10-01 20:07 用户指令两群手动推送一次（主管 om_x100b64d09c384ca0de23c98adb28428、顾问 om_x100b64d09d0598a8de2b29067042357，均 verified）。",

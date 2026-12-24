@@ -4,9 +4,9 @@ import hashlib
 import html
 from pathlib import Path
 
+from ...common.push_policy import current, scoped
 from ...core import catalog
-from ...integrations.push_platform import shared_base_snapshot
-from . import immediate, scheduler, volume_report as volume
+from . import market_snapshot, volume_report as volume
 from .grade_bundle_source import fingerprint, save
 from .window import TZ
 
@@ -51,7 +51,8 @@ def schedule_config(definition, target):
     validate_definition(definition)
     if target not in definition['targets']:
         raise ValueError('Volume target is not registered')
-    binding = catalog.market_volume_binding(definition['volume_report'])
+    binding = (definition['volume_report'].get('upstream', {}) if current() else
+               catalog.market_volume_binding(definition['volume_report']))
     return {**definition['schedule'], 'domain':'market_consultant', 'channel_id':definition['channel_id'],
         'channel_key':'market_consultant/'+definition['channel_id'], 'target_id':target['id'],
         'chat_id':target['chat_id'], 'chat_name':target['display_name'], 'base_as':definition['base_identity'],
@@ -60,36 +61,26 @@ def schedule_config(definition, target):
         'volume_report':{**definition['volume_report'], 'upstream':binding}}
 
 
+@scoped
 def prepare(definition, target, *, state_dir=None, slot=None, period=None, report_type='auto', **_unused):
     if report_type != 'auto':
         raise ValueError('Volume supports only its configured volume report')
     cfg = schedule_config(definition, target)
-    source_slot = slot or immediate.latest_upstream_slot(datetime.now(TZ))
-    evidence = scheduler.volume_upstream_ready(cfg, source_slot)
-    publication = immediate.verify_publication(cfg)
+    source_slot = slot or datetime.now(TZ)
     directory = Path(state_dir or definition['state_dir'])
     directory.mkdir(parents=True, exist_ok=True)
-    import argparse
-    records, audit = shared_base_snapshot(
-        {'domain': 'market_consultant', 'kind': 'volume', 'base_token': definition['source']['base_token'],
-         'table_id': definition['source']['raw_table_id'], 'identity': cfg['base_as'], 'fields': volume.VOLUME_FIELDS},
-        {'execution_id': evidence['execution_id'], 'periods': evidence['periods'], 'total': evidence['total'],
-         'binding': fingerprint(cfg['upstream'])},
-        lambda: volume._read_table(definition['source']['base_token'], definition['source']['raw_table_id'],
-                                   volume.VOLUME_FIELDS, argparse.Namespace(base_as=cfg['base_as'], timeout=60, max_pages=100)))
-    periods = sorted({volume._text(row, '期次') for row in records})
-    if (audit.get('has_more') is not False or audit.get('rev') is None
-            or len(records) != evidence['total'] or periods != sorted(evidence['periods'])):
-        raise ValueError('Volume Base snapshot differs from complete producer evidence')
+    expected, records, audit = market_snapshot.volume_snapshot(
+        definition['volume_report'], cfg['base_as'], source_slot, volume.VOLUME_FIELDS)
+    if period is not None and period != expected:
+        raise ValueError('Volume period must match the latest available channel period')
+    period = expected
     rule = definition['volume_report']['channel_rule']
-    latest_period = volume.latest_period(records, rule)
-    if period is not None and period != latest_period:
-        raise ValueError('Volume period must match the latest available source period')
-    period = latest_period
     rows, _channels, _dimensions = volume.aggregate_volume(records, period, rule)
     included = definition['volume_report'].get('included_grades')
     if included:
         rows = [row for row in rows if row['年级'] in included]
+    if not rows:
+        raise market_snapshot.EmptyVolume("No configured grades have volume rows")
     image = directory/('app-volume.png' if definition['channel_id']=='app_volume' else 'outbound-volume.png')
     geometry = volume.render_image(rows, image, columns=definition['volume_report'].get('display_columns'))
     comparable = [row for row in rows if row['量级完成度'] is not None]
@@ -104,9 +95,8 @@ def prepare(definition, target, *, state_dir=None, slot=None, period=None, repor
         'directory':str(directory), 'period':period, 'section':'volume', 'component_ids':[component_id],
         'artifact_protocol':'market-volume-artifacts-v1', 'artifacts':[artifact], 'rows':rows,
         'opening':opening, 'closing':closing, 'message_title':opening,
-        'snapshot':[evidence['dt'], evidence['hour']],
-        'source':{'source_slot':source_slot.isoformat(), 'evidence':evidence, 'publication':publication,
-            'read_audit':audit, 'upstream_binding_sha256':fingerprint(cfg['upstream'])},
+        'snapshot':None,
+        'source':{'source_slot':source_slot.isoformat(), 'evidence':{'mode':'base_first'}, 'read_audit':audit},
         'outcomes':{component_id:{'status':'prepared','channel':definition['channel']}}}
     save(directory/'context.json', context)
     return context
@@ -141,17 +131,11 @@ def guard(context):
     definition = catalog.load_channel('market_consultant/'+context['definition']['channel_id'])
     if fingerprint(definition) != context['definition_sha256']:
         raise ValueError('Volume definition changed after preparation')
-    cfg = schedule_config(definition, context['target'])
-    if fingerprint(cfg['upstream']) != context['source']['upstream_binding_sha256']:
-        raise ValueError('Approved volume binding changed after preparation')
-    slot = datetime.fromisoformat(context['source']['source_slot'])
-    latest = scheduler.volume_upstream_ready(cfg, slot)
-    if latest['execution_id'] != context['source']['evidence']['execution_id']:
-        raise ValueError('Volume execution changed after preparation')
-    immediate.verify_publication(cfg)
-    volume.assert_current_revisions({'base_token':definition['source']['base_token'],
-        'revision_sources':[{'table_id':definition['source']['raw_table_id'],'field':'期次',
-            'rev':context['source']['read_audit']['rev']}]}, cfg)
+    audit = context['source']['read_audit']
+    if (audit.get('period_selection') != 'latest_available'
+            or audit.get('selected_period') != context['period']
+            or datetime.fromisoformat(context['source']['source_slot']).date() != datetime.now(TZ).date()):
+        raise ValueError('Volume snapshot period proof expired or missing')
 
 
 def schedule(definition, target, *, preflight=False):

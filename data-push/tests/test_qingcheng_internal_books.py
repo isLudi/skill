@@ -118,7 +118,7 @@ def test_invalid_partner_channel_state_does_not_block_siblings(monkeypatch,tmp_p
         if failure == "request" and entry["id"] == "partner_jiangsu_live":
             raise ValueError("one malformed channel request")
     monkeypatch.setattr(partner,"_validate_entry",validate)
-    monkeypatch.setattr(partner,"_upstream_audit",lambda *args:{"raw_channel_counts":{"河南APP":10,"武汉图书":10}})
+    monkeypatch.setattr(partner.sources, "process_audit",lambda *args:{"raw_channel_counts":{"河南APP":10,"武汉图书":10}})
     monkeypatch.setattr(partner,"_source",lambda *args:([{"渠道":"河南APP"}],{"rev":1,"snapshot":["20261013","10"]}))
     monkeypatch.setattr(partner,"_expected",lambda *args:1)
     monkeypatch.setattr(partner,"_build",lambda *args:{})
@@ -142,7 +142,6 @@ def test_conversion_send_failure_does_not_stop_other_channels(monkeypatch,tmp_pa
         return {"status":"sent_verified"}
     monkeypatch.setattr(books,"deliver",lambda *args:send("internal_books"))
     monkeypatch.setattr(conversion,"_send_group",lambda channel,*args:send(channel))
-    monkeypatch.setattr(conversion,"probe_revision",lambda *args,**kwargs:1)
     monkeypatch.setattr(conversion,"_probe_conversion_rev",lambda *args:2)
     conversion._deliver_groups(batch,result,tmp_path,SLOT)
     assert sent == ["internal_books","partner_local"]
@@ -159,7 +158,8 @@ def test_conversion_prepare_failure_does_not_stop_later_channel(monkeypatch,tmp_
     monkeypatch.setattr(books,"prepare",lambda *args:{"process_snapshot":"20261010 11:00","conversion_snapshot":"20261010 11:00"})
     monkeypatch.setattr(conversion,"_index",lambda *args:None)
     result = conversion.run(period_date="20261009",output=tmp_path,audience="standard")
-    assert result["channels"]["partner_local"]["groups"]["consultant"]["status"] == "blocked_prepare"
+    assert result["channels"]["partner_local"]["groups"]["supervisor"]["status"] == "blocked_prepare"
+    assert "consultant" not in result["channels"]["partner_local"]["groups"]
     assert result["channels"]["internal_books"]["groups"]["consultant"]["status"] == "prepared"
 
 

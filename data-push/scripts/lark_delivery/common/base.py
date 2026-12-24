@@ -119,10 +119,15 @@ def _fetch_view_records(
             if count != len(page_rows):
                 raise RuntimeError("读取清单与实际行数不一致")
             rev, query_context = manifest.get("rev"), manifest.get("query_context")
+            if type(rev) is not int:
+                raise RuntimeError("分页清单缺少 rev，无法确认同一数据快照")
             if page_no == 1:
                 first_rev, first_context = rev, query_context
-            elif rev != first_rev or query_context != first_context:
+            elif query_context != first_context:
                 raise RuntimeError("分页期间数据版本或查询范围改变，请重新读取")
+            elif rev != first_rev:
+                from .push_policy import RevisionDrift
+                raise RevisionDrift("分页期间数据版本或查询范围改变，请重新读取")
             for row in page_rows:
                 record_id = row.get("record_id") if isinstance(row, dict) else None
                 if not record_id or record_id in seen_record_ids:
@@ -134,8 +139,6 @@ def _fetch_view_records(
                 break
             if count <= 0:
                 raise RuntimeError("record-list 返回 has_more=true 但本页没有记录，停止避免死循环")
-            if first_rev is None:
-                raise RuntimeError("分页清单缺少 rev，无法确认同一数据快照")
             next_offset = manifest.get("next_offset")
             if not isinstance(next_offset, int) or next_offset <= offset:
                 raise RuntimeError("分页清单没有有效 next_offset")

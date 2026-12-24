@@ -363,9 +363,9 @@ WHEN lf.third_department_name = '直播部' AND lf.sku_id_name LIKE '%河南专�
 
 
 
-WHEN lf.flow_pool_name = '吾师-陕西中考百事通' THEN '北京直播陕西'
+WHEN lf.third_department_name = '直播部' AND lf.sku_id_name LIKE '%山西专版%' THEN '北京直播山西'
 
-WHEN lf.flow_pool_name = '山西备考总复习-知行远航' OR lf.rule_name LIKE '%北京直播山西%' THEN '北京直播山西'
+WHEN lf.third_department_name = '直播部' AND (lf.sku_id_name LIKE '%陕西专版%' OR lf.sku_id_name LIKE '%陕西本地化%') THEN '北京直播陕西'
 
 when lf.third_department_name = '直播部' and lf.sku_id_name like '%浙江首考%' then '浙江首考'
 
@@ -379,7 +379,7 @@ when lf.third_department_name = '直播部' and lf.sku_id_name like '%广东专�
 
 
 
-when lf.second_department_name = '市场二部' and lf.put_plan_name like '%汤雪健%' then '市场二部-汤雪健'
+when lf.second_department_name = '市场二部' AND (lf.put_plan_name LIKE '%汤雪健%' OR lf.put_plan_name LIKE '%汤老师%') then '市场二部-汤雪健'
   
 
 
@@ -409,6 +409,8 @@ WHEN lf.put_plan_name LIKE '%小红书打粉%'
 
 
 
+WHEN lf.source_manager_name = '张雷53' THEN '自孵化KOC-2组'
+
 WHEN lf.third_department_name IN ('投放部', '线上商务部', '小红书攻坚组')
   AND lf.channel_name_2 = '小红书'
   THEN '小红书-闯闯组'
@@ -416,7 +418,7 @@ WHEN lf.third_department_name IN ('投放部', '线上商务部', '小红书攻�
 
 
 
-WHEN lf.third_department_name IN ('新媒体内容运营部') AND lf.channel_name_2 = '小红书'
+WHEN (lf.third_department_name IN ('新媒体内容运营部') OR lf.second_department_name IN ('新媒体内容部')) AND lf.channel_name_2 = '小红书'
   THEN '小红书直投-绍孜组'
   
 
@@ -1298,13 +1300,15 @@ WHEN lf.source_manager_name IN ('高文羽')
 
 
 
+WHEN lf.source_manager_name IN ('高曼曼01') AND (lf.channel_provider_name LIKE '%罗梅罗%' OR lf.channel_provider_name LIKE '%智齿%' OR lf.channel_provider_name LIKE '%星睿%' OR lf.channel_provider_name LIKE '%一起学%') THEN '人工外呼'
+
 WHEN lf.source_manager_name = '冯银晨' AND lf.channel_name_2 = '小红书'
   THEN '信息流-小红书'
   
 
 
 
-when lf.channel_name_1 = '信息流' and lf.channel_name_2 = 'B站' and lf.third_department_name not like '%投放%' and lf.flow_original_order_activity_price not like '%2980%' and lf.flow_original_order_activity_price not like '%2990%' and lf.flow_original_order_activity_price not like '%1980%' and (lf.flow_original_order_activity_price='10' or lf.rule_name like '%B站0.1%') then 'B站信息流-0.1元'
+when lf.channel_name_1 = '信息流' AND lf.channel_name_2 = 'B站' AND lf.third_department_name NOT LIKE '%投放%' AND lf.flow_original_order_activity_price NOT LIKE '%2980%' AND lf.flow_original_order_activity_price NOT LIKE '%2990%' AND lf.flow_original_order_activity_price NOT LIKE '%1980%' AND (lf.flow_original_order_activity_price = '10' OR lf.rule_name LIKE '%B站0.1%') AND lf.rule_name NOT LIKE '%高二%' AND lf.rule_name NOT LIKE '%高三%' then 'B站信息流-0.1元'
 
 
 
@@ -1496,11 +1500,11 @@ WHEN lf.put_plan_name LIKE '%福哥私域0元%'
 
 
 
-when lf.put_plan_name like  '%福哥私域1元%'  then 'KOC-书商1元'
+when (lf.put_plan_name LIKE '%福哥私域1元%' OR lf.put_plan_name LIKE '%1元新计划%') AND lf.source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-书商1元'
 
 
 
-WHEN lf.put_plan_name LIKE '%福哥私域5元%'
+WHEN (lf.put_plan_name LIKE '%福哥私域5元%' OR lf.put_plan_name LIKE '%5元%') AND lf.source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')
   THEN 'KOC-下引5元'
   
 
@@ -1725,6 +1729,8 @@ WHEN lf.source_manager_name IN ('耿文超', '晋翠翠', '赵语诗', '王慧�
 
 
 
+WHEN lf.put_plan_name LIKE '%郑州寻岳%' THEN '创新社群'
+
 WHEN lf.source_manager_name IN ('耿文超', '晋翠翠', '赵语诗', '王慧敏13', '于新茹', '梁超01', '刘晓20', '王玉120', '吕佳乐01')
   AND (
     lf.channel_name_2 LIKE '%直推%' OR lf.put_plan_name LIKE '%直推%'
@@ -1807,6 +1813,8 @@ WHEN lf.flow_pool_name LIKE '%市场部-微信私域%'
   
 
 
+
+WHEN lf.rule_name LIKE '%一元表单%' AND lf.third_department_name = '私域运营部' THEN '市场私域低价单'
 
 WHEN lf.flow_pool_name LIKE '公导私'
   THEN '进校私域合作'
@@ -2050,7 +2058,9 @@ WHEN lf.rule_name LIKE '%途途私域%'
     lf.rule_name LIKE '%私域%' AND lf.first_department_name = 'TT'
   )
   THEN '途途私域'
-  ELSE '其他未知流量'
+  WHEN lf.second_department_name = '菁英班学部' AND lf.channel_name_1 = '短直电商' THEN '菁英市场流量'
+
+ELSE '其他未知流量'
 END AS channel_1 /* ★ 0723渠道映射（使用 lead_info 字段） */,
  COALESCE(
   lf.lf_period_name,
@@ -2613,9 +2623,9 @@ WHEN third_department_name = '直播部' AND sku_id_name LIKE '%河南专版%'
 
 
 
-WHEN flow_pool_name = '吾师-陕西中考百事通' THEN '北京直播陕西'
+WHEN third_department_name = '直播部' AND sku_id_name LIKE '%山西专版%' THEN '北京直播山西'
 
-WHEN flow_pool_name = '山西备考总复习-知行远航' OR rule_name LIKE '%北京直播山西%' THEN '北京直播山西'
+WHEN third_department_name = '直播部' AND (sku_id_name LIKE '%陕西专版%' OR sku_id_name LIKE '%陕西本地化%') THEN '北京直播陕西'
 
 when third_department_name = '直播部' and sku_id_name like '%浙江首考%' then '浙江首考'
 
@@ -2629,7 +2639,7 @@ when third_department_name = '直播部' and sku_id_name like '%广东专版%' t
 
 
 
-when second_department_name = '市场二部' and put_plan_name like '%汤雪健%' then '市场二部-汤雪健'
+when second_department_name = '市场二部' AND (put_plan_name LIKE '%汤雪健%' OR put_plan_name LIKE '%汤老师%') then '市场二部-汤雪健'
   
 
 
@@ -2659,13 +2669,15 @@ WHEN put_plan_name LIKE '%小红书打粉%'
 
 
 
+WHEN source_manager_name = '张雷53' THEN '自孵化KOC-2组'
+
 WHEN third_department_name IN ('投放部', '线上商务部', '小红书攻坚组') AND channel_name_2 = '小红书'
         THEN '小红书-闯闯组'
         
 
 
 
-WHEN third_department_name IN ('新媒体内容运营部') AND channel_name_2 = '小红书'
+WHEN (third_department_name IN ('新媒体内容运营部') OR second_department_name IN ('新媒体内容部')) AND channel_name_2 = '小红书'
         THEN '小红书直投-绍孜组'
         
 
@@ -3547,13 +3559,15 @@ WHEN source_manager_name IN ('高文羽')
 
 
 
+WHEN source_manager_name IN ('高曼曼01') AND (channel_provider_name LIKE '%罗梅罗%' OR channel_provider_name LIKE '%智齿%' OR channel_provider_name LIKE '%星睿%' OR channel_provider_name LIKE '%一起学%') THEN '人工外呼'
+
 WHEN source_manager_name = '冯银晨' AND channel_name_2 = '小红书'
         THEN '信息流-小红书'
         
 
 
 
-when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_department_name not like '%投放%' and flow_original_order_activity_price not like '%2980%' and flow_original_order_activity_price not like '%2990%' and flow_original_order_activity_price not like '%1980%' and (flow_original_order_activity_price='10' or rule_name like '%B站0.1%') then 'B站信息流-0.1元'
+when channel_name_1 = '信息流' AND channel_name_2 = 'B站' AND third_department_name NOT LIKE '%投放%' AND flow_original_order_activity_price NOT LIKE '%2980%' AND flow_original_order_activity_price NOT LIKE '%2990%' AND flow_original_order_activity_price NOT LIKE '%1980%' AND (flow_original_order_activity_price = '10' OR rule_name LIKE '%B站0.1%') AND rule_name NOT LIKE '%高二%' AND rule_name NOT LIKE '%高三%' then 'B站信息流-0.1元'
 
 
 
@@ -3745,11 +3759,11 @@ WHEN put_plan_name LIKE '%福哥私域0元%'
 
 
 
-when put_plan_name like  '%福哥私域1元%'  then 'KOC-书商1元'
+when (put_plan_name LIKE '%福哥私域1元%' OR put_plan_name LIKE '%1元新计划%') AND source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-书商1元'
 
 
 
-WHEN put_plan_name LIKE '%福哥私域5元%'
+WHEN (put_plan_name LIKE '%福哥私域5元%' OR put_plan_name LIKE '%5元%') AND source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')
         THEN 'KOC-下引5元'
         
 
@@ -3974,6 +3988,8 @@ WHEN source_manager_name IN ('耿文超', '晋翠翠', '赵语诗', '王慧敏13
 
 
 
+WHEN put_plan_name LIKE '%郑州寻岳%' THEN '创新社群'
+
 WHEN source_manager_name IN ('耿文超', '晋翠翠', '赵语诗', '王慧敏13', '于新茹', '梁超01', '刘晓20', '王玉120', '吕佳乐01')
         AND (
           channel_name_2 LIKE '%直推%' OR put_plan_name LIKE '%直推%'
@@ -4056,6 +4072,8 @@ WHEN flow_pool_name LIKE '%市场部-微信私域%'
         
 
 
+
+WHEN rule_name LIKE '%一元表单%' AND third_department_name = '私域运营部' THEN '市场私域低价单'
 
 WHEN flow_pool_name LIKE '公导私'
         THEN '进校私域合作'
@@ -4296,7 +4314,9 @@ WHEN rule_name LIKE '%途途私域%'
           rule_name LIKE '%私域%' AND first_department_name = 'TT'
         )
         THEN '途途私域'
-        ELSE '其他未知流量'
+        WHEN second_department_name = '菁英班学部' AND channel_name_1 = '短直电商' THEN '菁英市场流量'
+
+ELSE '其他未知流量'
       END AS channel_map,
       CASE
         WHEN rule_name LIKE '%高一%'

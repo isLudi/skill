@@ -24,14 +24,13 @@ def prepared(monkeypatch,tmp_path,**options):
             ('高一','APP',100,80,100,2),('高一','app',50,40,50,1),('高二','ＡＰＰ',20,20,20,1),
             ('高一','APP其他',999,999,999,1)]]
     rows.append({**rows[0],'期次':'20261106期'})
-    evidence={'total':5,'periods':['20261106期','20261113期'],'dt':'20261112','hour':15,'execution_id':123}
-    monkeypatch.setattr(adapter.scheduler,'volume_upstream_ready',lambda *args:deepcopy(evidence))
-    monkeypatch.setattr(adapter.immediate,'verify_publication',lambda *args:{'verified':True})
     calls=[]
-    def read(base,table,fields,args):
-        calls.append((table,fields))
-        return deepcopy(rows),{'has_more':False,'rev':1,'records_count':len(rows)}
-    monkeypatch.setattr(volume,'_read_table',read)
+    def read(coords, identity, filters, fields):
+        assert filters is None
+        calls.append((coords['table_id'],fields))
+        return rows,{'has_more':False,'rev':1,'records_count':len(rows)}
+    from lark_delivery.common import base_snapshot
+    monkeypatch.setattr(base_snapshot,'_read',read)
     monkeypatch.setattr(volume,'aggregate_abnormal',lambda *args:pytest.fail('Unexpected abnormal calculation'))
     context=adapter.prepare(definition,definition['targets'][0],state_dir=tmp_path,
         slot=datetime(2026,11,12,17,tzinfo=window.TZ),**options)

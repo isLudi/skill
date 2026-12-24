@@ -113,11 +113,10 @@ def test_unregistered_secondary_remains_rejected_before_network(monkeypatch,tmp_
         source_module.fetch('sec_order_reuse','20261204期',tmp_path/'bad.ndjson',secondary_channel='未登记SEC渠道')
 
 def test_explicit_preview_does_not_upload_or_send_if_native_mentions_were_not_verified(monkeypatch,tmp_path):
-    monkeypatch.setattr(sec,'probe_revision',lambda *a,**k:42)
     monkeypatch.setattr(sec,'_members',lambda *a:set())
     monkeypatch.setattr(sec,'_resolve',lambda *a,**k:({}, {}, {'advisor'}))
     monkeypatch.setattr(sec,'upload_image',lambda *a:pytest.fail('Image upload preceded mention verification'))
     entry={'id':'sec_school_reuse_consultant','source':'sec_order_reuse','secondary_channel':'SEC进校复用','chat_id':'oc_preview'}
     with pytest.raises(ValueError,match='verified native mentions'):
-        sec._deliver(entry,{'period':'20261204期'},{'rev':42},{'sender':{'open_id':'ou_bot'}},tmp_path,NOW,
+        sec._deliver(entry,{'period':'20261204期','reminders':[{'people':[{}]}]},{'rev':42},{'sender':{'open_id':'ou_bot'}},tmp_path,NOW,
                      require_native_mentions=True)

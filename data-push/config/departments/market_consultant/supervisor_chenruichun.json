@@ -66,6 +66,9 @@
     "excluded_grades": [],
     "minimum_post_leads": 5,
     "show_totals": true,
+    "reminder_sections": [
+      "process"
+    ],
     "column_order": {
       "process": [
         "期次",
@@ -103,11 +106,16 @@
   },
   "schedule": {
     "enabled": true,
-    "kind": "chenruichun_twice_daily",
+    "kind": "chenruichun_weekend_three_daily",
     "timezone": "Asia/Shanghai",
     "hours": [
       14,
       19
+    ],
+    "weekend_hours": [
+      14,
+      18,
+      22
     ],
     "prepare_minute": 0,
     "send_minute": 0,
@@ -115,7 +123,9 @@
     "retry_minutes": 2,
     "upstream_hours": {
       "14": 13,
-      "19": 17
+      "18": 17,
+      "19": 17,
+      "22": 21
     },
     "first_send_at": "2026-10-30T19:00:00+08:00",
     "windows_task_name": "Codex-Lark-Supervisor-Chen-Ruichun-Push"

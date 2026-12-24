@@ -118,48 +118,10 @@ end) >= ${period_name1}
     )
 end) < ${period_name2}
 )
-,src_keyed AS (
+,src_mapped AS (
     select
         s.*,
-        concat(case when s.ad_account_name is null then 'N' else concat('V', cast(length(cast(s.ad_account_name as varchar)) as varchar), ':', cast(s.ad_account_name as varchar)) end, '|', case when s.channel_name_1 is null then 'N' else concat('V', cast(length(cast(s.channel_name_1 as varchar)) as varchar), ':', cast(s.channel_name_1 as varchar)) end, '|', case when s.channel_name_2 is null then 'N' else concat('V', cast(length(cast(s.channel_name_2 as varchar)) as varchar), ':', cast(s.channel_name_2 as varchar)) end, '|', case when s.channel_name_3 is null then 'N' else concat('V', cast(length(cast(s.channel_name_3 as varchar)) as varchar), ':', cast(s.channel_name_3 as varchar)) end, '|', case when s.channel_provider_name is null then 'N' else concat('V', cast(length(cast(s.channel_provider_name as varchar)) as varchar), ':', cast(s.channel_provider_name as varchar)) end, '|', case when s.channel_second_provider_name is null then 'N' else concat('V', cast(length(cast(s.channel_second_provider_name as varchar)) as varchar), ':', cast(s.channel_second_provider_name as varchar)) end, '|', case when s.first_department_name is null then 'N' else concat('V', cast(length(cast(s.first_department_name as varchar)) as varchar), ':', cast(s.first_department_name as varchar)) end, '|', case when s.flow_order_price is null then 'N' else concat('V', cast(length(cast(s.flow_order_price as varchar)) as varchar), ':', cast(s.flow_order_price as varchar)) end, '|', case when s.flow_orders_income_amount is null then 'N' else concat('V', cast(length(cast(s.flow_orders_income_amount as varchar)) as varchar), ':', cast(s.flow_orders_income_amount as varchar)) end, '|', case when s.flow_original_order_activity_price is null then 'N' else concat('V', cast(length(cast(s.flow_original_order_activity_price as varchar)) as varchar), ':', cast(s.flow_original_order_activity_price as varchar)) end, '|', case when s.flow_pool_name is null then 'N' else concat('V', cast(length(cast(s.flow_pool_name as varchar)) as varchar), ':', cast(s.flow_pool_name as varchar)) end, '|', case when s.get_customer_way_name is null then 'N' else concat('V', cast(length(cast(s.get_customer_way_name as varchar)) as varchar), ':', cast(s.get_customer_way_name as varchar)) end, '|', case when s.lead_create_time is null then 'N' else concat('V', cast(length(cast(s.lead_create_time as varchar)) as varchar), ':', cast(s.lead_create_time as varchar)) end, '|', case when s.lead_purchase_intention_level1_category_name is null then 'N' else concat('V', cast(length(cast(s.lead_purchase_intention_level1_category_name as varchar)) as varchar), ':', cast(s.lead_purchase_intention_level1_category_name as varchar)) end, '|', case when s.lead_purchase_intention_level2_category_name is null then 'N' else concat('V', cast(length(cast(s.lead_purchase_intention_level2_category_name as varchar)) as varchar), ':', cast(s.lead_purchase_intention_level2_category_name as varchar)) end, '|', case when s.page_id_name is null then 'N' else concat('V', cast(length(cast(s.page_id_name as varchar)) as varchar), ':', cast(s.page_id_name as varchar)) end, '|', case when s.period_name is null then 'N' else concat('V', cast(length(cast(s.period_name as varchar)) as varchar), ':', cast(s.period_name as varchar)) end, '|', case when s.put_plan_name is null then 'N' else concat('V', cast(length(cast(s.put_plan_name as varchar)) as varchar), ':', cast(s.put_plan_name as varchar)) end, '|', case when s.rule_name is null then 'N' else concat('V', cast(length(cast(s.rule_name as varchar)) as varchar), ':', cast(s.rule_name as varchar)) end, '|', case when s.second_department_name is null then 'N' else concat('V', cast(length(cast(s.second_department_name as varchar)) as varchar), ':', cast(s.second_department_name as varchar)) end, '|', case when s.sku_id_name is null then 'N' else concat('V', cast(length(cast(s.sku_id_name as varchar)) as varchar), ':', cast(s.sku_id_name as varchar)) end, '|', case when s.source_manager_name is null then 'N' else concat('V', cast(length(cast(s.source_manager_name as varchar)) as varchar), ':', cast(s.source_manager_name as varchar)) end, '|', case when s.source_put_plan_name is null then 'N' else concat('V', cast(length(cast(s.source_put_plan_name as varchar)) as varchar), ':', cast(s.source_put_plan_name as varchar)) end, '|', case when s.third_department_name is null then 'N' else concat('V', cast(length(cast(s.third_department_name as varchar)) as varchar), ':', cast(s.third_department_name as varchar)) end, '|', case when s.trace_type_name is null then 'N' else concat('V', cast(length(cast(s.trace_type_name as varchar)) as varchar), ':', cast(s.trace_type_name as varchar)) end, '|', case when s.virtual_fifth_department_name is null then 'N' else concat('V', cast(length(cast(s.virtual_fifth_department_name as varchar)) as varchar), ':', cast(s.virtual_fifth_department_name as varchar)) end, '|', case when s.virtual_fourth_department_name is null then 'N' else concat('V', cast(length(cast(s.virtual_fourth_department_name as varchar)) as varchar), ':', cast(s.virtual_fourth_department_name as varchar)) end, '|', case when s.virtual_second_department_name is null then 'N' else concat('V', cast(length(cast(s.virtual_second_department_name as varchar)) as varchar), ':', cast(s.virtual_second_department_name as varchar)) end) as channel_key
-    from src s
-)
-,src_channel_dimensions AS (
-    select distinct
-        channel_key,
-        ad_account_name,
-        channel_name_1,
-        channel_name_2,
-        channel_name_3,
-        channel_provider_name,
-        channel_second_provider_name,
-        first_department_name,
-        flow_order_price,
-        flow_orders_income_amount,
-        flow_original_order_activity_price,
-        flow_pool_name,
-        get_customer_way_name,
-        lead_create_time,
-        lead_purchase_intention_level1_category_name,
-        lead_purchase_intention_level2_category_name,
-        page_id_name,
-        period_name,
-        put_plan_name,
-        rule_name,
-        second_department_name,
-        sku_id_name,
-        source_manager_name,
-        source_put_plan_name,
-        third_department_name,
-        trace_type_name,
-        virtual_fifth_department_name,
-        virtual_fourth_department_name,
-        virtual_second_department_name
-    from src_keyed
-)
-,src_channel_candidates AS (
-    select
-        channel_key,
+        COALESCE(
         case
 when get_customer_way_name in ('平台自播') and flow_pool_name in ('赢战广东中考','高途专版图书','状元帮教辅','高途专版视频书','本地化专版图书','广东专版图书') then '广东图书'
 
@@ -313,9 +275,9 @@ when third_department_name = '直播部' and sku_id_name like '%河南专版%' t
 
 
 
-WHEN flow_pool_name = '吾师-陕西中考百事通' THEN '北京直播陕西'
+WHEN third_department_name = '直播部' AND sku_id_name LIKE '%山西专版%' THEN '北京直播山西'
 
-WHEN flow_pool_name = '山西备考总复习-知行远航' OR rule_name LIKE '%北京直播山西%' THEN '北京直播山西'
+WHEN third_department_name = '直播部' AND (sku_id_name LIKE '%陕西专版%' OR sku_id_name LIKE '%陕西本地化%') THEN '北京直播陕西'
 
 when third_department_name = '直播部' and sku_id_name like '%浙江首考%' then '浙江首考'
 
@@ -331,7 +293,7 @@ when third_department_name = '直播部' and sku_id_name like '%广东专版%' t
 
 
 
-when second_department_name = '市场二部' and put_plan_name like '%汤雪健%' then '市场二部-汤雪健'
+when second_department_name = '市场二部' AND (put_plan_name LIKE '%汤雪健%' OR put_plan_name LIKE '%汤老师%') then '市场二部-汤雪健'
   
 
 
@@ -374,6 +336,8 @@ when put_plan_name like '%小红书打粉%' then 'EM-小红书合作'
 
 
 
+WHEN source_manager_name = '张雷53' THEN '自孵化KOC-2组'
+
 when third_department_name in ('投放部','线上商务部','小红书攻坚组') and channel_name_2 ='小红书' then '小红书-闯闯组'
 
 
@@ -384,7 +348,7 @@ when third_department_name in ('投放部','线上商务部','小红书攻坚组
 
 
 
-when third_department_name in ('新媒体内容运营部') and channel_name_2 ='小红书' then '小红书直投-绍孜组'
+when (third_department_name IN ('新媒体内容运营部') OR second_department_name IN ('新媒体内容部')) AND channel_name_2 = '小红书' then '小红书直投-绍孜组'
 
 
 
@@ -493,12 +457,7 @@ when flow_pool_name like '%自然流%' and rule_name like '%江苏%' and third_d
 
 
 else cast(null as varchar)
-end as channel,
-        1 as rule_group
-    from src_channel_dimensions
-    union all
-    select
-        channel_key,
+end,
         case
 when sku_id_name like '%2000题%' and third_department_name='图书营销部' then '西安直播2000题'
 
@@ -872,14 +831,6 @@ when third_department_name = '直播部' and (sku_id_name like '%春春%' or sku
 
 
 
-else cast(null as varchar)
-end as channel,
-        2 as rule_group
-    from src_channel_dimensions
-    union all
-    select
-        channel_key,
-        case
 when third_department_name = '直播部' and (sku_id_name like '%春春%' or sku_id_name like '%瑞春%' or rule_name like '%春春%' or rule_name like '%瑞春%') and channel_name_2='抖音' then '陈瑞春-抖音199'
 
 
@@ -889,6 +840,9 @@ when third_department_name = '直播部' and (sku_id_name like '%春春%' or sku
 
 
 
+else cast(null as varchar)
+end,
+        case
 when third_department_name in ('直播部','新媒体内容运营部') and (sku_id_name like '%春春%' or sku_id_name like '%瑞春%' or rule_name like '%春春%' or rule_name like '%瑞春%') and channel_name_2='视频号' then '陈瑞春-视频号49'
 
 
@@ -1191,6 +1145,8 @@ when source_manager_name in ('高文羽') and channel_provider_name not like '%�
 
 
 
+WHEN source_manager_name IN ('高曼曼01') AND (channel_provider_name LIKE '%罗梅罗%' OR channel_provider_name LIKE '%智齿%' OR channel_provider_name LIKE '%星睿%' OR channel_provider_name LIKE '%一起学%') THEN '人工外呼'
+
 when source_manager_name = '冯银晨' and channel_name_2 = '小红书' then '信息流-小红书'
 
 
@@ -1200,7 +1156,7 @@ when source_manager_name = '冯银晨' and channel_name_2 = '小红书' then '�
 
 
 
-when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_department_name not like '%投放%' and flow_original_order_activity_price not like '%2980%' and flow_original_order_activity_price not like '%2990%' and flow_original_order_activity_price not like '%1980%' and (flow_original_order_activity_price='10' or rule_name like '%B站0.1%') then 'B站信息流-0.1元'
+when channel_name_1 = '信息流' AND channel_name_2 = 'B站' AND third_department_name NOT LIKE '%投放%' AND flow_original_order_activity_price NOT LIKE '%2980%' AND flow_original_order_activity_price NOT LIKE '%2990%' AND flow_original_order_activity_price NOT LIKE '%1980%' AND (flow_original_order_activity_price = '10' OR rule_name LIKE '%B站0.1%') AND rule_name NOT LIKE '%高二%' AND rule_name NOT LIKE '%高三%' then 'B站信息流-0.1元'
 
 
 
@@ -1239,14 +1195,6 @@ when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_departme
 
 
 
-else cast(null as varchar)
-end as channel,
-        3 as rule_group
-    from src_channel_dimensions
-    union all
-    select
-        channel_key,
-        case
 when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_department_name not like '%投放%' and (page_id_name like '%朱博士%') then 'B站信息流-朱汉祺'
 
 
@@ -1256,6 +1204,9 @@ when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_departme
 
 
 
+else cast(null as varchar)
+end,
+        case
 when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_department_name not like '%投放%' and rule_name like '%朱汉祺%' and flow_original_order_activity_price like '%1980%' then 'B站信息流-朱汉祺'
 
 
@@ -1380,11 +1331,11 @@ when put_plan_name like  '%福哥私域0元%'  then 'KOC-下引0元'
 
 
 
-when put_plan_name like  '%福哥私域1元%'  then 'KOC-书商1元'
+when (put_plan_name LIKE '%福哥私域1元%' OR put_plan_name LIKE '%1元新计划%') AND source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-书商1元'
 
 
 
-when put_plan_name like  '%福哥私域5元%'  then 'KOC-下引5元'
+when (put_plan_name LIKE '%福哥私域5元%' OR put_plan_name LIKE '%5元%') AND source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-下引5元'
 
 
 
@@ -1610,14 +1561,6 @@ when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','
 
 
 
-else cast(null as varchar)
-end as channel,
-        4 as rule_group
-    from src_channel_dimensions
-    union all
-    select
-        channel_key,
-        case
 when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','于新茹','梁超01','刘晓20','王玉120','吕佳乐01') and channel_name_2 like '%社群%' then '创新社群'
 
 
@@ -1627,6 +1570,11 @@ when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','
 
 
 
+WHEN put_plan_name LIKE '%郑州寻岳%' THEN '创新社群'
+
+else cast(null as varchar)
+end,
+        case
 when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','于新茹','梁超01','刘晓20','王玉120','吕佳乐01') and (channel_name_2 like '%直推%' or put_plan_name like '%直推%') then '创新直推'
 
 
@@ -1698,6 +1646,8 @@ when flow_pool_name like '%市场部-微信私域%' or flow_pool_name like '%市
 
 
 
+
+WHEN rule_name LIKE '%一元表单%' AND third_department_name = '私域运营部' THEN '市场私域低价单'
 
 when flow_pool_name like '公导私' then '进校私域合作'
 
@@ -1988,26 +1938,13 @@ when channel_name_1= '信息流' and (put_plan_name like '%抖音私信%' or put
 
 
 when rule_name like '%途途私域%' or (rule_name like '%私域%' and first_department_name = 'TT') then '途途私域'
+WHEN second_department_name = '菁英班学部' AND channel_name_1 = '短直电商' THEN '菁英市场流量'
+
 else cast(null as varchar)
-end as channel,
-        5 as rule_group
-    from src_channel_dimensions
-)
-,src_channel_pick AS (
-    select
-        channel_key,
-        min_by(channel, rule_group) as channel
-    from src_channel_candidates
-    where channel is not null
-    group by channel_key
-)
-,src_mapped AS (
-    select
-        s.*,
-        coalesce(p.channel, '其他未知流量') as channel_map
-    from src_keyed s
-    left join src_channel_pick p
-      on s.channel_key = p.channel_key
+end,
+        '其他未知流量'
+    ) as channel_map
+    from src s
 )
 
 ,data as

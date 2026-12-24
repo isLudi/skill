@@ -127,7 +127,7 @@ def test_sec_versions_belong_to_each_message_and_verified_receipts_survive(monke
 def test_special_images_do_not_share_failure_state(monkeypatch, tmp_path, fault):
     cfg = special._config()
     failed = "special_books"
-    monkeypatch.setattr(special, "_upstream_audit", lambda *a: {"snapshot": SNAPSHOT,
+    monkeypatch.setattr(special.sources, "process_audit", lambda *a: {"snapshot": SNAPSHOT,
         "raw_channel_counts": {name: 1 for group in special.AUDIT_NAMES for name in group}})
     def get_rows(entry, period, folder, audit, slot):
         if fault == "source" and entry["id"] == failed:
@@ -159,7 +159,7 @@ def test_special_images_do_not_share_failure_state(monkeypatch, tmp_path, fault)
 def test_partner_messages_with_the_same_source_are_independent(monkeypatch, tmp_path, fault):
     cfg = partner._config()
     failed = "partner_local"
-    monkeypatch.setattr(partner, "_upstream_audit", lambda *a: {"snapshot": SNAPSHOT,
+    monkeypatch.setattr(partner.sources, "process_audit", lambda *a: {"snapshot": SNAPSHOT,
         "raw_channel_counts": {name: 1 for entry in cfg["channels"] for name in entry["audit_secondary_channels"]}})
     def get_rows(key, match, period, folder, audit, slot, names):
         if fault == "source" and folder.parent.name == failed:
@@ -193,7 +193,7 @@ def test_partner_messages_with_the_same_source_are_independent(monkeypatch, tmp_
 @pytest.mark.parametrize("fault", ["source", "build", "delivery", "receipt"])
 def test_six_group_process_single_message_failure_continues(monkeypatch, tmp_path, fault):
     cfg = process._batch()
-    monkeypatch.setattr(process, "_upstream_audit", lambda *a: {"snapshot": SNAPSHOT,
+    monkeypatch.setattr(process.sources, "process_audit", lambda *a: {"snapshot": SNAPSHOT,
         "expected_counts": {e["id"]: 1 for e in cfg["channels"]}})
     def fetch(channel, period, path):
         if fault == "source" and (channel, path.parent.name) == ("private", "supervisor"):
@@ -214,7 +214,6 @@ def test_six_group_process_single_message_failure_continues(monkeypatch, tmp_pat
     monkeypatch.setattr(process, "build", build)
     monkeypatch.setattr(process, "_fresh", lambda *a: None)
     monkeypatch.setattr(process, "_index", lambda *a: None)
-    monkeypatch.setattr(process, "probe_revision", lambda *a: 42)
     monkeypatch.setattr(process, "_send_group", send)
     if fault == "receipt":
         monkeypatch.setattr(process, "_receipt_state", lambda path: (_ for _ in ()).throw(ValueError("bad receipt"))
@@ -255,7 +254,6 @@ def test_both_transformation_tasks_continue_after_single_message_failure(monkeyp
     monkeypatch.setattr(conversion, "build", build)
     monkeypatch.setattr(conversion, "_fresh", lambda *a: None)
     monkeypatch.setattr(conversion, "_index", lambda *a: None)
-    monkeypatch.setattr(conversion, "probe_revision", lambda *a, **kwargs: 42)
     monkeypatch.setattr(conversion, "_probe_conversion_rev", lambda *a: 43)
     monkeypatch.setattr(conversion, "_send_group", send)
     now = datetime(2026, 10, 23, 13, 50 if audience == "dept" else 52, tzinfo=ZONE)

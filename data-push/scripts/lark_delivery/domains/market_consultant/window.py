@@ -17,6 +17,10 @@ def report_for_slot(cfg, hour):
     return cfg.get("slot_reports", {}).get(str(hour), "regular")
 
 
+def scheduled_hours(cfg, at):
+    return cfg.get("weekend_hours", cfg["hours"]) if at.astimezone(TZ).weekday() >= 5 else cfg["hours"]
+
+
 def active_slot(at, cfg, preflight=False):
     at = at.astimezone(TZ)
     if at.hour not in cfg["hours"]:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from qingcheng_schedule import delivery_deadline, resolve_slot
 
 import argparse
-from qingcheng_terminal import CLEAN, read_skip, save_skip
+from qingcheng_terminal import record_failures, CLEAN, read_skip, save_skip
 from contextlib import contextmanager
 import hashlib
 import html
@@ -19,12 +19,13 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fetch_qingcheng_process_source import (
-    PRIVATE_CHANNELS, PUBLIC_POOL_CHANNELS, TABLE_ID, fetch, probe_revision, prune_old_slot_dirs, shared_fetch,
+    PRIVATE_CHANNELS, PUBLIC_POOL_CHANNELS, TABLE_ID, fetch, prune_old_slot_dirs, shared_fetch,
 )
 from preview_qingcheng_public_pool_process import NoEligibleRows, build
 from lark_delivery.common import push_log, resend
 from lark_delivery.common.readback import available as readback_available
-from lark_delivery.common.retry import retry_transport
+from lark_delivery.common.push_policy import scoped, run_sender
+import qingcheng_snapshot as sources
 from lark_delivery.common.runtime import CREATE_NO_WINDOW, ensure_console_streams
 from lark_delivery.integrations.producer_bindings import load_binding
 from lark_delivery.integrations.push_platform import tiangong_read
@@ -110,7 +111,8 @@ def _batch() -> dict:
     if (batch["retry_interval_minutes"], batch["windows_task_name"]) != (
             2, "Codex-Lark-Qingcheng-Process-GroupPush"):
         raise ValueError("Qingcheng process Windows task pin differs")
-    batch["upstream_binding"] = process_binding(batch["upstream"])
+    if not sources.current():
+        batch["upstream_binding"] = process_binding(batch["upstream"])
     return batch
 
 
@@ -277,7 +279,7 @@ def _send_group(channel: str, level: str, config_path: Path, review_dir: Path, p
                "--config", str(config_path), "--idempotency-key", key, mode]
     if mode == "--send" and deadline is not None:
         command.extend(["--delivery-deadline", deadline.isoformat()])
-    result = subprocess.run(command, cwd=WORKSPACE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240, creationflags=CREATE_NO_WINDOW)
+    result = run_sender(subprocess.run, command, cwd=WORKSPACE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=240, creationflags=CREATE_NO_WINDOW)
     if result.returncode:
         if receipt.exists():
             saved = json.loads(receipt.read_text(encoding="utf-8"))
@@ -332,19 +334,6 @@ def _deliver_groups(batch: dict, result: dict, output: Path, slot: datetime) -> 
             if group["status"] not in ("prepared", resend.REVERIFY, resend.RESEND):
                 continue
             try:
-                # A readback-only re-verify does not depend on the source at all, and the
-                # source has usually moved on by the time one is due -- probing it here
-                # would block the one path that cannot duplicate a message.
-                if group["status"] != resend.REVERIFY:
-                    # A transport failure means nothing was learned, so it is retried
-                    # in-round; a returned revision that differs still fails closed.
-                    current_rev = retry_transport(lambda: probe_revision(
-                        channel, period, output / channel / f"probe_{level}.ndjson"))
-                    version = result["channels"][channel].get("source_versions", {}).get(level)
-                    expected_rev = version["rev"] if version else result["channels"][channel]["source_rev"]
-                    if current_rev != expected_rev:
-                        raise ValueError("Raw Base revision changed before delivery")
-                    require_process_binding_unchanged(batch["upstream_binding"])
                 calendar = {**batch.get("business_calendar", {}),
                             "retry_window_minutes": batch.get("business_calendar", {}).get("retry_window_minutes", 50),
                             "retry_interval_minutes": batch.get("retry_interval_minutes", 2)}
@@ -378,6 +367,8 @@ def _settled_groups(batch: dict, output: Path, period: str, slot: datetime, prev
                 if verdict in (resend.DONE, resend.UNVERIFIABLE):
                     settled[channel, level] = {"status": "sent_verified" if verdict == resend.DONE else verdict,
                                                "message_id": message_id, "receipt": str(path)}
+                elif verdict == resend.REVERIFY:
+                    settled[channel, level] = {"status": verdict, "message_id": message_id}
                 elif skipped := read_skip(path.parent, period, slot, path.name, path):
                     settled[channel, level] = skipped
             except (OSError, ValueError, KeyError, TypeError):
@@ -386,6 +377,8 @@ def _settled_groups(batch: dict, output: Path, period: str, slot: datetime, prev
     return settled
 
 
+@scoped
+@record_failures
 def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | None = None, output: Path | None = None) -> dict:
     batch = _batch()
     now = now or datetime.now(ZoneInfo("Asia/Shanghai"))
@@ -401,6 +394,8 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
         period = period_date + "期"
     output = output or (STATE / "slots" / slot.strftime("%Y%m%d-%H%M") if slot else STATE / "previews" / period_date)
     output.mkdir(parents=True, exist_ok=True)
+    if slot:
+        sources.begin(slot, output, batch)
     if slot and output.parent.name == "slots":
         prune_old_slot_dirs(output.parent, current_slot_dir=output, now=slot)
     result_path = output / "batch.json"
@@ -409,7 +404,7 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
         raise ValueError("Existing batch identity differs from this run")
     settled = _settled_groups(batch, output, period, slot, previous or {}) if slot else {}
     complete = bool(settled) and len(settled) == len(batch["channels"]) * len(LEVELS)
-    audit = _upstream_audit(period, slot, batch["upstream_binding"]) if slot and not complete else None
+    audit = sources.process_audit(period) if slot and not complete else None
     result = {"period": period, "slot": slot.isoformat() if slot else None, "upstream_audit": audit, "channels": {}}
     if complete:
         result["upstream_check_skipped"] = ("all_groups_already_verified" if all(
@@ -491,9 +486,6 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
                 channel_result["groups"][level] = {"status": "prepared"}
             except Exception as exc:
                 channel_result["groups"][level] = {"status": "blocked_prepare", "error": str(exc)}
-    # 2026-10-01 用户要求推送解耦：任一渠道的快照漂移/版本变化只记录、只影响该
-    # 渠道自身（发送前每个群仍独立 probe 自身 rev，见 _deliver_groups），不再整批
-    # 拦停其他渠道的推送。上游审计（_upstream_audit）是数据闸而非群推送，保持整批。
     versions = {(item["source_rev"], item["snapshot"]) for item in result["channels"].values() if item["source_rev"] is not None}
     result["rev_consistency"] = "uniform" if len(versions) <= 1 else "mixed"
     drifted = []
@@ -505,7 +497,7 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
                     != (item["source_rev"], item["snapshot"])):
                 drifted.append(channel)
     result["source_version_drift"] = drifted
-    if complete:
+    if complete and not any(g["status"] == resend.REVERIFY for g in settled.values()):
         _write_json(result_path, result)
         return result
     try:

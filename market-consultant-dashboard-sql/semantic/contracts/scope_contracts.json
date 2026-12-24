@@ -12,7 +12,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
       "description": "市场顾问转化看板主全链路表的分区与部门范围。",
       "candidate_tables": [
         "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df"

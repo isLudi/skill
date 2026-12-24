@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from ...common import im, reminders, resend
+from ...common.push_policy import scoped
 from ...common.runtime import run_lark
 from ...common.values import _unwrap
 from . import grade_bundle_source as source
@@ -111,13 +112,14 @@ def update(db,key,status,message_id,detail,context):
     db.commit()
 
 
+@scoped
 def send_staged(db,row,time_guard,*,source_guard=None):
     key,slot,status,message_id,path,component_ids,encoded = row
-    context = json.loads(Path(path).read_text(encoding='utf-8'))
-    detail = json.loads(encoded)
     action = resend.decide(status,message_id)
     if action == resend.DONE:
         return {'status':'sent_verified','message_id':message_id,'component_ids':json.loads(component_ids)}
+    context = json.loads(Path(path).read_text(encoding='utf-8'))
+    detail = json.loads(encoded)
     if action == resend.REVERIFY:
         try:
             detail['readback'] = readback(message_id,context,detail)
@@ -150,10 +152,10 @@ def send_staged(db,row,time_guard,*,source_guard=None):
         post = native_post(context,detail['image_keys'],detail['people'])
     detail['post'] = post
     update(db,key,'sending','',detail,context)
-    (source_guard or source.guard)(context)
     time_guard()
     api(['im','+messages-send','--chat-id',context['target']['chat_id'],'--msg-type',message_type,
         '--content',json.dumps(post,ensure_ascii=True),'--idempotency-key',key,'--as','bot','--format','json','--dry-run'])
+    time_guard()
     try:
         reply = api(['im','+messages-send','--chat-id',context['target']['chat_id'],'--msg-type',message_type,
             '--content',json.dumps(post,ensure_ascii=True),'--idempotency-key',key,'--as','bot','--format','json'])

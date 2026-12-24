@@ -136,8 +136,7 @@ def test_unconfirmed_receipt_is_resent_to_the_send_path(monkeypatch, tmp_path):
     receipt_path = folder / "send_receipt.json"
     receipt_path.write_text(json.dumps({"status": "send_result_uncertain"}), encoding="utf-8")
     (folder / "process.png").write_bytes(b"\x89PNG\r\n\x1a\n")
-    monkeypatch.setattr(sec, "probe_revision", lambda *a, **k: 1)
-    monkeypatch.setattr(sec, "_members", lambda *a, **k: {"ou_a"})
+    monkeypatch.setattr(sec, "verify_sender_membership", lambda *a: None)
     monkeypatch.setattr(sec, "_resolve", lambda *a, **k: ({"A": "ou_a"}, {"A": "A"}, set()))
     monkeypatch.setattr(sec, "upload_image", lambda *a, **k: "img_uploaded")
     monkeypatch.setattr(sec, "_render", lambda *a, **k: "rendered")
@@ -157,70 +156,23 @@ def test_unconfirmed_receipt_is_resent_to_the_send_path(monkeypatch, tmp_path):
     assert saved["resend_attempts"] == 1 and saved["prior_status"] == "send_result_uncertain"
 
 
-def _send_stubs(monkeypatch, probe):
-    """Everything a report needs to reach the send path, with the probe controlled."""
-    monkeypatch.setattr(sec, "probe_revision", probe)
-    monkeypatch.setattr(sec, "_members", lambda *a, **k: {"ou_a"})
-    monkeypatch.setattr(sec, "_resolve", lambda *a, **k: ({"A": "ou_a"}, {"A": "A"}, set()))
-    monkeypatch.setattr(sec, "upload_image", lambda *a, **k: "img_uploaded")
-    monkeypatch.setattr(sec, "_render", lambda *a, **k: "rendered")
-    monkeypatch.setattr(sec, "_data", lambda *a, **k: {"message_id": "om_new"})
-    monkeypatch.setattr(sec, "_verify_message",
-                        lambda *a, **k: {"message_id": "om_new", "verified": True})
-    monkeypatch.setattr(sec, "run_lark", lambda *a, **k: json.dumps({"ok": True}))
-    monkeypatch.setattr(sec, "require_delivery_window", lambda *args: None)
+def test_transport_failure_retried_only_before_pin(monkeypatch):
+    from lark_delivery.common.push_policy import RetryBudget
+    tries = []
+    def read():
+        tries.append(1)
+        if len(tries) < 3:
+            raise runtime.LarkTransportError("wsarecv")
+        return 42
+    monkeypatch.setattr(retry.time, "sleep", lambda _: None)
+    assert RetryBudget().run(read) == 42
+    assert len(tries) == 3
 
 
-def _report(tmp_path):
-    folder = tmp_path / "sec_public_supervisor"
-    folder.mkdir()
-    (folder / "process.png").write_bytes(b"\x89PNG")
-    return folder
-
-
-def test_probe_transport_failure_is_retried_in_round(monkeypatch, tmp_path):
-    # 2026-09-29 16:20: the pre-send Base probe hit a transport reset and three rounds
-    # were discarded although nothing had been learned about the data. The probe is a
-    # precondition read, so a connection failure is now retried inside the round.
-    folder = _report(tmp_path)
-    attempts = []
-
-    def probe(*_a, **_k):
-        attempts.append(1)
-        if len(attempts) < 3:
-            raise runtime.LarkTransportError("wsarecv: forcibly closed")
-        return 1
-
-    _send_stubs(monkeypatch, probe)
-    monkeypatch.setattr(retry.time, "sleep", lambda _s: None)
-    config = {"sender": {"open_id": "ou_bot"}, "upstream_binding": sec._config()["upstream_binding"],
-              "business_calendar": sec._config()["business_calendar"]}
-    slot = datetime(2026, 9, 29, 16, 20, tzinfo=ZoneInfo("Asia/Shanghai"))
-    entry = {"id": "sec_public_supervisor", "chat_id": "oc_x", "source": "sec_public"}
-    review = {"period": "20261002期", "image": "process.png", "reminders": [], "level": "主管"}
-    out = sec._deliver(entry, review, {"rev": 1}, config, folder, slot)
-    assert out["status"] == "sent_verified"
-    assert len(attempts) == 3
-
-
-def test_probe_revision_drift_still_fails_closed(monkeypatch, tmp_path):
-    # The converse property: a probe that *returns* a different revision is a verdict,
-    # so it is never retried and the send never happens.
-    folder = _report(tmp_path)
-    attempts = []
-
-    def probe(*_a, **_k):
-        attempts.append(1)
-        return 99  # a different revision than the snapshot's
-
-    _send_stubs(monkeypatch, probe)
-    monkeypatch.setattr(sec, "_data", lambda *a, **k: (_ for _ in ()).throw(
-        AssertionError("no send may happen after a drift")))
-    config = {"sender": {"open_id": "ou_bot"}, "upstream_binding": sec._config()["upstream_binding"]}
-    slot = datetime(2026, 9, 29, 16, 20, tzinfo=ZoneInfo("Asia/Shanghai"))
-    entry = {"id": "sec_public_supervisor", "chat_id": "oc_x", "source": "sec_public"}
-    review = {"period": "20261002期", "image": "process.png", "reminders": [], "level": "主管"}
-    with pytest.raises(ValueError, match="revision changed before delivery"):
-        sec._deliver(entry, review, {"rev": 1}, config, folder, slot)
-    assert len(attempts) == 1
-    assert not (folder / "send_receipt.json").exists()
+def test_changed_revision_cannot_replace_report_pin(tmp_path):
+    entry = {"id": "sec_public_supervisor"}
+    slot = datetime(2026, 9, 29, 16, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    manifest = {"rev": 1, "snapshot": ["20260929", "13"]}
+    sec._pin_report_source(entry, manifest, "20261002期", slot, tmp_path)
+    with pytest.raises(ValueError):
+        sec._pin_report_source(entry, dict(manifest, rev=99), "20261002期", slot, tmp_path)

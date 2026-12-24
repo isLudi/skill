@@ -5,7 +5,7 @@ from __future__ import annotations
 from qingcheng_schedule import require_delivery_window, resolve_slot
 
 import argparse
-from qingcheng_terminal import CLEAN, read_skip, save_skip, settled_receipt as _existing
+from qingcheng_terminal import record_failures, CLEAN, read_skip, save_skip, settled_receipt as _existing
 from contextlib import contextmanager
 from datetime import datetime
 import hashlib
@@ -15,15 +15,16 @@ from pathlib import Path
 import re
 from zoneinfo import ZoneInfo
 
-from fetch_qingcheng_process_source import PUBLIC_POOL_CHANNELS, fetch, probe_revision, prune_old_slot_dirs, shared_fetch
+from fetch_qingcheng_process_source import PRIVATE_CHANNELS, PUBLIC_POOL_CHANNELS, fetch, prune_old_slot_dirs, shared_fetch
 from lark_delivery.common import resend
 from lark_delivery.common.im import upload_image, verify_chat
 from lark_delivery.common.readback import available as readback_available
-from lark_delivery.common.retry import retry_transport
+from lark_delivery.common.push_policy import scoped
+import qingcheng_snapshot as sources
 from lark_delivery.common.runtime import ensure_console_streams, run_lark
 from preview_qingcheng_public_pool_process import _number, _table_image
 from preview_qingcheng_special_process import _aggregate, DISPLAY_COLUMNS, GRADES, SOURCE_NUMBERS
-from run_qingcheng_process import _period, _upstream_audit, _write_json, process_binding, require_process_binding_unchanged, run_scope
+from run_qingcheng_process import _period, _write_json, run_scope
 from send_qingcheng_process import _verify_message
 
 
@@ -33,7 +34,7 @@ CONFIG = SKILL / "config/departments/qingcheng/special_process_batch.json"
 STATE = WORKSPACE / "runtime/qingcheng-special-process-batch"
 # Books retired on 2026-11-26; retain the other channels' identities and order.
 CHANNEL_IDS = ("special_private", "special_douyin_dm", "special_public_pool")
-AUDIT_NAMES = (("私域表单", "私域品效", "表单浙江", "表单江苏"), ("抖音私信",), PUBLIC_POOL_CHANNELS)
+AUDIT_NAMES = (PRIVATE_CHANNELS, ("抖音私信",), PUBLIC_POOL_CHANNELS)
 
 
 def _config() -> dict:
@@ -56,7 +57,6 @@ def _config() -> dict:
              "自然周周五期次", [1, 2, 3], [13], 50, 50, 2, "Asia/Shanghai",
             {"metric": "8min", "direction": "desc", "value": "unrounded"}):
         raise ValueError("Special-channel process task configuration differs")
-    cfg["upstream_binding"] = process_binding(cfg["upstream"])
     if tuple(entry["id"] for entry in cfg["channels"]) != CHANNEL_IDS:
         raise ValueError("Special-channel delivery order differs")
     if tuple(entry["name"] for entry in cfg["channels"]) != ("私域", "抖音私信", "公海"):
@@ -225,12 +225,6 @@ def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, folder: Path,
     # A recorded message id means the message is in the group: re-read, never re-send.
     if prior and resend.decide(prior.get("status"), prior.get("message_id")) == resend.REVERIFY:
         return _reverify(cfg, prior, receipt_path)
-    # A transport failure here means nothing was learned, so it is retried in-round; a
-    # returned revision that differs still fails closed on the first attempt.
-    current = retry_transport(lambda: probe_revision(
-        entry["source_key"], review["period"], folder / "source_revision_probe.ndjson"))
-    if current != manifest["rev"]:
-        raise ValueError("Special-channel source Base revision changed before delivery")
     _verify_group(cfg)
     image = folder / review["image"]
     image_sha = hashlib.sha256(image.read_bytes()).hexdigest()
@@ -246,7 +240,6 @@ def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, folder: Path,
     dry_run = json.loads(run_lark([*send_args, "--dry-run"], cwd=WORKSPACE, timeout=90))
     if dry_run.get("ok") is not True:
         raise ValueError("Special-channel message dry-run failed")
-    require_process_binding_unchanged(cfg["upstream_binding"])
     require_delivery_window(slot, cfg["business_calendar"])
     receipt = {"status": "send_attempt_started", "report_id": entry["id"],
                "chat_id": cfg["target_chat_id"], "sender_open_id": cfg["sender"]["open_id"],
@@ -282,11 +275,14 @@ def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, folder: Path,
     return {"status": receipt["status"], "message_id": message_id, "receipt": str(receipt_path)}
 
 
+@scoped
+@record_failures
 def run(*, now: datetime | None = None, output: Path | None = None) -> dict:
     cfg = _config()
     slot = _slot(now or datetime.now(ZoneInfo("Asia/Shanghai")), cfg)
     period = _period(slot.date())
     output = output or STATE / "slots" / slot.strftime("%Y%m%d-%H%M")
+    sources.begin(slot, output, cfg)
     output.mkdir(parents=True, exist_ok=True)
     if output.parent.name == "slots":
         prune_old_slot_dirs(output.parent, current_slot_dir=output, now=slot)
@@ -312,7 +308,7 @@ def run(*, now: datetime | None = None, output: Path | None = None) -> dict:
         _write_json(batch_path, batch)
         return batch
     try:
-        audit = _upstream_audit(period, slot, cfg["upstream_binding"])
+        audit = sources.process_audit(period)
         if not isinstance(audit.get("raw_channel_counts"), dict):
             raise ValueError("Current qing2lark audit lacks channel counts")
     except Exception as exc:

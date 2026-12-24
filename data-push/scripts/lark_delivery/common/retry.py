@@ -1,24 +1,7 @@
-"""Retry a precondition read that failed on the connection, not on a verdict.
+"""Compatibility helper for transport-only reads outside scheduled batches.
 
-On 2026-09-29 the SEC 16:20 slot wasted three rounds because the pre-send Base
-revision probe hit a transport reset ("wsarecv: An existing connection was forcibly
-closed by the remote host"). The probe is a *read used to decide whether a send is
-still safe*: when it cannot complete, nothing at all has been learned about the data,
-yet the round was marked failed and a whole 2-minute slot discarded.
-
-The distinction that matters:
-
-* a probe that **returns** a different revision is a verdict -- fail closed, never
-  retried, because the data really did move;
-* a probe that **raises** a transport error is an inability to verify -- retried
-  briefly in the round, and if it still fails the error propagates so the round fails
-  as before.
-
-Retrying therefore cannot mask a real drift, because a drift is a *return value* while
-only *exceptions* are retried -- and only those classified as transport. Everything
-else (a rejected call, a bad argument, a genuine assertion) is re-raised on the first
-attempt. The budget is deliberately small: rounds are 2 minutes apart and the round
-already runs its own work, so a few seconds of backoff is cheap and a long one is not.
+A scheduled batch uses the shared RetryBudget even if a legacy consumer
+also wraps a read in retry_transport.
 """
 from __future__ import annotations
 
@@ -36,7 +19,7 @@ DELAY_SECONDS = 2.0
 
 def is_transport(exc: BaseException) -> bool:
     """Whether ``exc`` means "the call did not happen", not "the call said no"."""
-    if isinstance(exc, (LarkTransportError, subprocess.TimeoutExpired)):
+    if isinstance(exc, (LarkTransportError, subprocess.TimeoutExpired, TimeoutError)):
         return True
     # Belt and braces for an error raised by an intermediate layer that re-worded the
     # CLI failure without keeping the type.
@@ -51,6 +34,9 @@ def retry_transport(fn: Callable[[], T], *, attempts: int = ATTEMPTS,
     """Call ``fn``, retrying only transport failures; re-raise everything else at once."""
     # Resolved per call rather than bound as a default, so a caller (or a test) can
     # neutralise the backoff without the module freezing ``time.sleep`` at import.
+    from .push_policy import current
+    if current() is not None:
+        return current().run(fn)
     sleeper = time.sleep if sleep is None else sleep
     for attempt in range(1, attempts + 1):
         try:

@@ -11,12 +11,11 @@ from typing import Any
 from ...common import feishu
 from ...common.values import _format_value, _rate
 from ...common.records import value
-from ...common.records import value
 from ...common.report_ports import FeishuReportPorts
 from ...common.images import _find_font, _center_text
 from ...core import catalog
 from ...core.contracts import ReportPorts
-from . import grade_report, supervisor_report
+from . import supervisor_report
 from .style import BAR_FIELDS, _result_cell_fill
 from .adapter import policy_for, report_module_for
 from .reminder_fallback import normalize as normalize_reminders
@@ -175,7 +174,7 @@ def source_channel_count(counts, match, channel):
 def source_present_channels(cfg, evidence, period):
     """Skip audited zero-row members without blocking other channels in a group."""
     channels = list(cfg["channels"])
-    if len(channels) < 2:
+    if len(channels) < 2 and evidence.get("mode") != "base_first":
         return channels, []
     info = (evidence.get("periods") or {}).get(period)
     counts = info.get("channel_counts") if isinstance(info, dict) else None
@@ -210,18 +209,29 @@ def prepare_report(args: argparse.Namespace, definition, *, ports: ReportPorts |
         raise ValueError("分年级模式使用--raw-source-url和--raw-table-id，不接受旧配置表坐标覆盖")
     raw_args.source_url = getattr(args, "raw_source_url", "") or defaults["raw_source_url"]
     raw_args.base_token = raw_args.table_id = raw_args.view_id = ""
-    coords = ports.resolve_source(raw_args)
-    if coords["table_id"] != args.raw_table_id:
-        raise ValueError("原始数据链接与固定数据表ID不一致")
-    raw_coords = {**coords, "view_id": ""}
-    names = ports.field_names(coords, args)
-    fields, counters = report_module.projection(names, report_type)
-    raw_audit = {}
+    from ...common.push_policy import current
+    from ...common.base_snapshot import require_fields
+    pinned = current() and current().cache.get(("leads", args.raw_table_id, args.base_as, period))
     source_channel = _channel_scope(definition, channel)
-    records = _read_channel_records(ports, raw_coords, args, fields, period, source_channel, raw_audit)
+    if pinned:
+        coords, records, audit = pinned
+        raw_coords = {**coords, "view_id": ""}
+        raw_audit = dict(audit)
+        fields, counters = report_module.projection(set().union(*(r.keys() for r in records)), report_type)
+    else:
+        coords = ports.resolve_source(raw_args)
+        if coords["table_id"] != args.raw_table_id:
+            raise ValueError("原始数据链接与固定数据表ID不一致")
+        raw_coords = {**coords, "view_id": ""}
+        names = ports.field_names(coords, args)
+        fields, counters = report_module.projection(names, report_type)
+        raw_audit = {}
+        records = _read_channel_records(ports, raw_coords, args, fields, period, source_channel, raw_audit)
     server_returned_count = len(records)
     records = [row for row in records if _channel_matches(value(row, "渠道"), source_channel)
                and str(value(row, "期次")) == period]
+    if pinned:
+        require_fields(records, fields, counters)
     raw_audit["server_returned_count"] = server_returned_count
     raw_audit["client_excluded_count"] = server_returned_count - len(records)
     raw_audit["channel_match_mode"] = source_channel.get("match_mode", "exact") if isinstance(source_channel, dict) else "exact"

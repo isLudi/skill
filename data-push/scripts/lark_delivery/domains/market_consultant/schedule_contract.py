@@ -39,7 +39,8 @@ def validate_config(cfg):
                 or volume.get("period_rule") != "latest_available" or volume.get("grain") != "年级"
                 or volume.get("channel_rule") not in vr.CHANNEL_RULE_DESCRIPTIONS):
             raise ValueError("Unreviewed volume-report policy")
-        if volume.get("stage") == "scheduled":
+        from ...common.push_policy import current
+        if volume.get("stage") == "scheduled" and not current():
             producer = volume.get("upstream", {})
             if (producer.get("task_name") != "market2lark_jinliang"
                     or producer.get("log_protocol") != "volume_two_period_create_then_delete_v1"

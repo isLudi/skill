@@ -1,4 +1,9 @@
-with biz_qici_calendar as (
+with report_qici_calendar as (
+    select qici, moth
+    from temp_table.lvshuai01_qing_qi_moth
+    where qici >= '20260925期'
+)
+,biz_qici_calendar as (
 select *
 from (
     values
@@ -22,24 +27,47 @@ from (
       and path_name like '高途-H业务线-青橙项目部%'
     group by email_prefix, name
 )
-,order_attr as (
-    select
-        order_number,
-        performance_employee_email_name,
-        min(cast(coalesce(original_order_pay_success_timestamp, pay_success_timestamp, trade_timestamp) as timestamp)) as original_paid_time
+-- 原支付时间 lookup 使用全交易历史及较宽的业绩二级范围。
+,service_snapshot as (
+    select *
     from service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf
-    where dt = format_datetime(now() - interval '2' hour, 'YYYYMMdd')
-      and hour = format_datetime(now() - interval '2' hour, 'HH')
+    where dt = format_datetime(now() - interval '3' hour, 'YYYYMMdd')
+      and hour = format_datetime(now() - interval '3' hour, 'HH')
       and performance_second_level_department_name = '青橙项目部'
-      and course_first_level_department_name in ('H业务线', 'LL业务线', 'TUTU', 'TT', 'A业务线', 'EM业务线', 'KA业务线', 'TT业务线', '创新中心')
-and course_second_level_department_name in ('V项目部', '本地化部', '私域营销组', '青少成长学部', '创新技术组', '成长中心供应链组', 'APP运营组', '英语产品部', '职场服务部', '用户平台部', '微师产品部', '上海中心综合部', 'CAL技术组', '财务核算部', '财经项目部', '人才发展部', '财务信息化部', '图书项目部（关闭）', '运营部', '基础架构组', '数学产品部', '营销产品部', '雅思学部', '商品部', '磨课组', '升学规划部', '升学规划中心', '郑州中心', '组织部', '留学申请学部', '质检部', '架构平台部', '师训组', '投放商务组', '系统班部', '编程素养学部', '市场运营组', '项目运营组', 'KM技术组', '二讲老师部', '成都中心综合部', '业务设计部', '专题课部', '微师职教产品部', '高校学部', '教学服务部', '平台产品部', '数字化学部', '品牌运营组', '校长办公室', '运营中心财务', '视效部', '数据与商业分析中心', 'X项目', '教学产品部', 'XA学部', '语言学部', '图书产品部', '主播部', '业务支持部', 'HL技术组', '武汉中心综合部', '成人供应链组', '途途课堂', '信息平台部', 'HL经营分析组', '大数据部', '直播运营组', '市场部', '金刚产品部', '教学产品运营中心', '平台电商组', '企业效能部', '品牌与内容部', '产品研发部', '小学部', '技术质量部', '财务报告部', '税务部', '用户产品部', '直播二部', '招聘部', 'HR共享中心', '清北', '增长策略部', '督察部', '商品运营部', '资金管理部', '美好家庭学部', '设计支持中心', '初中部', 'AIGC创新部', '财务部', '人力资源部', '人才保障部一部', 'CAL经营分析组', '基础技术部', '综合素养学部', '热线呼入部', '品牌部', '语文产品部', '供应链部', '题库', 'GZ学部', '政府关系部', 'HRBP部', '招生运营部', '督检组', '耀师项目部', '产品运营部', '营运部', '多媒体技术部', '跟谁学郑州中心(失效）', '人工智能部', '体验设计部', '狮王项目部', '资产服务部', '专升本项目部', '基础技术部(失效)', '郑州中心综合部', '考研学部', '线上考研学部', '内容营销组', '公关部', '公职学部', '客服部', '运营平台部', 'CS学部', '财务FP&A部', '商学院学部', '行政部', '直播三部', '营销技术部', '私域运营组', '飞花产品部', '星火产品部', '客户端技术部', '薪酬绩效部', '图书项目部', 'NJ学部', '直播一部', '法务部', '在线服务部', '履约部', 'KML经营分析组', '社会保障部', '精品班部', '教学教研部', '医疗项目部', '菁英班部', '菁英班学部', '精品班学部', '一对一学部', '北京学部', '图书学部', '河南学部', '清北班学部', '湖广学部', '山西学部', 'K学部', 'M学部', '大学生学习学部', '合肥学校', '太原学校', '苏州学校', '郑州学校', '北京学校', '上海学校', '运营中心', '广州学校', '市场中心', '南京学校', '深圳学校', '成都学校', '财务中心', '武汉学校', '济南学校', '天津学校', '学校办公室', '重庆学校', '西安学校', '长沙学校', '市场二部', '留学学部', '国际考试学部', '出国语培线下项目', '广州学校（IE）', '国际竞赛项目', '剑桥英语项目', '上海学校（IE）', '心理学部', '创新项目部', '创新学部', '素质成长学部', '国际考试在线学部', '毛豆学部', '青少学部', '市场三部', '市场四部', '青橙项目部', '文旅学部', '本地化大班学部', '市场营销部', '直播市场部', '创新增长部', '学习规划中心', '素养初中学部', '素养青藤学部', '素养小学学部', '用户运营部', '经营策略部', '校园招聘', '直播创新部', '战略创新部', '产研部', '业务研发部', '教学质量部', 'Theta项目部', 'AI素养学部', '文旅项目', 'Theta智学项目部', 'Theta产研部', 'V学部', 'TT初中学部', 'TT小学学部', '产研部', 'T学部', '专题课部（失效）', '初中组', '文旅项目（失效）')
-    group by order_number, performance_employee_email_name
+      and course_first_level_department_name in ('H业务线', 'LL业务线', 'TUTU', 'TT', 'A业务线', 'EM业务线', 'TT业务线', '创新中心')
+and course_second_level_department_name in ('V项目部', '本地化部', '私域营销组', '青少成长学部', '创新技术组', '成长中心供应链组', 'APP运营组', '英语产品部', '职场服务部', '用户平台部', '微师产品部', '上海中心综合部', 'CAL技术组', '财务核算部', '财经项目部', '人才发展部', '财务信息化部', '运营部', '基础架构组', '数学产品部', '营销产品部', '雅思学部', '商品部', '磨课组', '升学规划部', '升学规划中心', '郑州中心', '组织部', '留学申请学部', '质检部', '架构平台部', '师训组', '投放商务组', '系统班部', '编程素养学部', '市场运营组', '项目运营组', 'KM技术组', '二讲老师部', '成都中心综合部', '业务设计部', '专题课部', '微师职教产品部', '高校学部', '教学服务部', '平台产品部', '数字化学部', '品牌运营组', '校长办公室', '运营中心财务', '视效部', '数据与商业分析中心', 'X项目', '教学产品部', 'XA学部', '语言学部', '图书产品部', '主播部', '业务支持部', 'HL技术组', '武汉中心综合部', '成人供应链组', '途途课堂', '信息平台部', 'HL经营分析组', '大数据部', '直播运营组', '市场部', '金刚产品部', '教学产品运营中心', '平台电商组', '企业效能部', '品牌与内容部', '产品研发部', '小学部', '技术质量部', '财务报告部', '税务部', '用户产品部', '直播二部', '招聘部', 'HR共享中心', '清北', '增长策略部', '督察部', '商品运营部', '资金管理部', '美好家庭学部', '设计支持中心', '初中部', 'AIGC创新部', '财务部', '人力资源部', '人才保障部一部', 'CAL经营分析组', '基础技术部', '综合素养学部', '热线呼入部', '品牌部', '语文产品部', '供应链部', '题库', 'GZ学部', '政府关系部', 'HRBP部', '招生运营部', '督检组', '耀师项目部', '产品运营部', '营运部', '多媒体技术部', '人工智能部', '体验设计部', '狮王项目部', '资产服务部', '专升本项目部', '郑州中心综合部', '考研学部', '线上考研学部', '内容营销组', '公关部', '公职学部', '客服部', '运营平台部', 'CS学部', '财务FP&A部', '商学院学部', '行政部', '直播三部', '营销技术部', '私域运营组', '飞花产品部', '星火产品部', '客户端技术部', '薪酬绩效部', '图书项目部', 'NJ学部', '直播一部', '法务部', '在线服务部', '履约部', 'KML经营分析组', '社会保障部', '精品班部', '教学教研部', '医疗项目部', '菁英班部', '菁英班学部', '精品班学部', '一对一学部', '北京学部', '图书学部', '河南学部', '清北班学部', '湖广学部', '山西学部', 'K学部', 'M学部', '大学生学习学部', '合肥学校', '太原学校', '苏州学校', '郑州学校', '北京学校', '上海学校', '运营中心', '广州学校', '市场中心', '南京学校', '深圳学校', '成都学校', '财务中心', '武汉学校', '济南学校', '天津学校', '学校办公室', '重庆学校', '西安学校', '长沙学校', '市场二部', '留学学部', '国际考试学部', '出国语培线下项目', '广州学校（IE）', '国际竞赛项目', '剑桥英语项目', '上海学校（IE）', '心理学部', '创新项目部', '创新学部', '素质成长学部', '国际考试在线学部', '毛豆学部', '青少学部', '市场三部', '市场四部', '青橙项目部', '文旅学部', '本地化大班学部', '市场营销部', '直播市场部', '创新增长部', '学习规划中心', '素养初中学部', '素养青藤学部', '素养小学学部', '用户运营部', '经营策略部', '校园招聘', '直播创新部', '战略创新部', '产研部', '业务研发部', '教学质量部', 'Theta项目部', 'AI素养学部', '文旅项目', 'Theta智学项目部', 'Theta产研部', 'V学部', 'TT初中学部', 'TT小学学部', '产研部', 'T学部', '初中组', '语言一对一学部')
+
+)
+,service_order_times as (
+    select s.order_number, s.clazz_name, s.original_order_user_number, s.pay_refund_type,
+           s.transfer_in_amount, s.transfer_out_amount, s.trade_timestamp,
+           s.performance_employee_email_prefix, s.performance_employee_email_name,
+           s.grade_name, s.mapping_school_subject_name, s.school_subject_name,
+           s.school_term_name, s.school_term_code, s.main_teacher_email_name,
+           s.course_first_level_department_name, s.course_second_level_department_name,
+           s.income_amount, s.refund_amount, s.original_order_pay_success_timestamp,
+           s.pay_success_timestamp, s.performance_first_level_department_name,
+        case when s.order_number is not null and s.performance_employee_email_name is not null then
+            min(cast(coalesce(s.original_order_pay_success_timestamp, s.pay_success_timestamp, s.trade_timestamp) as timestamp))
+                over (partition by s.order_number, s.performance_employee_email_name)
+        end as matched_original_paid_time,
+        -- 原父订单实付起点，缺失支付时间时仅正现金行允许使用交易时间。
+        case when s.order_number is not null and s.performance_employee_email_name is not null then
+            min(cast(coalesce(s.original_order_pay_success_timestamp, s.pay_success_timestamp,
+                case when coalesce(s.income_amount, 0) > 0 then s.trade_timestamp end) as timestamp))
+                over (partition by s.order_number, s.performance_employee_email_name)
+        end as matched_actual_paid_time
+    from service_snapshot s
+)
+,team_jg_source as (
+    select qici, employee_email_name, leader_employee_email_name, dazu, jingli, xuebu
+    from temp_table.lvshuai01_qing_team_jg
 )
 ,team_hist as (
     select distinct
         qici,
         employee_email_name
-    from temp_table.dingxi01_qing_team_jg
+    from team_jg_source
 )
 -- 金额主表切换：service 负责收入/退款金额；finance 仅补交易类型识别，组织和退款链路继续沿用原逻辑
 ,service_base0 as (
@@ -102,24 +130,17 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
         coalesce(cast(s.transfer_in_amount as double), 0.0) / 100.0 as service_transfer_in_amount_yuan,
         coalesce(cast(s.transfer_out_amount as double), 0.0) / 100.0 as service_transfer_out_amount_yuan,
         coalesce(
-            oa.original_paid_time,
+            s.matched_original_paid_time,
             cast(coalesce(s.original_order_pay_success_timestamp, s.pay_success_timestamp, s.trade_timestamp) as timestamp)
-        ) as original_paid_time
-    from service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf s
-    left join order_attr oa
-      on oa.order_number = s.order_number
-     and oa.performance_employee_email_name = s.performance_employee_email_name
+        ) as original_paid_time,
+        coalesce(s.matched_actual_paid_time, cast(coalesce(
+            s.original_order_pay_success_timestamp, s.pay_success_timestamp,
+            case when coalesce(s.income_amount, 0) > 0 then s.trade_timestamp end
+        ) as timestamp)) as actual_paid_time
+    from service_order_times s
     left join biz_qici_calendar trade_cal
       on cast(s.trade_timestamp as date) between trade_cal.period_start_date and trade_cal.period_end_date
-    where s.dt = format_datetime(now() - interval '2' hour, 'YYYYMMdd')
-      and s.hour = format_datetime(now() - interval '2' hour, 'HH')
-      and s.performance_first_level_department_name = 'H业务线'
-      and s.performance_second_level_department_name = '青橙项目部'
-      and s.course_first_level_department_name in (
-          'H业务线', 'LL业务线', 'TUTU', 'TT', 'A业务线',
-          'EM业务线', 'KA业务线', 'TT业务线', '创新中心'
-      )
-      and s.course_second_level_department_name in ('V项目部', '本地化部', '私域营销组', '青少成长学部', '创新技术组', '成长中心供应链组', 'APP运营组', '英语产品部', '职场服务部', '用户平台部', '微师产品部', '上海中心综合部', 'CAL技术组', '财务核算部', '财经项目部', '人才发展部', '财务信息化部', '图书项目部（关闭）', '运营部', '基础架构组', '数学产品部', '营销产品部', '雅思学部', '商品部', '磨课组', '升学规划部', '升学规划中心', '郑州中心', '组织部', '留学申请学部', '质检部', '架构平台部', '师训组', '投放商务组', '系统班部', '编程素养学部', '市场运营组', '项目运营组', 'KM技术组', '二讲老师部', '成都中心综合部', '业务设计部', '专题课部', '微师职教产品部', '高校学部', '教学服务部', '平台产品部', '数字化学部', '品牌运营组', '校长办公室', '运营中心财务', '视效部', '数据与商业分析中心', 'X项目', '教学产品部', 'XA学部', '语言学部', '图书产品部', '主播部', '业务支持部', 'HL技术组', '武汉中心综合部', '成人供应链组', '途途课堂', '信息平台部', 'HL经营分析组', '大数据部', '直播运营组', '市场部', '金刚产品部', '教学产品运营中心', '平台电商组', '企业效能部', '品牌与内容部', '产品研发部', '小学部', '技术质量部', '财务报告部', '税务部', '用户产品部', '直播二部', '招聘部', 'HR共享中心', '清北', '增长策略部', '督察部', '商品运营部', '资金管理部', '美好家庭学部', '设计支持中心', '初中部', 'AIGC创新部', '财务部', '人力资源部', '人才保障部一部', 'CAL经营分析组', '基础技术部', '综合素养学部', '热线呼入部', '品牌部', '语文产品部', '供应链部', '题库', 'GZ学部', '政府关系部', 'HRBP部', '招生运营部', '督检组', '耀师项目部', '产品运营部', '营运部', '多媒体技术部', '跟谁学郑州中心(失效）', '人工智能部', '体验设计部', '狮王项目部', '资产服务部', '专升本项目部', '基础技术部(失效)', '郑州中心综合部', '考研学部', '线上考研学部', '内容营销组', '公关部', '公职学部', '客服部', '运营平台部', 'CS学部', '财务FP&A部', '商学院学部', '行政部', '直播三部', '营销技术部', '私域运营组', '飞花产品部', '星火产品部', '客户端技术部', '薪酬绩效部', '图书项目部', 'NJ学部', '直播一部', '法务部', '在线服务部', '履约部', 'KML经营分析组', '社会保障部', '精品班部', '教学教研部', '医疗项目部', '菁英班部', '菁英班学部', '精品班学部', '一对一学部', '北京学部', '图书学部', '河南学部', '清北班学部', '湖广学部', '山西学部', 'K学部', 'M学部', '大学生学习学部', '合肥学校', '太原学校', '苏州学校', '郑州学校', '北京学校', '上海学校', '运营中心', '广州学校', '市场中心', '南京学校', '深圳学校', '成都学校', '财务中心', '武汉学校', '济南学校', '天津学校', '学校办公室', '重庆学校', '西安学校', '长沙学校', '市场二部', '留学学部', '国际考试学部', '出国语培线下项目', '广州学校（IE）', '国际竞赛项目', '剑桥英语项目', '上海学校（IE）', '心理学部', '创新项目部', '创新学部', '素质成长学部', '国际考试在线学部', '毛豆学部', '青少学部', '市场三部', '市场四部', '青橙项目部', '文旅学部', '本地化大班学部', '市场营销部', '直播市场部', '创新增长部', '学习规划中心', '素养初中学部', '素养青藤学部', '素养小学学部', '用户运营部', '经营策略部', '校园招聘', '直播创新部', '战略创新部', '产研部', '业务研发部', '教学质量部', 'Theta项目部', 'AI素养学部', '文旅项目', 'Theta智学项目部', 'Theta产研部', 'V学部', 'TT初中学部', 'TT小学学部', '产研部', 'T学部', '专题课部（失效）', '初中组', '文旅项目（失效）')
+    where s.performance_first_level_department_name = 'H业务线'
       and cast(s.trade_timestamp as date) >= date '2026-04-28'
       and coalesce(s.clazz_name, '') not like '%试听%'
 )
@@ -146,16 +167,41 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
     from service_scope
 )
 
-,course_transfer_finance_raw as (
+-- 共用调课调班分区与状态范围，四个订单角色仍逐一映射。
+,order_change_raw as (
+    select order_number, parent_order_number, original_order_number, latest_child_order_number,
+           order_change_type,
+           cast(coalesce(transfer_in_amount, 0) as double) / 100.0 as transfer_in_amount_yuan,
+           cast(coalesce(transfer_out_amount, 0) as double) / 100.0 as transfer_out_amount_yuan
+    from finance_dw.dim_finance_order_change_df
+    where dt = format_datetime(now() - interval '24' hour, 'YYYYMMdd')
+      and latest_child_order_status in (2, 6, 7)
+      and biz_type in (2, 7)
+)
+,order_change_order_map as (
     select
-        f.id as finance_detail_id,
-        f.order_number,
-        cast(f.user_id as varchar) as target_user_number,
-        f.email_prefix,
-        f.employee_email_name,
-        cast(f.trade_time as timestamp) as trade_time,
-        f.clazz_name,
-        f.course_grade,
+        case roles.role_id when 1 then r.order_number when 2 then r.parent_order_number
+             when 3 then r.original_order_number when 4 then r.latest_child_order_number end as join_order_number,
+        r.transfer_in_amount_yuan, r.transfer_out_amount_yuan,
+        case when roles.role_id = 4 and r.order_change_type = 1 then 1 else 0 end as is_course_transfer_child
+    from order_change_raw r
+    cross join (
+        select 1 as role_id union all select 2 union all select 3 union all select 4
+    ) roles
+)
+,order_change as (
+    select join_order_number as order_number,
+        max(case when transfer_in_amount_yuan > 0 or transfer_out_amount_yuan > 0 then 1 else 0 end) as has_transfer_event,
+        greatest(coalesce(max(transfer_in_amount_yuan), 0.0), coalesce(max(transfer_out_amount_yuan), 0.0)) as transfer_pool_amount_yuan,
+        max(is_course_transfer_child) as has_course_transfer_child
+    from order_change_order_map
+    where join_order_number is not null
+    group by join_order_number
+)
+-- 调课补收与内部退款事件的共同源范围。学科归一化复用。
+,finance_snapshot as (
+    select f.order_number, f.user_id, f.email_prefix, f.employee_email_name,
+           f.trade_time, f.clazz_name, f.course_grade,
         case
             when f.course_subject like '%英语%' or f.course_subject like '%英文%' then '英语'
             when f.course_subject like '%语文%' then '语文'
@@ -169,6 +215,29 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
             when f.course_subject like '%日语%' then '日语'
             else f.course_subject
         end as subject,
+        f.course_first_level_department_name, f.course_second_level_department_name,
+        f.course_term_id, f.teacher_name, f.price, f.trade_type, f.trade_status
+    from finance_dw.app_finance_performance_extend_details_hf f
+    where f.dt = format_datetime(now() - interval '3' hour, 'YYYYMMdd')
+      and f.hour = format_datetime(now() - interval '3' hour, 'HH')
+      and f.employee_first_level_department_name = 'H业务线'
+      and f.employee_second_level_department_name = '青橙项目部'
+      and f.course_first_level_department_name in (
+          'H业务线', 'LL业务线', 'TUTU', 'TT', 'A业务线',
+          'EM业务线', 'TT业务线'
+      )
+      and f.course_second_level_department_name is not null
+)
+,course_transfer_finance_raw as (
+    select
+        f.order_number,
+        cast(f.user_id as varchar) as target_user_number,
+        f.email_prefix,
+        f.employee_email_name,
+        cast(f.trade_time as timestamp) as trade_time,
+        f.clazz_name,
+        f.course_grade,
+        f.subject,
         f.course_first_level_department_name,
         f.course_second_level_department_name,
         case f.course_term_id
@@ -180,28 +249,16 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
         end as school_term_id,
         f.teacher_name,
         cast(coalesce(f.price, 0) as double) as income_amount_yuan
-    from finance_dw.app_finance_performance_extend_details_hf f
-    where f.dt = format_datetime(now() - interval '2' hour, 'YYYYMMdd')
-      and f.hour = format_datetime(now() - interval '2' hour, 'HH')
-      and f.employee_first_level_department_name = 'H业务线'
-      and f.employee_second_level_department_name = '青橙项目部'
-      and f.course_first_level_department_name in (
-          'H业务线', 'LL业务线', 'TUTU', 'TT', 'A业务线',
-          'EM业务线', 'KA业务线', 'TT业务线', '创新中心'
-      )
-      and f.course_second_level_department_name in ('V项目部', '本地化部', '私域营销组', '青少成长学部', '创新技术组', '成长中心供应链组', 'APP运营组', '英语产品部', '职场服务部', '用户平台部', '微师产品部', '上海中心综合部', 'CAL技术组', '财务核算部', '财经项目部', '人才发展部', '财务信息化部', '图书项目部（关闭）', '运营部', '基础架构组', '数学产品部', '营销产品部', '雅思学部', '商品部', '磨课组', '升学规划部', '升学规划中心', '郑州中心', '组织部', '留学申请学部', '质检部', '架构平台部', '师训组', '投放商务组', '系统班部', '编程素养学部', '市场运营组', '项目运营组', 'KM技术组', '二讲老师部', '成都中心综合部', '业务设计部', '专题课部', '微师职教产品部', '高校学部', '教学服务部', '平台产品部', '数字化学部', '品牌运营组', '校长办公室', '运营中心财务', '视效部', '数据与商业分析中心', 'X项目', '教学产品部', 'XA学部', '语言学部', '图书产品部', '主播部', '业务支持部', 'HL技术组', '武汉中心综合部', '成人供应链组', '途途课堂', '信息平台部', 'HL经营分析组', '大数据部', '直播运营组', '市场部', '金刚产品部', '教学产品运营中心', '平台电商组', '企业效能部', '品牌与内容部', '产品研发部', '小学部', '技术质量部', '财务报告部', '税务部', '用户产品部', '直播二部', '招聘部', 'HR共享中心', '清北', '增长策略部', '督察部', '商品运营部', '资金管理部', '美好家庭学部', '设计支持中心', '初中部', 'AIGC创新部', '财务部', '人力资源部', '人才保障部一部', 'CAL经营分析组', '基础技术部', '综合素养学部', '热线呼入部', '品牌部', '语文产品部', '供应链部', '题库', 'GZ学部', '政府关系部', 'HRBP部', '招生运营部', '督检组', '耀师项目部', '产品运营部', '营运部', '多媒体技术部', '跟谁学郑州中心(失效）', '人工智能部', '体验设计部', '狮王项目部', '资产服务部', '专升本项目部', '基础技术部(失效)', '郑州中心综合部', '考研学部', '线上考研学部', '内容营销组', '公关部', '公职学部', '客服部', '运营平台部', 'CS学部', '财务FP&A部', '商学院学部', '行政部', '直播三部', '营销技术部', '私域运营组', '飞花产品部', '星火产品部', '客户端技术部', '薪酬绩效部', '图书项目部', 'NJ学部', '直播一部', '法务部', '在线服务部', '履约部', 'KML经营分析组', '社会保障部', '精品班部', '教学教研部', '医疗项目部', '菁英班部', '菁英班学部', '精品班学部', '一对一学部', '北京学部', '图书学部', '河南学部', '清北班学部', '湖广学部', '山西学部', 'K学部', 'M学部', '大学生学习学部', '合肥学校', '太原学校', '苏州学校', '郑州学校', '北京学校', '上海学校', '运营中心', '广州学校', '市场中心', '南京学校', '深圳学校', '成都学校', '财务中心', '武汉学校', '济南学校', '天津学校', '学校办公室', '重庆学校', '西安学校', '长沙学校', '市场二部', '留学学部', '国际考试学部', '出国语培线下项目', '广州学校（IE）', '国际竞赛项目', '剑桥英语项目', '上海学校（IE）', '心理学部', '创新项目部', '创新学部', '素质成长学部', '国际考试在线学部', '毛豆学部', '青少学部', '市场三部', '市场四部', '青橙项目部', '文旅学部', '本地化大班学部', '市场营销部', '直播市场部', '创新增长部', '学习规划中心', '素养初中学部', '素养青藤学部', '素养小学学部', '用户运营部', '经营策略部', '校园招聘', '直播创新部', '战略创新部', '产研部', '业务研发部', '教学质量部', 'Theta项目部', 'AI素养学部', '文旅项目', 'Theta智学项目部', 'Theta产研部', 'V学部', 'TT初中学部', 'TT小学学部', '产研部', 'T学部', '专题课部（失效）', '初中组', '文旅项目（失效）')
+    from finance_snapshot f
+    where f.course_second_level_department_name in ('V项目部', '本地化部', '私域营销组', '青少成长学部', '创新技术组', '成长中心供应链组', 'APP运营组', '英语产品部', '职场服务部', '用户平台部', '微师产品部', '上海中心综合部', 'CAL技术组', '财务核算部', '财经项目部', '人才发展部', '财务信息化部', '运营部', '基础架构组', '数学产品部', '营销产品部', '雅思学部', '商品部', '磨课组', '升学规划部', '升学规划中心', '郑州中心', '组织部', '留学申请学部', '质检部', '架构平台部', '师训组', '投放商务组', '系统班部', '编程素养学部', '市场运营组', '项目运营组', 'KM技术组', '二讲老师部', '成都中心综合部', '业务设计部', '专题课部', '微师职教产品部', '高校学部', '教学服务部', '平台产品部', '数字化学部', '品牌运营组', '校长办公室', '运营中心财务', '视效部', '数据与商业分析中心', 'X项目', '教学产品部', 'XA学部', '语言学部', '图书产品部', '主播部', '业务支持部', 'HL技术组', '武汉中心综合部', '成人供应链组', '途途课堂', '信息平台部', 'HL经营分析组', '大数据部', '直播运营组', '市场部', '金刚产品部', '教学产品运营中心', '平台电商组', '企业效能部', '品牌与内容部', '产品研发部', '小学部', '技术质量部', '财务报告部', '税务部', '用户产品部', '直播二部', '招聘部', 'HR共享中心', '清北', '增长策略部', '督察部', '商品运营部', '资金管理部', '美好家庭学部', '设计支持中心', '初中部', 'AIGC创新部', '财务部', '人力资源部', '人才保障部一部', 'CAL经营分析组', '基础技术部', '综合素养学部', '热线呼入部', '品牌部', '语文产品部', '供应链部', '题库', 'GZ学部', '政府关系部', 'HRBP部', '招生运营部', '督检组', '耀师项目部', '产品运营部', '营运部', '多媒体技术部', '人工智能部', '体验设计部', '狮王项目部', '资产服务部', '专升本项目部', '郑州中心综合部', '考研学部', '线上考研学部', '内容营销组', '公关部', '公职学部', '客服部', '运营平台部', 'CS学部', '财务FP&A部', '商学院学部', '行政部', '直播三部', '营销技术部', '私域运营组', '飞花产品部', '星火产品部', '客户端技术部', '薪酬绩效部', '图书项目部', 'NJ学部', '直播一部', '法务部', '在线服务部', '履约部', 'KML经营分析组', '社会保障部', '精品班部', '教学教研部', '医疗项目部', '菁英班部', '菁英班学部', '精品班学部', '一对一学部', '北京学部', '图书学部', '河南学部', '清北班学部', '湖广学部', '山西学部', 'K学部', 'M学部', '大学生学习学部', '合肥学校', '太原学校', '苏州学校', '郑州学校', '北京学校', '上海学校', '运营中心', '广州学校', '市场中心', '南京学校', '深圳学校', '成都学校', '财务中心', '武汉学校', '济南学校', '天津学校', '学校办公室', '重庆学校', '西安学校', '长沙学校', '市场二部', '留学学部', '国际考试学部', '出国语培线下项目', '广州学校（IE）', '国际竞赛项目', '剑桥英语项目', '上海学校（IE）', '心理学部', '创新项目部', '创新学部', '素质成长学部', '国际考试在线学部', '毛豆学部', '青少学部', '市场三部', '市场四部', '青橙项目部', '文旅学部', '本地化大班学部', '市场营销部', '直播市场部', '创新增长部', '学习规划中心', '素养初中学部', '素养青藤学部', '素养小学学部', '用户运营部', '经营策略部', '校园招聘', '直播创新部', '战略创新部', '产研部', '业务研发部', '教学质量部', 'Theta项目部', 'AI素养学部', '文旅项目', 'Theta智学项目部', 'Theta产研部', 'V学部', 'TT初中学部', 'TT小学学部', '产研部', 'T学部', '初中组', '语言一对一学部')
       and cast(f.trade_time as date) >= date '2026-07-20'
       and f.trade_type = '调课调班'
       and f.trade_status like '%支付%'
       and f.price > 0
       and exists (
-          select 1
-          from finance_dw.dim_finance_order_change_df o
-          where o.dt = format_datetime(now() - interval '24' hour, 'YYYYMMdd')
-            and o.latest_child_order_number = f.order_number
-            and o.latest_child_order_status in (2, 6, 7)
-            and o.biz_type in (2, 7)
-            and o.order_change_type = 1
+          select 1 from order_change oc
+          where oc.order_number = f.order_number
+            and oc.has_course_transfer_child = 1
       )
 )
 ,course_transfer_finance as (
@@ -282,8 +339,8 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
           from service_dw.dwd_crm_assign_private_detail_hf p
           where cast(p.user_number as varchar) = f.target_user_number
             and p.employee_email_name = f.employee_email_name
-            and p.dt = format_datetime(now() - interval '2' hour, 'YYYYMMdd')
-            and p.hour = format_datetime(now() - interval '2' hour, 'HH')
+            and p.dt = format_datetime(now() - interval '3' hour, 'YYYYMMdd')
+            and p.hour = format_datetime(now() - interval '3' hour, 'HH')
             and p.model_type = 0
             and p.is_del = 0
             and p.assign_employee_first_level_department_name = 'H业务线'
@@ -337,9 +394,10 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
         refund_amount_yuan,
         service_transfer_in_amount_yuan,
         service_transfer_out_amount_yuan,
+        actual_paid_time,
         'service' as source_type
     from service_scope
-    where qici > '20260424期'
+    where qici >= '20260925期'
 
     union all
 
@@ -363,9 +421,10 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
         refund_amount_yuan,
         service_transfer_in_amount_yuan,
         service_transfer_out_amount_yuan,
+        cast(null as timestamp) as actual_paid_time,
         'course_transfer_supplement' as source_type
     from course_transfer_scope
-    where qici > '20260424期'
+    where qici >= '20260925期'
 )
 -----------------退费行课节数
 ,ord as (
@@ -392,54 +451,6 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
       and is_full_refund_order = 1
       and total_refund_amount is not null
       and total_refund_amount <> 0
-)
-
---------------调课调班/课程转移主链路
-,order_change_raw as (
-    select
-        order_number,
-        parent_order_number,
-        original_order_number,
-        latest_child_order_number,
-        cast(coalesce(transfer_in_amount, 0) as double) / 100.0 as transfer_in_amount_yuan,
-        cast(coalesce(transfer_out_amount, 0) as double) / 100.0 as transfer_out_amount_yuan
-    from finance_dw.dim_finance_order_change_df
-    where dt = format_datetime(now() - interval '24' hour, 'YYYYMMdd')
-      and latest_child_order_status in (2, 6, 7)
-      and biz_type in (2, 7)
-)
-
-,order_change_order_map as (
-    select distinct
-        u.join_order_number,
-        r.transfer_in_amount_yuan,
-        r.transfer_out_amount_yuan
-    from order_change_raw r
-    cross join unnest(array[
-        r.order_number,
-        r.parent_order_number,
-        r.original_order_number,
-        r.latest_child_order_number
-    ]) as u(join_order_number)
-    where u.join_order_number is not null
-)
-
-,order_change as (
-    select
-        join_order_number as order_number,
-        max(1) as has_order_change,
-        max(case
-            when transfer_in_amount_yuan > 0 or transfer_out_amount_yuan > 0 then 1
-            else 0
-        end) as has_transfer_event,
-        max(transfer_in_amount_yuan) as transfer_in_amount_yuan,
-        max(transfer_out_amount_yuan) as transfer_out_amount_yuan,
-        greatest(
-            coalesce(max(transfer_in_amount_yuan), 0.0),
-            coalesce(max(transfer_out_amount_yuan), 0.0)
-        ) as transfer_pool_amount_yuan
-    from order_change_order_map
-    group by join_order_number
 )
 
 ---------------合并退费行课节数
@@ -509,161 +520,74 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
             end as is_exact_transfer_refund
         from (
             select
-                e0.*,
-                coalesce((
-                    select max(oc.transfer_pool_amount_yuan)
-                    from order_change oc
-                    where oc.order_number = e0.order_number
-                ), 0.0) as transfer_pool_amount_yuan
-            from (
-                select
-                    f.order_number,
-                    cast(f.user_id as varchar) as user_id1,
-                    f.employee_email_name as name,
-                    cast(f.trade_time as timestamp) as trade_time,
-                    f.clazz_name,
-                    f.course_grade as grade_list,
-                    case
-                        when f.course_subject like '%英语%' or f.course_subject like '%英文%' then '英语'
-                        when f.course_subject like '%语文%' then '语文'
-                        when f.course_subject like '%数学%' then '数学'
-                        when f.course_subject like '%物理%' then '物理'
-                        when f.course_subject like '%化学%' then '化学'
-                        when f.course_subject like '%历史%' then '历史'
-                        when f.course_subject like '%政治%' then '政治'
-                        when f.course_subject like '%生物%' then '生物'
-                        when f.course_subject like '%地理%' then '地理'
-                        when f.course_subject like '%日语%' then '日语'
-                        else f.course_subject
-                    end as subject,
-                    f.course_first_level_department_name,
-                    f.course_second_level_department_name,
-                    round(-sum(cast(coalesce(f.price, 0) as double)), 2) as finance_refund_amount_yuan
-                from finance_dw.app_finance_performance_extend_details_hf f
-                where f.dt = format_datetime(now() - interval '2' hour, 'YYYYMMdd')
-                  and f.hour = format_datetime(now() - interval '2' hour, 'HH')
-                  and f.employee_first_level_department_name = 'H业务线'
-                  and f.employee_second_level_department_name = '青橙项目部'
-                  and f.course_first_level_department_name in (
-                      'H业务线', 'LL业务线', 'TUTU', 'TT', 'A业务线',
-                      'EM业务线', 'KA业务线', 'TT业务线', '创新中心'
-                  )
-                  and f.course_second_level_department_name is not null
-                  and f.trade_status like '%退%'
-                  and cast(coalesce(f.price, 0) as double) < 0
-                  and exists (
-                      select 1
-                      from order_change oc
-                      where oc.order_number = f.order_number
-                        and oc.has_transfer_event = 1
-                  )
-                group by
-                    f.order_number,
-                    cast(f.user_id as varchar),
-                    f.employee_email_name,
-                    cast(f.trade_time as timestamp),
-                    f.clazz_name,
-                    f.course_grade,
-                    case
-                        when f.course_subject like '%英语%' or f.course_subject like '%英文%' then '英语'
-                        when f.course_subject like '%语文%' then '语文'
-                        when f.course_subject like '%数学%' then '数学'
-                        when f.course_subject like '%物理%' then '物理'
-                        when f.course_subject like '%化学%' then '化学'
-                        when f.course_subject like '%历史%' then '历史'
-                        when f.course_subject like '%政治%' then '政治'
-                        when f.course_subject like '%生物%' then '生物'
-                        when f.course_subject like '%地理%' then '地理'
-                        when f.course_subject like '%日语%' then '日语'
-                        else f.course_subject
-                    end,
-                    f.course_first_level_department_name,
-                    f.course_second_level_department_name
-            ) e0
+                f.order_number,
+                cast(f.user_id as varchar) as user_id1,
+                f.employee_email_name as name,
+                cast(f.trade_time as timestamp) as trade_time,
+                f.clazz_name,
+                f.course_grade as grade_list,
+                f.subject,
+                f.course_first_level_department_name,
+                f.course_second_level_department_name,
+                round(-sum(cast(coalesce(f.price, 0) as double)), 2) as finance_refund_amount_yuan,
+                coalesce(max(oc.transfer_pool_amount_yuan), 0.0) as transfer_pool_amount_yuan
+            from finance_snapshot f
+            inner join order_change oc
+              on oc.order_number = f.order_number and oc.has_transfer_event = 1
+            where f.trade_status like '%退%'
+              and cast(coalesce(f.price, 0) as double) < 0
+            group by f.order_number, cast(f.user_id as varchar), f.employee_email_name,
+                     cast(f.trade_time as timestamp), f.clazz_name, f.course_grade, f.subject,
+                     f.course_first_level_department_name, f.course_second_level_department_name
         ) e1
     ) e2
 )
+-- 原标量 MAX 查询键预聚合，普通等号连接保留原 NULL 不匹配语义。
+,finance_refund_by_event as (
+    select order_number, user_id1, name, trade_time, clazz_name, grade_list, subject,
+           course_first_level_department_name, course_second_level_department_name,
+           max(internal_refund_ratio) as internal_refund_ratio
+    from finance_refund_event_allocated
+    group by 1, 2, 3, 4, 5, 6, 7, 8, 9
+)
+,t4_amounts as (
+    select rd.*,
+        coalesce(re_ke.full_refund_chain_finish_lesson_count, 0) as re_lc,
+        coalesce(oc.has_transfer_event, 0) as has_transfer_event,
+        case when rd.source_type = 'service' and rd.refund_amount_yuan > 0
+            then least(rd.refund_amount_yuan, rd.refund_amount_yuan * coalesce(fea.internal_refund_ratio, 0.0))
+            else 0.0 end as internal_refund_amount_yuan
+    from rd
+    left join re_ke on re_ke.qici_re = rd.qici and re_ke.order_number = rd.order_number
+    left join order_change oc on oc.order_number = rd.order_number
+    left join finance_refund_by_event fea
+      on fea.order_number = rd.order_number
+     and fea.user_id1 = rd.user_id1
+     and fea.name = rd.name
+     and fea.trade_time = rd.trade_time
+     and fea.clazz_name = rd.clazz_name
+     and fea.grade_list = rd.grade_list
+     and fea.subject = rd.subject
+     and fea.course_first_level_department_name = rd.course_first_level_department_name
+     and fea.course_second_level_department_name = rd.course_second_level_department_name
+)
 ,t4 as (
     select
-        rd.*,
-        coalesce(re_ke.full_refund_chain_finish_lesson_count, 0) as re_lc,
-        coalesce((
-            select max(oc.has_transfer_event)
-            from order_change oc
-            where oc.order_number = rd.order_number
-        ), 0) as has_transfer_event,
+        a.*,
         case
-            when rd.source_type = 'service'
-             and rd.refund_amount_yuan > 0
-            then least(
-                rd.refund_amount_yuan,
-                rd.refund_amount_yuan * coalesce((
-                    select max(fea.internal_refund_ratio)
-                    from finance_refund_event_allocated fea
-                    where fea.order_number = rd.order_number
-                      and fea.user_id1 = rd.user_id1
-                      and fea.name = rd.name
-                      and fea.trade_time = rd.trade_time
-                      and fea.clazz_name = rd.clazz_name
-                      and fea.grade_list = rd.grade_list
-                      and fea.subject = rd.subject
-                      and fea.course_first_level_department_name = rd.course_first_level_department_name
-                      and fea.course_second_level_department_name = rd.course_second_level_department_name
-                ), 0.0)
-            )
-            else 0.0
-        end as internal_refund_amount_yuan,
-        case
-            when coalesce(rd.service_transfer_in_amount_yuan, 0) > 0
-              or coalesce(rd.service_transfer_out_amount_yuan, 0) > 0
-            then 1
-            when rd.source_type = 'service'
-             and coalesce((
-                select max(oc.has_transfer_event)
-                from order_change oc
-                where oc.order_number = rd.order_number
-             ), 0) = 1
-             and coalesce(rd.service_transfer_in_amount_yuan, 0) = 0
-             and coalesce(rd.service_transfer_out_amount_yuan, 0) = 0
-             and coalesce(rd.income_amount_yuan, 0) = 0
-             and coalesce(rd.refund_amount_yuan, 0) = 0
-             and rd.trade_status like '%退%'
-            then 1
-            else 0
-        end as is_internal_order_change,
-        case
-            when coalesce(rd.refund_amount_yuan, 0) > 0
-             and coalesce(
-                    case
-                        when rd.source_type = 'service'
-                         and rd.refund_amount_yuan > 0
-                        then least(
-                            rd.refund_amount_yuan,
-                            rd.refund_amount_yuan * coalesce((
-                                select max(fea.internal_refund_ratio)
-                                from finance_refund_event_allocated fea
-                                where fea.order_number = rd.order_number
-                                  and fea.user_id1 = rd.user_id1
-                                  and fea.name = rd.name
-                                  and fea.trade_time = rd.trade_time
-                                  and fea.clazz_name = rd.clazz_name
-                                  and fea.grade_list = rd.grade_list
-                                  and fea.subject = rd.subject
-                                  and fea.course_first_level_department_name = rd.course_first_level_department_name
-                                  and fea.course_second_level_department_name = rd.course_second_level_department_name
-                            ), 0.0)
-                        )
-                        else 0.0
-                    end,
-                    0.0
-                ) >= coalesce(rd.refund_amount_yuan, 0) - 0.005
-            then 1
-            else 0
-        end as is_internal_refund_order_change
-    from rd
-    left join re_ke
-        on re_ke.qici_re = rd.qici
-       and re_ke.order_number = rd.order_number
+            when coalesce(a.service_transfer_in_amount_yuan, 0) > 0
+              or coalesce(a.service_transfer_out_amount_yuan, 0) > 0 then 1
+            when a.source_type = 'service' and a.has_transfer_event = 1
+             and coalesce(a.service_transfer_in_amount_yuan, 0) = 0
+             and coalesce(a.service_transfer_out_amount_yuan, 0) = 0
+             and coalesce(a.income_amount_yuan, 0) = 0
+             and coalesce(a.refund_amount_yuan, 0) = 0
+             and a.trade_status like '%退%' then 1
+            else 0 end as is_internal_order_change,
+        case when coalesce(a.refund_amount_yuan, 0) > 0
+             and coalesce(a.internal_refund_amount_yuan, 0.0) >= coalesce(a.refund_amount_yuan, 0) - 0.005
+             then 1 else 0 end as is_internal_refund_order_change
+    from t4_amounts a
 )
 
 --------------------
@@ -695,6 +619,16 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
         sum(case when source_type = 'service' then income_amount_yuan else 0 end) as income_all,
         sum(
             case
+                -- 语言一对一按 H 业务线全额计入；完成度只扣实付起 30 天内（含端点）的真实退款。
+                when course_second_level_department_name = '语言一对一学部'
+                 and course_first_level_department_name = 'H业务线'
+                then case
+                    when actual_paid_time is not null
+                     and trade_time >= actual_paid_time
+                     and trade_time <= actual_paid_time + interval '30' day
+                    then greatest(coalesce(refund_amount_yuan, 0.0) - coalesce(internal_refund_amount_yuan, 0.0), 0.0)
+                    else 0.0
+                end
                 when course_second_level_department_name = '一对一学部'
                  and course_first_level_department_name = 'H业务线'
                 then greatest(coalesce(refund_amount_yuan, 0.0) - coalesce(internal_refund_amount_yuan, 0.0), 0.0)
@@ -800,13 +734,14 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
     from (
         select qici, employee_email_name, leader_employee_email_name, dazu, jingli, xuebu,
             row_number() over (partition by qici, employee_email_name order by leader_employee_email_name) as rn
-        from temp_table.dingxi01_qing_team_jg
+        from team_jg_source
         where leader_employee_email_name is not null
+          and qici >= '20260925期'
     ) qtg
     left join wa
         on qtg.employee_email_name = wa.name
        and qtg.qici = wa.qici
-    left join temp_table.dingxi01_qing_qi_moth qm
+    left join report_qici_calendar qm
         on qm.qici = qtg.qici
     where qtg.rn = 1
     group by
@@ -818,23 +753,6 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
         qtg.jingli,
         qtg.xuebu
 )
--- 目标字段
-,goal_qici as (
-    select
-        name as employee_email_name,
-        qici,
-        max(cast(goal as decimal(18, 2))) as qici_goal
-    from temp_table.dingxi01_qing_goal
-    group by name, qici
-)
-,goal_moth as (
-    select
-        month as moth,
-        name as employee_email_name,
-        sum(cast(goal as decimal(18, 2))) as moth_goal
-    from temp_table.dingxi01_qing_goal
-    group by month, name
-)
 ,final_base as (
     select
         r.qici,
@@ -844,8 +762,6 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
         r.dazu,
         r.jingli,
         r.xuebu,
-        max(gq.qici_goal) as qici_goal,
-        max(gm.moth_goal) as moth_goal,
         coalesce(sum(r.H_promit), 0) as H_promit,
         coalesce(sum(r.n_H_promit), 0) as n_H_promit,
         coalesce(sum(r.income), 0) as income,
@@ -867,12 +783,6 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
         coalesce(sum(r.re_payer_4), 0) as re_payer_4,
         coalesce(sum(r.class_refund_4), 0) as class_refund_4
     from renchan r
-    left join goal_qici gq
-        on gq.qici = r.qici
-       and gq.employee_email_name = r.employee_email_name
-    left join goal_moth gm
-        on gm.moth = r.moth
-       and gm.employee_email_name = r.employee_email_name
     group by
         r.qici,
         r.moth,
@@ -882,17 +792,23 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
         r.jingli,
         r.xuebu
 )
+,report_team_goal as (
+    select qici, xuebu, xiaozu, dazu, emye_c, goal
+    from temp_table.lvshuai01_qing_team_g_qi
+    where qici >= '20260925期'
+)
 ,team_key_quality as (
     select cast(
         case when
             (select count(*) from (
                 select qici, employee_email_name
-                from temp_table.dingxi01_qing_team_jg
+                from team_jg_source
+                where qici >= '20260925期'
                 group by qici, employee_email_name having count(*) > 1
             ) duplicate_arch) = 0
             and (select count(*) from (
                 select qici, xuebu, xiaozu
-                from temp_table.dingxi01_qing_team_g_qi
+                from report_team_goal
                 group by qici, xuebu, xiaozu having count(*) > 1
             ) duplicate_goal) = 0
         then '1' else 'DUPLICATE_TEAM_KEY' end as integer
@@ -901,41 +817,43 @@ and course_second_level_department_name in ('V项目部', '本地化部', '私�
 -- 团队期粒度输出。
 -- 收入/退款新增 income_all/refund_all，但折算仍使用原退4/点睛2字段。
 select
-    coalesce(qg.qici, r.qici) as qici,
-    coalesce(qg.xuebu, r.xuebu) as xuebu,
-    coalesce(qg.xiaozu, r.leader_employee_email_name) as xiaozu1,
-    coalesce(qg.dazu, r.dazu) as dazu,
-    cast(qg.emye_c as decimal) as emye_c,
-    cast(qg.goal as decimal) as goal,
-    coalesce(sum(r.H_promit), 0) as H_promit,
-    coalesce(sum(r.n_H_promit), 0) as n_H_promit,
-    coalesce(sum(r.income), 0) as income,
-    coalesce(sum(r.refund), 0) as refund,
-    coalesce(sum(r.promit), 0) as promit,
-    coalesce(sum(r.income_all), 0) as income_all,
-    coalesce(sum(r.refund_all), 0) as refund_all,
-    coalesce(sum(r.re_payer), 0) as re_payer,
-    count(distinct case when r.promit > 0 then r.name end) as podan,
-    coalesce(sum(r.Y_promit_4), 0) as Y_promit_4,
-    coalesce(sum(r.Y_income_4), 0) as Y_income_4,
-    coalesce(sum(r.H_promit_4), 0) as H_promit_4,
-    coalesce(sum(r.n_H_promit_4), 0) as n_H_promit_4,
-    coalesce(sum(r.Y_refund_4), 0) + coalesce(sum(r.class_refund_4), 0) as refund_4,
-    coalesce(sum(r.class_refund_4), 0) as class_refund_4,
-    coalesce(sum(r.H_promit_4), 0) + coalesce(sum(r.n_H_promit_4), 0) as promit_4,
-    coalesce(sum(r.re_payer_4), 0) as re_payer_4,
-    count(distinct case when coalesce(r.H_promit_4, 0) + coalesce(r.n_H_promit_4, 0) > 0 then r.name end) as podan_4,
-    case when coalesce(qg.xiaozu, r.leader_employee_email_name) != '-'
-         then coalesce(qg.xiaozu, r.leader_employee_email_name) else '-' end as xiaozu
-from temp_table.dingxi01_qing_team_g_qi qg
+    COALESCE(qg.xuebu, r.xuebu) AS xuebu,
+    COALESCE(qg.dazu, r.dazu) AS dazu,
+    CASE WHEN COALESCE(qg.xiaozu, r.leader_employee_email_name) <> '-' THEN COALESCE(qg.xiaozu, r.leader_employee_email_name) ELSE '-' END AS xiaozu,
+    COALESCE(qg.qici, r.qici) AS qici,
+    COALESCE(qg.xiaozu, r.leader_employee_email_name) AS xiaozu1,
+    COALESCE(SUM(r.re_payer), 0) AS re_payer,
+    CAST(qg.emye_c AS DECIMAL) AS emye_c,
+    CAST(qg.goal AS DECIMAL) AS goal,
+    COALESCE(SUM(r.H_promit), 0) AS H_promit,
+    COALESCE(SUM(r.n_H_promit), 0) AS n_H_promit,
+    COALESCE(SUM(r.income), 0) AS income,
+    COALESCE(SUM(r.refund), 0) AS refund,
+    COALESCE(SUM(r.promit), 0) AS promit,
+    COUNT(DISTINCT CASE WHEN r.promit > 0 THEN r.name END) AS podan,
+    COALESCE(SUM(r.H_promit_4), 0) AS H_promit_4,
+    COALESCE(SUM(r.n_H_promit_4), 0) AS n_H_promit_4,
+    COALESCE(SUM(r.Y_refund_4), 0) + COALESCE(SUM(r.class_refund_4), 0) AS refund_4,
+    COALESCE(SUM(r.H_promit_4), 0) + COALESCE(SUM(r.n_H_promit_4), 0) AS promit_4,
+    COALESCE(SUM(r.re_payer_4), 0) AS re_payer_4,
+    COUNT(DISTINCT CASE WHEN COALESCE(r.H_promit_4, 0) + COALESCE(r.n_H_promit_4, 0) > 0 THEN r.name END) AS podan_4,
+    COALESCE(SUM(r.Y_promit_4), 0) AS Y_promit_4,
+    COALESCE(SUM(r.Y_income_4), 0) AS Y_income_4,
+    COALESCE(SUM(r.class_refund_4), 0) AS class_refund_4,
+    COALESCE(SUM(r.income_all), 0) AS income_all,
+    COALESCE(SUM(r.refund_all), 0) AS refund_all
+from report_team_goal qg
 full outer join final_base r
   on r.qici = qg.qici
  and r.xuebu = qg.xuebu
  and r.leader_employee_email_name = qg.xiaozu
 cross join team_key_quality quality
 where quality.valid_key = 1
-  and (qg.qici is not null or r.qici >= '20260918期')
+  and coalesce(qg.qici, r.qici) >= '20260925期'
 group by coalesce(qg.qici, r.qici),
          coalesce(qg.xuebu, r.xuebu),
          coalesce(qg.xiaozu, r.leader_employee_email_name),
-         coalesce(qg.dazu, r.dazu), qg.emye_c, qg.goal
+         coalesce(qg.dazu, r.dazu), qg.emye_c, qg.goal,
+         case when coalesce(qg.xiaozu, r.leader_employee_email_name) != '-'
+              then coalesce(qg.xiaozu, r.leader_employee_email_name) else '-' end,
+         cast(qg.emye_c as decimal), cast(qg.goal as decimal)

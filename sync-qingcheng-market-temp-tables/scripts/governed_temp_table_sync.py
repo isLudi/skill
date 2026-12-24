@@ -23,6 +23,7 @@ from xml.etree import ElementTree
 
 from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
+from progress_state import write_progress
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
@@ -860,13 +861,24 @@ def run_lark_read_command(
             raise WorkflowError("Lark download output escaped the plan directory.")
         download_existed = download_path.exists()
 
+    # Bound the complete read, including retries, while retaining the original
+    # per-attempt timeout for metadata and larger attachment downloads.
+    deadline = time.monotonic() + 2 * timeout + sum(LARK_READ_RETRY_DELAYS_SECONDS)
     for attempt in range(len(LARK_READ_RETRY_DELAYS_SECONDS) + 1):
         try:
-            return run_json_command(executable, args, cwd=cwd, timeout=timeout)
+            remaining = max(1, math.ceil(deadline - time.monotonic()))
+            return run_json_command(executable, args, cwd=cwd, timeout=min(timeout, remaining))
         except (WorkflowError, subprocess.TimeoutExpired) as exc:
-            is_timeout = isinstance(exc, subprocess.TimeoutExpired) or (
-                "tls handshake timeout" in str(exc).casefold()
+            error_text = str(exc).casefold()
+            is_timeout = isinstance(exc, subprocess.TimeoutExpired) or any(
+                fragment in error_text for fragment in (
+                    "tls handshake timeout", "context deadline exceeded", "connection reset",
+                    "connection aborted", "i/o timeout", "connection attempt failed because",
+                    "established connection failed because", "connection timed out",
+                )
             )
+            if any(fragment in error_text for fragment in ("permission denied", "missing scope", "insufficient_scope", "forbidden")):
+                is_timeout = False
             partial_download = download_path is not None and (
                 download_existed or download_path.exists()
             )
@@ -874,6 +886,7 @@ def run_lark_read_command(
                 not is_timeout
                 or partial_download
                 or attempt == len(LARK_READ_RETRY_DELAYS_SECONDS)
+                or time.monotonic() + LARK_READ_RETRY_DELAYS_SECONDS[attempt] >= deadline
             ):
                 raise
             logging.getLogger(__name__).warning(
@@ -2468,7 +2481,17 @@ def select_source_records_for_merge(
             f"target_equivalent={target_equivalent}"
         )
     window = int(family.get("recent_slice_window") or 4)
-    recent = set(sorted(current_slices, key=slice_sort_key)[-window:])
+    recent_key = slice_sort_key
+    if family["id"] == "market_plan_id" and "year" in family["target_columns"]:
+        # MMDD alone sorts January before the preceding December.
+        years = {}
+        for row in transformed_records:
+            period = _text(row["qici"])
+            year = int(row["year"])
+            if years.setdefault(period, year) != year:
+                raise WorkflowError(f"Ambiguous market_plan_id slice across years: {period}")
+        recent_key = lambda period: (years[period], slice_sort_key(period))
+    recent = set(sorted(current_slices, key=recent_key)[-window:])
     reviewed_historical = set(family.get("reviewed_historical_slices", []))
     unreviewed_historical = [
         value
@@ -3292,6 +3315,7 @@ def rebuild_workbook(
     stage_path: Path,
     family: dict[str, Any],
     records: list[dict[str, Any]],
+    progress_file: Path | None = None,
 ) -> dict[str, Any]:
     shutil.copy2(target_path, stage_path)
     workbook = load_workbook(stage_path, data_only=False, keep_links=True)
@@ -3302,9 +3326,8 @@ def rebuild_workbook(
     existing_filter = sheet.auto_filter.ref
     if sheet.max_row > 1:
         sheet.delete_rows(2, sheet.max_row - 1)
-    for record in records:
+    for row_number, record in enumerate(records, start=2):
         sheet.append([record.get(column) for column in columns])
-        row_number = sheet.max_row
         if template_height is not None:
             sheet.row_dimensions[row_number].height = template_height
         for index, style in enumerate(template_cells, start=1):
@@ -3326,6 +3349,7 @@ def rebuild_workbook(
     formula_count = count_formula_values(records)
     recalc = None
     if formula_count:
+        write_progress(progress_file, "recalculate", family.get("id"))
         recalc = recalculate_workbook(stage_path)
     external_link_integrity = None
     if family.get("preserve_external_links"):
@@ -3392,6 +3416,8 @@ def validation_regressions(before: dict[str, Any], after: dict[str, Any]) -> lis
 
 
 def plan_sync(args: argparse.Namespace) -> int:
+    progress_file = getattr(args, "progress_file", None)
+    write_progress(progress_file, "discover")
     registry_path = Path(
         getattr(args, "registry", DEFAULT_REGISTRY)
     ).resolve()
@@ -3453,6 +3479,7 @@ def plan_sync(args: argparse.Namespace) -> int:
         try:
             if family_id in archive_bundle_errors:
                 raise WorkflowError(archive_bundle_errors[family_id])
+            write_progress(progress_file, "download", family_id)
             source_path = download_message(message, family, downloads_dir)
             message["download_path"] = str(source_path)
             message["source_sha256"] = sha256_file(source_path)
@@ -3466,6 +3493,7 @@ def plan_sync(args: argparse.Namespace) -> int:
             if not target_path.exists():
                 raise WorkflowError(f"Target workbook does not exist: {target_path}")
             source_input_audit = []
+            write_progress(progress_file, "validate_source", family_id)
             if bundle_inputs:
                 source_inputs = [
                     {
@@ -3639,7 +3667,9 @@ def plan_sync(args: argparse.Namespace) -> int:
             candidate_path = target_path
             if diff["changed"]:
                 stage_path = stages_dir / target_path.name
-                stage_meta = rebuild_workbook(target_path, stage_path, family, merged_write)
+                write_progress(progress_file, "rebuild", family_id)
+                stage_meta = rebuild_workbook(target_path, stage_path, family, merged_write, progress_file)
+                write_progress(progress_file, "validate_candidate", family_id)
                 staged_effective, _ = read_records(
                     stage_path,
                     family["target_sheet"],
@@ -3781,6 +3811,8 @@ def plan_sync(args: argparse.Namespace) -> int:
 
 
 def apply_local(args: argparse.Namespace) -> int:
+    progress_file = getattr(args, "progress_file", None)
+    write_progress(progress_file, "apply_check")
     if not args.confirm_local_write:
         raise WorkflowError("apply-local requires --confirm-local-write.")
     plan = load_artifact(args.plan.resolve(), "plan_sha256", args.expected_plan_sha256)
@@ -3826,6 +3858,7 @@ def apply_local(args: argparse.Namespace) -> int:
     applied_tables = []
     changed_tables = [table for table in plan["tables"] if table["diff"]["changed"]]
     try:
+        write_progress(progress_file, "apply_write")
         for table in changed_tables:
             target = Path(table["target_path"])
             backup = target.with_name(f"{target.stem}.backup_{timestamp}{target.suffix}")
@@ -3994,6 +4027,8 @@ def apply_local(args: argparse.Namespace) -> int:
 
 
 def upload_production(args: argparse.Namespace) -> int:
+    progress_file = getattr(args, "progress_file", None)
+    write_progress(progress_file, "upload_check")
     if not args.confirm_production_upload:
         raise WorkflowError("upload requires --confirm-production-upload.")
     receipt = load_artifact(args.local_receipt.resolve(), "receipt_sha256", args.expected_receipt_sha256)
@@ -4076,6 +4111,7 @@ def upload_production(args: argparse.Namespace) -> int:
         if not table["allow_baseline_target_errors"]:
             command.append("--strict-validation")
         try:
+            write_progress(progress_file, "platform_import", family_id)
             result = run_json_command(sys.executable, command, cwd=OPERATOR_ROOT, timeout=args.timeout_seconds)
             if not result.get("ok"):
                 raise WorkflowError(
@@ -4103,6 +4139,7 @@ def upload_production(args: argparse.Namespace) -> int:
                 if isinstance(details, dict) and details.get("write_stage") in {"before_import", "import_requested", "import_history_observed"}:
                     failed["write_stage"] = details["write_stage"]
             break
+    write_progress(progress_file, "upload_finalize")
     baseline_update = update_source_baseline_state(
         plan,
         accepted_baseline_tables,
@@ -4209,6 +4246,8 @@ def build_parser() -> argparse.ArgumentParser:
     upload.add_argument("--debug-artifacts", action="store_true", help="Save platform-page diagnostics in runtime for this upload.")
     upload.add_argument("--timeout-seconds", type=int, default=600)
     upload.set_defaults(func=upload_production)
+    for command in (plan, local, upload):
+        command.add_argument("--progress-file", type=Path, help=argparse.SUPPRESS)
     return parser
 
 

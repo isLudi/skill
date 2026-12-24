@@ -8265,7 +8265,7 @@
         {
           "domain": "market_consultant",
           "source_path": "market-consultant-dashboard-sql/knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-          "sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d"
+          "sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6"
         },
         {
           "domain": "qingcheng",
@@ -28349,7 +28349,7 @@
         {
           "domain": "market_consultant",
           "source_path": "market-consultant-dashboard-sql/knowledge/tables/gaotu_hl.ods_mkt_h_channel_group_df.md",
-          "sha256": "8a6682ca568cf122aaf54838ee05bac6b5aa6c772756cf5d89da4b6e3777160c"
+          "sha256": "410acebf11c52426479518d287cd7604b24084a28095b955a539cc2bac35d2f0"
         }
       ],
       "columns": [
@@ -33867,7 +33867,7 @@
         {
           "domain": "market_consultant",
           "source_path": "market-consultant-dashboard-sql/knowledge/tables/service_dw.dim_crm_assign_rule_lead_detail_hf.md",
-          "sha256": "ec4af97d220e7f8a2657dde04e8aa420ca577e1ec89200ab21b1fee8c11f9ded"
+          "sha256": "8bb9fa8d258e47fa9a93c3ccc0a66531b107aa3eecf9f0e5ffbb2ecf1db9e931"
         },
         {
           "domain": "qingcheng",

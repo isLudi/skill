@@ -26,10 +26,10 @@
       "model_id": "2132",
       "ordinal": 2,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/(内部)到课衰减情况",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 62317,
-      "sql_lines": 1902,
-      "sql_sha256": "666cfe739ee7b582198faf8ae1a698a324c904714812f7078bda07047f0c8b2c",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 62699,
+      "sql_lines": 1898,
+      "sql_sha256": "8ea20aea6878bc21daa1545d8852ac406a30b2f4c07966a432fe9c9d0e15b203",
       "subject_id": "2121"
     },
     {
@@ -41,10 +41,10 @@
       "model_id": "2253",
       "ordinal": 3,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/转化数据_市场顾问",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 61008,
-      "sql_lines": 1921,
-      "sql_sha256": "0020e38fab78c51c8bd59a29d929bcf44ed138d99eb834690b15658ebe149aa8",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 62177,
+      "sql_lines": 1931,
+      "sql_sha256": "0a517af374dd6e57b04a08936c07a2c7b222f599a75c1efb52bdaa5f7d0cc9cc",
       "subject_id": "2242"
     },
     {
@@ -56,10 +56,10 @@
       "model_id": "2293",
       "ordinal": 4,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/运营侧个人数据",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 99716,
-      "sql_lines": 2836,
-      "sql_sha256": "90d604f96f76f295f3d17933648a09e374c8c23874964ff85de8c27c67afd4fb",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 102448,
+      "sql_lines": 2865,
+      "sql_sha256": "83fa3ed6b3ec1c3e1e6dc8d9d2a9bc1146d3fd49da35f2a5a0f0cb98d89e0f10",
       "subject_id": "2282"
     },
     {
@@ -86,10 +86,10 @@
       "model_id": "2310",
       "ordinal": 6,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/分二级部门转化",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 58973,
-      "sql_lines": 1855,
-      "sql_sha256": "8f6b15755cd014e2b16fb7c4e0d2d61ef6083d9c16f5395177e9797a909d6640",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 60142,
+      "sql_lines": 1865,
+      "sql_sha256": "fbdef66cc0aad96ac632b890295668a108a28b170ed95e39df21e723071e2f52",
       "subject_id": "2299"
     },
     {
@@ -101,10 +101,10 @@
       "model_id": "2344",
       "ordinal": 7,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/分析--分周期转化",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 153541,
-      "sql_lines": 4522,
-      "sql_sha256": "549bcb6a172a1aab8dd0eb8decfe7fb40941fe612bd36dac69e2d96eb02c2c8b",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 155942,
+      "sql_lines": 4542,
+      "sql_sha256": "140cb9dcc98307d044b235ecfb7b7ad8ec5178e3ced434e8d571b45c5dab2dff",
       "subject_id": "2334"
     },
     {
@@ -116,10 +116,10 @@
       "model_id": "2345",
       "ordinal": 8,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/进量测试(市场渠道)",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 75380,
-      "sql_lines": 2159,
-      "sql_sha256": "4737d9b7af013caf4020f035e6fbfda4604067d172716b133464b4430871ed04",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 77129,
+      "sql_lines": 2178,
+      "sql_sha256": "ddbd49a7ab8b690c1ce6a353fa2df0c77d7bd4e6c58ea3f4a63f984add50d5cc",
       "subject_id": "2335"
     },
     {
@@ -206,10 +206,10 @@
       "model_id": "2424",
       "ordinal": 14,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/每日转化数据表",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 77867,
-      "sql_lines": 2482,
-      "sql_sha256": "7d46bfd1121dc7f2e4222540b1ff5da13758399a2c9f717055c26b4e993c823b",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 87885,
+      "sql_lines": 2341,
+      "sql_sha256": "71db326280f9d4d045a030a4da4d274172b3be2e2fe83b92b9d7b4aa5a445684",
       "subject_id": "2414"
     },
     {
@@ -221,10 +221,10 @@
       "model_id": "2461",
       "ordinal": 15,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/前期用户画像",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 69754,
-      "sql_lines": 2039,
-      "sql_sha256": "6ac6ab97ffd02be1b0d1c14ec051425d8cdcbc750bf30b4964544adbf688753b",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 70923,
+      "sql_lines": 2049,
+      "sql_sha256": "065ec293983a7e293d111dbedc84a1b0f4f1b7b817edee9871882eb83375b512",
       "subject_id": "2451"
     },
     {
@@ -236,10 +236,10 @@
       "model_id": "2623",
       "ordinal": 16,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/抖音私信- 分时间段",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 68367,
-      "sql_lines": 2018,
-      "sql_sha256": "daaea1e409871d45b6f8eac699421d04fd26b6cbd618e41ff3d5eb9b89c3655d",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 69536,
+      "sql_lines": 2028,
+      "sql_sha256": "a1dce11055485c6ee9bc62569ce8a3a72ef7ad1a849ff6a5a3ad108aedce4445",
       "subject_id": "2613"
     },
     {
@@ -266,10 +266,10 @@
       "model_id": "2634",
       "ordinal": 18,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/每日转化数据表测试",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 71266,
-      "sql_lines": 2284,
-      "sql_sha256": "dbe2f15d8cf39d7a737bb7876f357273de8567721586988ddbf1bae743237111",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 72477,
+      "sql_lines": 2294,
+      "sql_sha256": "1e9380af269cf73b80b0fe5bc4a17a4adbc5719f0f2e7c8114cd9d33ed8cd633",
       "subject_id": "2624"
     },
     {
@@ -311,10 +311,10 @@
       "model_id": "2683",
       "ordinal": 21,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/前期流量画像-城市",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 73881,
-      "sql_lines": 2105,
-      "sql_sha256": "b33b401664202054395b002f083fae7ed21ebfa8c4e3c559802652224c7f9269",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 75050,
+      "sql_lines": 2115,
+      "sql_sha256": "53241b759d11c6b82762280ca786fa1fcdf8b585eac90c9597dd064818594037",
       "subject_id": "2673"
     },
     {
@@ -326,10 +326,10 @@
       "model_id": "2688",
       "ordinal": 22,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/新人过程转化数据",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 72172,
-      "sql_lines": 2108,
-      "sql_sha256": "5d864370b35fc6e1e83267c403b2d20944361d70b70d40a3fdc8c105f8e8abb9",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 73341,
+      "sql_lines": 2118,
+      "sql_sha256": "07b0ad10e33bcf935daa70fd785e65e73e6501d466c5938679fb89d5b23bebcc",
       "subject_id": "2678"
     },
     {
@@ -386,10 +386,10 @@
       "model_id": "2774",
       "ordinal": 26,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/用户成单画像",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 69563,
-      "sql_lines": 2123,
-      "sql_sha256": "b8d66cf11f4ff2f4e1685cec8a3541e36909c7f0ceef0d9b048f21ef7ce4138e",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 70732,
+      "sql_lines": 2133,
+      "sql_sha256": "1252c0c97f8c48b7ee0ab442a5bd2079563f616243b955075a8a68937b79c4ce",
       "subject_id": "2764"
     },
     {
@@ -401,10 +401,10 @@
       "model_id": "2809",
       "ordinal": 27,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/成单用户画像整体数据",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 68816,
-      "sql_lines": 2076,
-      "sql_sha256": "ba914452d4447019c1959f849618abc6d7ef6b30a210527fb4acf975d2266acf",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 69985,
+      "sql_lines": 2086,
+      "sql_sha256": "422886a6c13963e392345b42a40abce777f4c0b724d7e67153a62466dce75ea0",
       "subject_id": "2799"
     },
     {
@@ -416,10 +416,10 @@
       "model_id": "2812",
       "ordinal": 28,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/用户画像成单用户城市标签",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 55891,
-      "sql_lines": 1808,
-      "sql_sha256": "8d95751e4b247599e693d6909e24a5074e68e5b6055bf2f5ea61832e74009a8d",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 57060,
+      "sql_lines": 1818,
+      "sql_sha256": "2aead5571b38626222019a508e09eb675aea6c9bf8e408ac1b5f7cd8571c0dac",
       "subject_id": "2802"
     },
     {
@@ -431,10 +431,10 @@
       "model_id": "2836",
       "ordinal": 29,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/市场渠道用户成单分析",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 63237,
-      "sql_lines": 1925,
-      "sql_sha256": "1c51a86ead997ec072788fe26e6b699b6f5fe599ea7aadec96e79e898e180546",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 64406,
+      "sql_lines": 1935,
+      "sql_sha256": "ec5624475f2883474a22c03b3d3f6e116eb7fad06350f06336c2b0b5cd0f4cbc",
       "subject_id": "2824"
     },
     {
@@ -476,10 +476,10 @@
       "model_id": "2883",
       "ordinal": 32,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/市场渠道用户成单分析2",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 70202,
-      "sql_lines": 1990,
-      "sql_sha256": "e21cb3a69a045ec7615e26a7fec696484e062b4643db5a68309453e5396a7fc6",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 71371,
+      "sql_lines": 2000,
+      "sql_sha256": "287946ae8a482d96386b1bdce0613387eb446fda768b8bf2e8a907ecc359b4dd",
       "subject_id": "2871"
     },
     {
@@ -491,10 +491,10 @@
       "model_id": "2885",
       "ordinal": 33,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/市场渠道用户成单分析3",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 64174,
-      "sql_lines": 1927,
-      "sql_sha256": "b61a97e25b4b48adcd06d93fc2cbc587237a9287121fb38835f46f48d839f942",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 65343,
+      "sql_lines": 1937,
+      "sql_sha256": "bf06f73bfd7026b2a24fc0345f732a3d08352ee567b592c95ca6e813aec61c14",
       "subject_id": "2873"
     },
     {
@@ -506,10 +506,10 @@
       "model_id": "2886",
       "ordinal": 34,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/退费整体数据",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 58926,
-      "sql_lines": 1824,
-      "sql_sha256": "3b8e50893659027b8ff6d8f71a81e5cb475b3b18b35cd86d3f82b4cc53bb035c",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 60095,
+      "sql_lines": 1834,
+      "sql_sha256": "a358cea8412c8705288a8c28aa54deac50451dca5234b53b86ff8878fa5eea86",
       "subject_id": "2874"
     },
     {
@@ -521,10 +521,10 @@
       "model_id": "2890",
       "ordinal": 35,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/多科用户退费",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 61925,
-      "sql_lines": 1847,
-      "sql_sha256": "9a06ba27a03bf58e4af0796de0190d71557f8206412c50f00f63ba33a306bcf8",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 63094,
+      "sql_lines": 1857,
+      "sql_sha256": "c7e95f680a491258d6245ba39a21514b97f72b09e416726b3583cfe84cd2c1f5",
       "subject_id": "2878"
     },
     {
@@ -536,10 +536,10 @@
       "model_id": "3039",
       "ordinal": 36,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/新老人转化对比",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 84155,
-      "sql_lines": 2507,
-      "sql_sha256": "7faba10cd386efdc0d1a5bc91f43781021f37ba72fcfb0dde01d80d50c5a89e8",
+      "source_observed_on": "2026-12-18",
+      "sql_bytes": 85324,
+      "sql_lines": 2517,
+      "sql_sha256": "c900443bf8c8215e3f2dfd7fa288fe6a4980d17d8d0cef5b0313f758c0388369",
       "subject_id": "3027"
     },
     {

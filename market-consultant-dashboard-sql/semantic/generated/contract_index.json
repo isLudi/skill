@@ -22,7 +22,7 @@
       ],
       "status": "pending_confirmation",
       "source_path": "knowledge/sql_patterns/channel_mapping_case_when.md",
-      "source_sha256": "47c4265e80680a42b5f05f82d59158b9b6edd2b0b9299efb86929e78092dd231"
+      "source_sha256": "0977c12145b517ac524532ba454c0612f679dff24767d4cf666640d1870da393"
     },
     {
       "id": "market_consultant:dimension:city_name",
@@ -36,7 +36,7 @@
       ],
       "status": "pending_confirmation",
       "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-      "source_sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d"
+      "source_sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6"
     },
     {
       "id": "market_consultant:dimension:employee_email_name",
@@ -50,7 +50,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-      "source_sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d"
+      "source_sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6"
     },
     {
       "id": "market_consultant:dimension:period_name",
@@ -64,7 +64,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-      "source_sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d"
+      "source_sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6"
     },
     {
       "id": "market_consultant:dimension:province_name",
@@ -78,7 +78,7 @@
       ],
       "status": "pending_confirmation",
       "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-      "source_sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d"
+      "source_sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6"
     },
     {
       "id": "market_consultant:dimension:registration_type",
@@ -108,7 +108,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-      "source_sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d"
+      "source_sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6"
     },
     {
       "id": "market_consultant:dimension:virtual_manager",
@@ -122,7 +122,7 @@
       ],
       "status": "pending_confirmation",
       "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-      "source_sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d"
+      "source_sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6"
     },
     {
       "id": "market_consultant:dimension:virtual_supervisor",
@@ -136,7 +136,7 @@
       ],
       "status": "pending_confirmation",
       "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-      "source_sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d"
+      "source_sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6"
     },
     {
       "id": "market_consultant:join:financial_lead_time_attribution",
@@ -148,7 +148,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_lead_time_conversion_finance_metrics.md",
-      "source_sha256": "2af85c5313fb8a0c16ab077e91cdf7973c2733e338060588bdd725eac9c01a45"
+      "source_sha256": "f7cfecb8beba510718e2a3402783b2090b35b6c0a0c1fb93ffee42b5fe8477a3"
     },
     {
       "id": "market_consultant:join:first_call_task_to_employee",
@@ -174,7 +174,7 @@
       ],
       "status": "pending_confirmation",
       "source_path": "knowledge/joins/table_relationships.md",
-      "source_sha256": "227e09c20c4b9d3f4f34197ab4b0b54ab206329ebfb6da49247ca3227b8d58a3"
+      "source_sha256": "87196dbaa050dc378de1784992a20918bc78b387de4995613016ca3da36d13d4"
     },
     {
       "id": "market_consultant:join:lead_to_learning_detail",
@@ -228,7 +228,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
       "automatic_compile": true
     },
     {
@@ -243,7 +243,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
       "automatic_compile": true
     },
     {
@@ -258,7 +258,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
       "automatic_compile": true
     },
     {
@@ -273,7 +273,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
       "automatic_compile": true
     },
     {
@@ -286,7 +286,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_lead_time_conversion_finance_metrics.md",
-      "source_sha256": "2af85c5313fb8a0c16ab077e91cdf7973c2733e338060588bdd725eac9c01a45",
+      "source_sha256": "f7cfecb8beba510718e2a3402783b2090b35b6c0a0c1fb93ffee42b5fe8477a3",
       "automatic_compile": false
     },
     {
@@ -300,7 +300,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_lead_time_conversion_finance_metrics.md",
-      "source_sha256": "2af85c5313fb8a0c16ab077e91cdf7973c2733e338060588bdd725eac9c01a45",
+      "source_sha256": "f7cfecb8beba510718e2a3402783b2090b35b6c0a0c1fb93ffee42b5fe8477a3",
       "automatic_compile": false
     },
     {
@@ -373,7 +373,7 @@
       ],
       "status": "pending_confirmation",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
       "automatic_compile": false
     },
     {
@@ -502,7 +502,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
       "automatic_compile": true
     },
     {
@@ -518,7 +518,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
       "automatic_compile": true
     },
     {
@@ -533,7 +533,7 @@
       ],
       "status": "pending_confirmation",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
       "automatic_compile": false
     },
     {
@@ -547,7 +547,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672"
+      "source_sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e"
     },
     {
       "id": "market_consultant:scope:finance_performance",

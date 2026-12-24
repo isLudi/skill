@@ -4,7 +4,7 @@
     "system": "lark_base",
     "operator_record_id": "recvwjX409k8f2",
     "request_id": "qingcheng/partner_local",
-    "request_status": "草稿",
+    "request_status": "已上线",
     "base_token": "OEJrbiCIaazfSss2R3Lcf1OonCc",
     "table_id": "tbl3iMKvD52jaMF1"
   },
@@ -27,14 +27,9 @@
       "周三",
       "周四"
     ],
-    "result_weekdays": [
-      "周五",
-      "周六",
-      "周日",
-      "次周周一"
-    ],
+    "result_weekdays": [],
     "requested_first_send_at": "2026-09-26T00:00:00.000+08:00",
-    "requested_send_windows": "04:00、14:00、18:00、22:00",
+    "requested_send_windows": "过程：周二至周四 13:50、17:50、21:50",
     "dimensions": [
       "期次",
       "渠道",
@@ -49,7 +44,7 @@
       "初三"
     ],
     "scope_notes": "排除：初二",
-    "effective_local_send_windows": "过程周二至周四 13:50、17:50、21:50；转化周五至次周周一 13:52、17:52、21:52"
+    "effective_local_send_windows": "过程周二至周四 13:50、17:50、21:50"
   },
   "report": {
     "minimum": {

@@ -90,7 +90,7 @@ def test_process_pause_precedes_source_reads_and_failure_is_channel_local(monkey
     cfg=partner._config();entries={e['id']:e for e in cfg['channels']}
     cfg['channels']=[entries[x] for x in [JIANGSU,SHANDONG,'partner_local','supervisor_local']]
     monkeypatch.setattr(partner,'_config',lambda **kwargs:cfg)
-    monkeypatch.setattr(partner,'_upstream_audit',lambda *a:{'raw_channel_counts':{'江苏直播间':1,'山东直播间':0,'河南APP':1}})
+    monkeypatch.setattr(partner.sources, "process_audit",lambda *a:{'raw_channel_counts':{'江苏直播间':1,'山东直播间':0,'河南APP':1}})
     reads=[]
     def fetch(key,*args):
         assert key!=SHANDONG

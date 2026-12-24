@@ -5,7 +5,6 @@ from contextlib import closing
 from datetime import timedelta
 import json
 from pathlib import Path
-import time
 
 from ...core import catalog
 from ...core.locks import runner_lock
@@ -58,7 +57,6 @@ def _run_round(definition, target, slot, state, db, evidence, pending, key_for, 
                 _record(schedule, db, slot, spec, 'skipped_no_eligible_rows', context.get('skip_reason', ''))
                 outcomes.append({**spec, 'status': 'skipped_no_eligible_rows'})
                 continue
-            schedule.assert_current_revision(context, message['validation_cfg'])
             preview = write_preview({'messages': [message]}, state / 'previews' / spec['part'])
             if preview['messages'][0]['status'] != 'preview_ready':
                 raise ValueError('本条本地预览失败：' + preview['messages'][0].get('error', 'unknown'))
@@ -101,7 +99,7 @@ def run_slot(cfg, preflight, slot, state, db):
     while schedule.now() < deadline:
         try:
             schedule.verify_bot(cfg)
-            evidence = schedule.upstream_ready(cfg, slot)
+            evidence = schedule.base_evidence(definition, slot)
             pending = _run_round(definition, target, slot, state, db, evidence, pending,
                 lambda spec: schedule.delivery_key(cfg, slot, spec['channel'], spec['report_kind']),
                 lambda: schedule.require_send_window(slot, cfg), preflight=preflight)
@@ -122,13 +120,7 @@ def run_slot(cfg, preflight, slot, state, db):
             schedule.emit('grade9_shared_source_not_ready', reason=type(exc).__name__ + ': ' + str(exc)[:200])
             if preflight:
                 return 1
-        wake = schedule.next_check(schedule.now(), slot, cfg)
-        if wake >= deadline:
-            break
-        schedule.emit('grade9_retry_pending_components', parts=[item['report_kind'] for item in pending],
-                      next_retry_at=wake.isoformat())
-        while schedule.now() < wake:
-            time.sleep(min(20, max(0.01, (wake - schedule.now()).total_seconds())))
+        return 1
     schedule.emit('grade9_deadline_with_partial_outcomes', pending=[item['report_kind'] for item in pending])
     return 1
 

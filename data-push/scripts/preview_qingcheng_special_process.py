@@ -132,7 +132,8 @@ def build(source: Path, operator: Path, output: Path, *, config_path: Path = DEF
     for entry in cfg["channels"]:
         request = by_id[entry["operator_record_id"]]
         columns, threshold = _request(request, entry, cfg)
-        selected = [row for row in source_rows if row["一级渠道"] == entry["name"]]
+        selected = [row for row in source_rows if row["一级渠道"] == entry["name"]
+                    and ("secondary_channels" not in entry or row["渠道"] in entry["secondary_channels"])]
         if not selected:
             raise ValueError(f"No raw rows for requested special channel: {entry['name']}")
         if any(row["年级"] not in GRADES and row["年级"] != "初二" for row in selected):

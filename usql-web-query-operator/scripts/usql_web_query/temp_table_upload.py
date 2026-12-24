@@ -257,15 +257,46 @@ def fill_new_table_name(frame: Any, target_table: str) -> None:
 
 def select_existing_table(frame: Any, target_table: str) -> None:
     modal = active_modal(frame)
-    modal.locator(".ant-select-selector").first.click(timeout=10_000)
-    search_input = modal.locator(".ant-select-selection-search-input").first
-    search_input.fill(target_table, timeout=10_000)
-    frame.wait_for_timeout(800)
-    click_exact_dropdown_option(frame, target_table)
-    active_modal(frame).locator(".ant-select-selection-item", has_text=target_table).first.wait_for(
-        state="visible",
-        timeout=10_000,
-    )
+    try:
+        modal.locator(".ant-select-selector").first.click(timeout=10_000)
+        click_exact_dropdown_option(frame, target_table)
+        exact = re.compile(r"^\s*" + re.escape(target_table) + r"\s*$")
+        modal.locator(".ant-select-selection-item", has_text=exact).first.wait_for(
+            state="visible", timeout=10_000
+        )
+    except Exception:
+        try:
+            _save_dropdown_failure(frame, target_table)
+        except Exception:
+            pass  # Preserve the original selection error.
+        raise
+
+
+def _save_dropdown_failure(frame: Any, target: str) -> None:
+    import hashlib
+    import os
+
+    out = Path(os.environ.get("USQL_SELECTION_ARTIFACTS", "selection-artifacts"))
+    out.mkdir(parents=True, exist_ok=True)
+    panel = frame.locator(".ant-select-dropdown:visible").last
+    if not panel.count():
+        panel = active_modal(frame).locator(".ant-select-selector").first
+    names = panel.locator(".ant-select-item-option-content:visible").all_inner_texts()
+    labels = [n if n == target else hashlib.sha256(n.encode()).hexdigest()[:12] for n in names]
+    (out / "options.json").write_text(json.dumps(labels), encoding="utf-8")
+    dom = panel.evaluate("""el => {
+        const copy = el.cloneNode(true);
+        for (const node of [copy, ...copy.querySelectorAll('*')]) {
+            for (const attr of [...node.attributes])
+                if (attr.name !== 'class') node.removeAttribute(attr.name);
+            for (const child of [...node.childNodes])
+                if (child.nodeType !== 1) child.remove();
+        }
+        return copy.outerHTML;
+    }""")
+    (out / "dropdown.html").write_text(dom, encoding="utf-8")
+    panel.screenshot(path=str(out / "dropdown.png"), timeout=3000,
+                     style="* { color: transparent !important; text-shadow: none !important; } img,svg {visibility:hidden!important}")
 
 
 def choose_import_mode(frame: Any, import_mode: str) -> None:
@@ -281,18 +312,20 @@ def click_exact_dropdown_option(frame: Any, text: str) -> None:
     dropdown = frame.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden)").last
     dropdown.wait_for(state="visible", timeout=10_000)
     options = dropdown.locator(".ant-select-item-option-content")
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline:
-        count = options.count()
-        for index in range(count):
-            option = options.nth(index)
-            try:
-                if option.inner_text(timeout=1_000).strip() == text:
-                    option.click(timeout=5_000)
-                    return
-            except Exception:
-                continue
-        frame.wait_for_timeout(300)
+    options.first.wait_for(state="visible", timeout=10_000)
+    match = options.filter(has_text=re.compile(r"^\s*" + re.escape(text) + r"\s*$"))
+    holder = dropdown.locator(".rc-virtual-list-holder").first
+    while True:
+        if match.count():
+            match.click(timeout=5_000)
+            return
+        if not holder.count() or not holder.evaluate("""async el => {
+            const before = el.scrollTop;
+            el.scrollTop += Math.max(1, Math.floor(el.clientHeight * 0.8));
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            return el.scrollTop > before;
+        }"""):
+            break
     raise UsageError(f"Could not find target table in dropdown: {text}")
 
 

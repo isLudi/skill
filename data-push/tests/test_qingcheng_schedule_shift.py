@@ -49,7 +49,7 @@ def test_sec_clock_remains_at_the_reviewed_hours():
         sec._slot(datetime(2026, 10, 8, 13, 50, tzinfo=ZONE), cfg)
 
 
-@pytest.mark.parametrize('audience,expected_count', [('standard', 8), ('dept', 3)])
+@pytest.mark.parametrize('audience,expected_count', [('standard', 7), ('dept', 3)])
 def test_audience_preparation_and_send_failures_are_isolated(monkeypatch, tmp_path, audience, expected_count):
     sent, built, caches = [], [], []
     batch = conversion._batch()
@@ -80,7 +80,6 @@ def test_audience_preparation_and_send_failures_are_isolated(monkeypatch, tmp_pa
     monkeypatch.setattr(conversion, 'export_conversion', refresh)
     monkeypatch.setattr(conversion, 'build', build)
     monkeypatch.setattr(conversion, '_index', lambda *args: None)
-    monkeypatch.setattr(conversion, 'probe_revision', lambda *args, **kwargs: 1)
     monkeypatch.setattr(conversion, '_probe_conversion_rev', lambda *args: 2)
     monkeypatch.setattr(conversion, '_send_group', send)
     def internal_prepare(report_type, period, output):

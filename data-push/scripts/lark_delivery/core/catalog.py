@@ -271,7 +271,8 @@ def schedule_config(config, target):
         state = state / "targets" / target["id"]
     volume_report = {"volume_report": deepcopy(config["volume_report"])} if "volume_report" in config else {}
     upstream = deepcopy(config["upstream"])
-    if config["domain"] == "market_consultant":
+    from ..common.push_policy import current
+    if config["domain"] == "market_consultant" and not current():
         upstream = market_lead_binding(config)
         if volume_report:
             volume = volume_report["volume_report"]

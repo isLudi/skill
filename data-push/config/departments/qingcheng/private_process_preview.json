@@ -22,7 +22,8 @@
     "view_id": "vewO4yxS3O",
     "upstream_task_key": "qingcheng.process",
     "match": {
-      "一级渠道": "私域"
+      "一级渠道": "私域",
+      "渠道": ["私域表单", "私域品效", "表单浙江", "表单江苏", "表单本地化"]
     },
     "source_snapshot_scope": "最新两期，全表；公海渠道可仅有其中一期",
     "current_private_periods": [

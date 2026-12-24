@@ -2405,7 +2405,255 @@
         "Failed writes restore schema, public filters, and units only from exact observed states and stop on third states; allocated target subjects and created formulas are retained and listed without automatic deletion.",
         "verify-dataset-rebind-sandbox always keeps registry_promoted=false and restores the exact baseline profile."
       ]
+    },
+    {
+      "operation": "update_qingcheng_ops_advisor_rate",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.qingcheng_rates.cmd_qingcheng_ops_advisor_rate",
+      "write_endpoints": [
+        "model/customized/column/saveAndUpdate",
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit/consumer/detail",
+        "value/public/unit/relation/detail",
+        "value/unit",
+        "model/subject/paramList",
+        "model/customized/column/list",
+        "model/detail/dim",
+        "model/detail/metric",
+        "version/dashboard/searchPublishVersionList"
+      ],
+      "evidence": [
+        {
+          "source_path": "tests/fixtures/p4b_sandbox_transaction_evidence.json",
+          "source_sha256": "8dfbfe0f41f4a858f2d657eeb7f7ebf9cd5938bcce598caf62cd99673448ef0a",
+          "note": "Prior real sandbox request, existing metric display change, schema save and compensating restoration evidence."
+        },
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
+          "note": "Established guarded custom calculation, unit and native schema writers."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/receiving_key_draft.py",
+          "source_sha256": "e15358c47fff50174f222e3ebce29ff45683b5a074310f17c7074064c5245cab",
+          "note": "Established published version field and subject identity normalization."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Exact draft handler, endpoint, dependency and immutable registry checks with a shared single-board writer lock."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, lock exclusion and registry drift checks."
+        },
+        {
+          "source_path": "scripts/read_dashboard/qingcheng_rate_contracts.py",
+          "source_sha256": "d44fde5c17ec9f5ebbab8ccc5d0c257b50412a5bfcec4b8425e91b4b93d69be2",
+          "note": "Exact board, model, draft subject, formula and complete reviewed consumer identities; dynamic physical bindings and narrow projections."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/qingcheng_rates.py",
+          "source_sha256": "dca25769fe3fa5d10e82587c0613fedcdd8b706747a89926afc482848e7c34e7",
+          "note": "Dedicated hash-bound full profile plan, conditional draft mutation, reverse recovery and independent publication with actual online version verification."
+        },
+        {
+          "source_path": "tests/test_qingcheng_rates.py",
+          "source_sha256": "126813c8c716cf8cad4331540089f31a000db8d0e52d83f20cc6385db9fdbee8",
+          "note": "Offline contract, projection, readback, fault-injection, drift, one-shot and publication boundary tests for all registered targets."
+        },
+        {
+          "source_path": "references/dashboard_advisor_rate_evidence_20261122.json",
+          "source_sha256": "34b9c88145799a7b82e3babb0fe5131bb8d1c8231f9c412ef7f8974d883593e0",
+          "note": "Prior live isolated shared calculation dependency write, value and restoration evidence; no new target write in Track B."
+        }
+      ],
+      "limitations": [
+        "Only dashboard_4019042032853901313, Qingcheng owner lvshuai01, model 2460, draft subject 221356, customized_1051261872728870913 and its exact nine pivot consumers.",
+        "Resolve the three reviewed physical advisor helpers from the target subject and retain their expression dependency order. Rename the custom column and all nine exact display aliases with unchanged field ordering and formatting.",
+        "Reuse the existing verified native write endpoints and prior immutable evidence. The new exact target transactions have offline tests and read-only profile review only; no target draft or live publication was executed in Track B.",
+        "Require the exact Plan SHA-256, registry, live draft and public baseline, exclusive board lock, full readback and reverse compensation. The publish command requires separate confirmation and the original successful draft receipt; verify reads the active online version without republishing."
+      ]
+    },
+    {
+      "operation": "align_qingcheng_sec_3791_call_rate",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.qingcheng_rates.cmd_qingcheng_sec_3791_call_rate",
+      "write_endpoints": [
+        "model/customized/column/saveAndUpdate",
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit/consumer/detail",
+        "value/public/unit/relation/detail",
+        "value/unit",
+        "model/subject/paramList",
+        "model/customized/column/list",
+        "model/detail/dim",
+        "model/detail/metric",
+        "version/dashboard/searchPublishVersionList"
+      ],
+      "evidence": [
+        {
+          "source_path": "tests/fixtures/p4b_sandbox_transaction_evidence.json",
+          "source_sha256": "8dfbfe0f41f4a858f2d657eeb7f7ebf9cd5938bcce598caf62cd99673448ef0a",
+          "note": "Prior real sandbox request, existing metric display change, schema save and compensating restoration evidence."
+        },
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
+          "note": "Established guarded custom calculation, unit and native schema writers."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/receiving_key_draft.py",
+          "source_sha256": "e15358c47fff50174f222e3ebce29ff45683b5a074310f17c7074064c5245cab",
+          "note": "Established published version field and subject identity normalization."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Exact draft handler, endpoint, dependency and immutable registry checks with a shared single-board writer lock."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, lock exclusion and registry drift checks."
+        },
+        {
+          "source_path": "scripts/read_dashboard/qingcheng_rate_contracts.py",
+          "source_sha256": "d44fde5c17ec9f5ebbab8ccc5d0c257b50412a5bfcec4b8425e91b4b93d69be2",
+          "note": "Exact board, model, draft subject, formula and complete reviewed consumer identities; dynamic physical bindings and narrow projections."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/qingcheng_rates.py",
+          "source_sha256": "dca25769fe3fa5d10e82587c0613fedcdd8b706747a89926afc482848e7c34e7",
+          "note": "Dedicated hash-bound full profile plan, conditional draft mutation, reverse recovery and independent publication with actual online version verification."
+        },
+        {
+          "source_path": "tests/test_qingcheng_rates.py",
+          "source_sha256": "126813c8c716cf8cad4331540089f31a000db8d0e52d83f20cc6385db9fdbee8",
+          "note": "Offline contract, projection, readback, fault-injection, drift, one-shot and publication boundary tests for all registered targets."
+        },
+        {
+          "source_path": "references/dashboard_advisor_rate_evidence_20261122.json",
+          "source_sha256": "34b9c88145799a7b82e3babb0fe5131bb8d1c8231f9c412ef7f8974d883593e0",
+          "note": "Prior live isolated shared calculation dependency write, value and restoration evidence; no new target write in Track B."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_calls.py",
+          "source_sha256": "722ec2b3cd060f545c6ac6927759d7c447d89051d6aff2a89825cfa87fa90635",
+          "note": "Established SEC 3791 shared calculations, full draft and independent release verification."
+        }
+      ],
+      "limitations": [
+        "Only dashboard_4007415299481022465, Qingcheng owner lvshuai01, model 3791, draft subject 223791, customized_1054043170159878145 and its exact three pivot consumers.",
+        "Resolve call_status and v_lead from that subject. Replace only the exact original call rate expression and ordered dependencies. Retain the observed internal name and the existing display alias.",
+        "Reuse the existing verified native write endpoints and prior immutable evidence. The new exact target transactions have offline tests and read-only profile review only; no target draft or live publication was executed in Track B.",
+        "Require the exact Plan SHA-256, registry, live draft and public baseline, exclusive board lock, full readback and reverse compensation. The publish command requires separate confirmation and the original successful draft receipt; verify reads the active online version without republishing."
+      ]
+    },
+    {
+      "operation": "rename_qingcheng_order_rate_titles",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.qingcheng_rates.cmd_qingcheng_order_rate_titles",
+      "write_endpoints": [
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit/consumer/detail",
+        "value/public/unit/relation/detail",
+        "value/unit",
+        "model/subject/paramList",
+        "model/customized/column/list",
+        "model/detail/dim",
+        "model/detail/metric",
+        "version/dashboard/searchPublishVersionList"
+      ],
+      "evidence": [
+        {
+          "source_path": "tests/fixtures/p4b_sandbox_transaction_evidence.json",
+          "source_sha256": "8dfbfe0f41f4a858f2d657eeb7f7ebf9cd5938bcce598caf62cd99673448ef0a",
+          "note": "Prior real sandbox request, existing metric display change, schema save and compensating restoration evidence."
+        },
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
+          "note": "Established guarded custom calculation, unit and native schema writers."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/receiving_key_draft.py",
+          "source_sha256": "e15358c47fff50174f222e3ebce29ff45683b5a074310f17c7074064c5245cab",
+          "note": "Established published version field and subject identity normalization."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Exact draft handler, endpoint, dependency and immutable registry checks with a shared single-board writer lock."
+        },
+        {
+          "source_path": "tests/test_draft_guard.py",
+          "source_sha256": "ff8ceed407674d289bf64e213cb89b9bb607cb5b3b247a17db6ffa3b5e42c788",
+          "note": "Cross-adapter registration, lock exclusion and registry drift checks."
+        },
+        {
+          "source_path": "scripts/read_dashboard/qingcheng_rate_contracts.py",
+          "source_sha256": "d44fde5c17ec9f5ebbab8ccc5d0c257b50412a5bfcec4b8425e91b4b93d69be2",
+          "note": "Exact board, model, draft subject, formula and complete reviewed consumer identities; dynamic physical bindings and narrow projections."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/qingcheng_rates.py",
+          "source_sha256": "dca25769fe3fa5d10e82587c0613fedcdd8b706747a89926afc482848e7c34e7",
+          "note": "Dedicated hash-bound full profile plan, conditional draft mutation, reverse recovery and independent publication with actual online version verification."
+        },
+        {
+          "source_path": "tests/test_qingcheng_rates.py",
+          "source_sha256": "126813c8c716cf8cad4331540089f31a000db8d0e52d83f20cc6385db9fdbee8",
+          "note": "Offline contract, projection, readback, fault-injection, drift, one-shot and publication boundary tests for all registered targets."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/sec_process_display.py",
+          "source_sha256": "53c1397f7f40ecfc5e3e4ac2c2812fc622db586c379277eef0487ee437e398ce",
+          "note": "Established exact in-place pivot display metadata changes and publication isolation."
+        }
+      ],
+      "limitations": [
+        "Only one selected board: dashboard_3885764906392891392, model 2460, reviewed live draft subject 220105 and customized_1049690031219212288 with nine exact consumers; or dashboard_3872626876332130305, models 2680/2677, subjects 204423/204422 and the two reviewed customized_1028247710998163456 and customized_1028247707055517696 formulas with six exact consumers.",
+        "Only the fixed measure showName and its native display order entry change. Existing formula definitions, ordered dependencies, internal names, other metrics and layout are preserved; formula save endpoint is excluded.",
+        "The live 2026-12-17 conversion draft profile confirmed subject 220105 and customized_1049690031219212288 across all nine pivot consumers; Plan enforces exact identity and expression match against this reviewed binding.",
+        "Reuse the existing verified native write endpoints and prior immutable evidence. The new exact target transactions have offline tests and read-only profile review only; no target draft or live publication was executed in Track B.",
+        "Require the exact Plan SHA-256, registry, live draft and public baseline, exclusive board lock, full readback and reverse compensation. The publish command requires separate confirmation and the original successful draft receipt; verify reads the active online version without republishing."
+      ]
     }
   ],
-  "registry_sha256": "5278bf26cd78e94b13074ac07da300d1cc7c75fa8d2bdcdfa040f9a3596c852a"
+  "registry_sha256": "f24031fb2ec21b1e54583cb4381bf5f1f0016f4bb1e9f28248ac77b89f8b0856"
 }

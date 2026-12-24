@@ -26,7 +26,7 @@ PRIMARY = {"public_pool": "公海", "private": "私域", "douyin_dm": "抖音私
            "partner_books": "图书", "partner_local": "本地化", "internal_books": "图书",
            "partner_shandong_live": "付费", "partner_jiangsu_live": "付费"}
 LIVE_CHANNELS = {"partner_shandong_live": "山东直播间", "partner_jiangsu_live": "江苏直播间"}
-PRIVATE_CHANNELS = ("私域表单", "私域品效", "表单浙江", "表单江苏")
+PRIVATE_CHANNELS = ("私域表单", "私域品效", "表单浙江", "表单江苏", "表单本地化")
 PUBLIC_POOL_CHANNELS = ("顾问未加好友", "0元信息流")
 SEC_POOL_EXCLUDED_CHANNELS = (*PUBLIC_POOL_CHANNELS, "SEC进校复用", "SEC一对一复用")
 SEC_REPORT_SECONDARY_CHANNELS = frozenset({"SEC未加好友", "SEC首期掉海", "SEC进校复用", "SEC一对一复用"})
@@ -232,7 +232,13 @@ def fetch(channel: str, period: str, output: Path, *, secondary_channel: str | N
 
 def shared_fetch(channel: str, period: str, output: Path, *, secondary_channel: str | None = None,
                  allow_empty: bool = False, allow_empty_pool: bool = False, excluded_secondary_channels: tuple[str, ...] = (), fetcher=None) -> dict:
-    """Coalesce identical scheduled Base slices; the send-time revision gate remains separate."""
+    """Scheduled consumers reuse one complete period. Keep standalone exports compatible."""
+    from lark_delivery.common.push_policy import current
+    if current() and "config" in current().cache and fetcher in (None, fetch):
+        from qingcheng_snapshot import process_slice
+        return process_slice(channel, period, output, secondary_channel=secondary_channel,
+                             allow_empty=allow_empty, allow_empty_pool=allow_empty_pool,
+                             excluded_secondary_channels=excluded_secondary_channels)
     options = {"secondary_channel": secondary_channel, "allow_empty": allow_empty,
                "excluded_secondary_channels": tuple(excluded_secondary_channels)}
     if allow_empty_pool:

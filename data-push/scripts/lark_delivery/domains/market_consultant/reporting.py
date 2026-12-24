@@ -60,6 +60,8 @@ def validate_context(context, evidence, cfg=None, slot=None, *, enforce_calendar
     if (not period_matches or matched_count != expected_count
             or str(context["snapshot"][0]) != evidence["dt"] or int(context["snapshot"][1]) != evidence["hour"]):
         raise ValueError("Base channel/period/partition/count disagrees with complete upstream write")
+    if evidence.get("mode") == "base_first" and context["raw_read_audit"]["rev"] != evidence["rev"]:
+        raise ValueError("Market report differs from the pinned Base revision")
     if context["raw_read_audit"].get("has_more") is not False or context["raw_read_audit"].get("rev") is None:
         raise ValueError("incomplete Base snapshot")
     if context.get("report_profile") in {bp.PROFILE, *SUPERVISOR_PROFILES}:

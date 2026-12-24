@@ -133,6 +133,8 @@ class RunLog:
 
     def __init__(self, channel_id: str, task_name: str, started_at,
                  department: str = DEPARTMENT) -> None:
+        from .push_policy import counts
+        self.metrics_start = counts()
         self.read_start = base_read_calls()
         self.categories: set[str] = set()
         self.root = log_root()
@@ -182,7 +184,11 @@ class RunLog:
         for value in verdicts.values():
             if value.get("status") not in CLEAN_STATUSES:
                 self.categories.add(category_for(value.get("reason") or value.get("error") or value.get("status")))
+        from .push_policy import counts
+        calls, waits = counts()
         summary = {
+            "tiangong_read_calls": calls - self.metrics_start[0],
+            "source_wait_attempts": waits - self.metrics_start[1],
             "error_categories": sorted(self.categories),
             "base_read_calls": base_read_calls() - self.read_start,
             "department": self.department,

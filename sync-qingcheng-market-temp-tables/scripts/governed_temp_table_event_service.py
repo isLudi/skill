@@ -24,7 +24,9 @@ from pathlib import Path
 from typing import Any
 
 import governed_temp_table_sync as workflow
+from event_inbox import HistoryAudit, Inbox
 from failure_messages import classify_failure, format_failure_notice
+from progress_state import STAGE_LABELS, read_progress, progress_label, write_progress
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
@@ -497,7 +499,7 @@ class Ledger:
                         event.get("sender_id") or "",
                         event.get("message_type"),
                         str(event.get("content") or ""),
-                        now_iso(),
+                        event.get("_received_at") or now_iso(),
                     ),
                 )
             return True
@@ -945,8 +947,11 @@ def stored_failure_notice(job: dict[str, Any], config: dict[str, Any]) -> str:
     issues = stored.get("public_issues")
     if not isinstance(issues, list) or not all(isinstance(item, dict) for item in issues):
         issues = classify_failure(str(stored.get("message") or job.get("error") or ""), stage)
-    return format_failure_notice(str(job["job_id"]), stage, issues, stored_public_error_code(job),
+    text = format_failure_notice(str(job["job_id"]), stage, issues, stored_public_error_code(job),
                                  failure_family_names(config), succeeded_count=stored.get("succeeded_count", 0))
+    if stored.get("processing_stage") in STAGE_LABELS:
+        text += f"\n处理环节：{STAGE_LABELS[stored['processing_stage']]}"
+    return text
 
 
 def job_reply_category(job: dict[str, Any]) -> str:
@@ -1014,6 +1019,16 @@ class LarkGateway:
         self.config = config
         self.cli = workflow.resolve_lark_cli()
 
+    def history_page(self, chat_id, start, end, page_token):
+        if chat_id not in self.config["chat_ids"]:
+            raise ServiceError("Unregistered history scope")
+        args = ["im", "+chat-messages-list", "--as", "bot", "--chat-id", chat_id,
+                "--start", start, "--end", end, "--order", "asc", "--page-size", "50",
+                "--no-reactions", "--format", "json"]
+        if page_token:
+            args += ["--page-token", page_token]
+        return workflow.run_json_command(self.cli, args, timeout=15)
+
     def get_message(self, message_id: str) -> dict[str, Any]:
         payload = workflow.run_lark_read_command(
             self.cli,
@@ -1035,7 +1050,7 @@ class LarkGateway:
             raise ServiceError(f"Expected one replied-to message, found {len(messages)}.")
         return messages[0]
 
-    def reply(self, message_id: str, content: str, idempotency_key: str) -> dict[str, Any]:
+    def reply(self, message_id: str, content: str, idempotency_key: str, *, timeout: int = 60) -> dict[str, Any]:
         reply_content = json.dumps(
             {"text": content},
             ensure_ascii=False,
@@ -1059,7 +1074,7 @@ class LarkGateway:
                 "--content",
                 reply_content,
             ],
-            timeout=60,
+            timeout=timeout,
         )
 
 
@@ -1124,7 +1139,10 @@ class ReplyDispatcher:
         key = "qc-" + hashlib.sha256(key_source.encode("utf-8")).hexdigest()[:32]
         try:
             assert self.gateway is not None
-            payload = self.gateway.reply(reply_to, content, key)
+            if phase == "progress":
+                payload = self.gateway.reply(reply_to, content, key, timeout=15)
+            else:
+                payload = self.gateway.reply(reply_to, content, key)
             data = payload.get("data") or {}
             self.ledger.record_outbound(
                 reply_to=reply_to,
@@ -1166,6 +1184,8 @@ class LarkEventConsumer:
         self.process: subprocess.Popen[str] | None = None
         self.stdout_queue: queue.Queue[str | None] = queue.Queue()
         self.stderr_queue: queue.Queue[str | None] = queue.Queue()
+        self.stream_down = False
+        self.stream_restored = False
         self.pump_threads: list[threading.Thread] = []
 
     @staticmethod
@@ -1235,6 +1255,11 @@ class LarkEventConsumer:
                 diagnostic = self.stderr_queue.get_nowait()
                 if diagnostic:
                     self.logger.info("lark-event: %s", diagnostic)
+                    if "feishu-websocket: disconnected" in diagnostic:
+                        self.stream_down = True
+                    elif "feishu-websocket: connected" in diagnostic:
+                        self.stream_restored = self.stream_down
+                        self.stream_down = False
             try:
                 line = self.stdout_queue.get(timeout=timeout)
             except queue.Empty:
@@ -1292,6 +1317,17 @@ class LarkEventConsumer:
         self.process = None
 
 
+def job_progress_path(config: dict[str, Any], job_id: str) -> Path:
+    return Path(config["runtime_root"]) / "progress" / f"{job_id}.json"
+
+
+def active_progress_text(config: dict[str, Any], job: dict[str, Any]) -> str:
+    if job.get("status") not in {"planning", "applying_local", "uploading"}:
+        return ""
+    value = read_progress(job_progress_path(config, job["job_id"]))
+    return f"\n处理环节：{progress_label(value)}" if value else ""
+
+
 class SyncExecutor:
     def __init__(
         self,
@@ -1305,13 +1341,60 @@ class SyncExecutor:
         self.replies = replies
         self.logger = logger
 
-    def _run(self, arguments: list[str]) -> dict[str, Any]:
-        return workflow.run_json_command(
-            self.config["python_executable"],
-            [self.config["sync_script"], *arguments],
-            cwd=SKILL_ROOT,
-            timeout=self.config["command_timeout_seconds"],
-        )
+    def _watch_progress(self, job_id: str, path: Path, stop: threading.Event) -> None:
+        started = time.monotonic()
+        previous = None
+        last_sent = None
+        sequence = 0
+        names = failure_family_names(self.config)
+        while not stop.is_set():
+            try:
+                job = self.ledger.get_job(job_id)
+                value = read_progress(path)
+                now = time.monotonic()
+                if job and value and job["status"] in {"planning", "applying_local", "uploading"}:
+                    category = job_reply_category(job)
+                    visible = category == "command" or self.config["reply_on_source_attachments"]
+                    current = (job["request_message_id"], value["stage"], value.get("family_id"))
+                    elapsed = now - last_sent if last_sent is not None else None
+                    due = elapsed is None or elapsed >= 60 or (current != previous and elapsed >= 15)
+                    if visible and due and not stop.is_set():
+                        family_id = value.get("family_id")
+                        families = [family_id] if family_id in job["family_ids"] else job["family_ids"]
+                        scope = "、".join(names.get(item, item) for item in families)
+                        sequence += 1
+                        self.replies.send(
+                            job["request_message_id"],
+                            f"处理中：{job_id}\n表格：{scope}\n当前环节：{progress_label(value)}\n当前流程已耗时：{int(now - started)}秒",
+                            job_id=job_id, suffix=f"processing-{job['stage']}-{sequence}",
+                            category=category, phase="progress",
+                        )
+                        previous, last_sent = current, time.monotonic()
+            except Exception:
+                self.logger.warning("Progress notification failed for %s", job_id, exc_info=True)
+            stop.wait(1)
+
+    def _run(self, arguments: list[str], *, job_id: str) -> dict[str, Any]:
+        path = job_progress_path(self.config, job_id)
+        first_stage = {"plan": "discover", "apply-local": "apply_check", "upload": "upload_check"}[arguments[0]]
+        write_progress(path, first_stage)
+        stop = threading.Event()
+        watcher = None
+        if self.config["send_replies"] and self.config["reply_progress_updates"]:
+            watcher = threading.Thread(target=self._watch_progress, args=(job_id, path, stop),
+                                       name=f"temp-table-progress-{job_id}", daemon=True)
+            watcher.start()
+        try:
+            return workflow.run_json_command(
+                self.config["python_executable"],
+                [self.config["sync_script"], *arguments, "--progress-file", str(path)],
+                cwd=SKILL_ROOT,
+                timeout=self.config["command_timeout_seconds"],
+            )
+        finally:
+            stop.set()
+            if watcher is not None:
+                watcher.join()
 
     def _plan(self, job: dict[str, Any]) -> dict[str, Any]:
         command = [
@@ -1325,7 +1408,7 @@ class SyncExecutor:
             command.extend(["--family", family_id])
         for family_id, message_id in job["message_bindings"].items():
             command.extend(["--message-id", f"{family_id}={message_id}"])
-        summary = self._run(command)
+        summary = self._run(command, job_id=job["job_id"])
         self.ledger.update_job(
             job["job_id"],
             plan_path=summary["plan_path"],
@@ -1342,7 +1425,7 @@ class SyncExecutor:
                 "--expected-plan-sha256",
                 job["plan_sha256"],
                 "--confirm-local-write",
-            ]
+            ], job_id=job["job_id"]
         )
         self.ledger.update_job(
             job["job_id"],
@@ -1362,7 +1445,7 @@ class SyncExecutor:
                 "--confirm-production-upload",
                 "--timeout-seconds",
                 str(self.config["command_timeout_seconds"]),
-            ]
+            ], job_id=job["job_id"]
         )
         self.ledger.update_job(
             job["job_id"],
@@ -1376,6 +1459,7 @@ class SyncExecutor:
         if job is None or job["status"] == "cancelled":
             return
         try:
+            plan_summary = {}
             if not job.get("plan_path"):
                 self.ledger.update_job(job_id, status="planning", stage="plan")
                 plan_summary = self._plan(job)
@@ -1384,12 +1468,23 @@ class SyncExecutor:
                 assert job is not None
             if job["action"] == "plan":
                 self.ledger.update_job(job_id, status="planned", stage="awaiting_approval")
+                scope = failure_family_names(self.config)
+                table_lines = []
+                for item in plan_summary.get("tables", []):
+                    family_id = item.get("family_id")
+                    if family_id not in job["family_ids"]:
+                        continue
+                    diff = item.get("diff") or {}
+                    count_rows = diff.get("target_rows_after")
+                    if isinstance(count_rows, int):
+                        table_lines.append(f"{scope.get(family_id, family_id)}：合并后 {count_rows:,} 行")
+                detail_text = "\n" + "\n".join(table_lines) if table_lines else ""
                 self.replies.send(
                     job["request_message_id"],
                     (
                         f"预检完成：{job_id}\n"
                         f"范围：{', '.join(job['family_ids'])}\n"
-                        "状态：planned\n"
+                        "状态：planned" + detail_text + "\n"
                         "如需上传，由审批人发送：@管家 确认上传 " + job_id
                     ),
                     job_id=job_id,
@@ -1419,12 +1514,24 @@ class SyncExecutor:
             assert job is not None
             upload_summary = self._upload(job)
             self.ledger.update_job(job_id, status="success", stage="complete")
+            uploaded = upload_summary.get("uploads", [])
+            actual_count = sum(item.get("status") != "accepted_no_upload" for item in uploaded)
+            unchanged_count = len(uploaded) - actual_count
+            result_text = f"已上传：{actual_count} 张临时表。"
+            if unchanged_count:
+                result_text += f"\n无数据变更：{unchanged_count} 张，无需重复导入。"
+            for item in uploaded:
+                history = item.get("import_history_row") or {}
+                target_name = history.get("临时表名") or ""
+                row_count = str(history.get("数据量") or "").replace(",", "")
+                if re.fullmatch(r"lvshuai01_[a-zA-Z0-9_]+", target_name) and row_count.isdigit():
+                    result_text += f"\n{target_name}：{int(row_count):,} 行，导入成功"
             self.replies.send(
                 job["request_message_id"],
                 (
                     f"上传完成：{job_id}\n"
                     "状态：success\n"
-                    f"已上传：{len(upload_summary.get('uploads', []))} 张临时表。"
+                    + result_text
                 ),
                 job_id=job_id,
                 suffix="success",
@@ -1436,6 +1543,8 @@ class SyncExecutor:
             error_code = public_error_code(job_id, exc)
             failed_job = self.ledger.get_job(job_id) or job
             failed_stage = str(failed_job.get("stage") or "execute")
+            progress = read_progress(job_progress_path(self.config, job_id)) or {}
+            processing_stage = progress.get("stage")
             public_issues = classify_failure(exc, failed_stage)
             if len(failed_job.get("family_ids") or []) == 1:
                 for issue in public_issues:
@@ -1453,6 +1562,7 @@ class SyncExecutor:
                         "message": str(exc),
                         "public_code": error_code,
                         "failed_stage": failed_stage,
+                        "processing_stage": processing_stage,
                         "public_issues": public_issues,
                         "succeeded_count": succeeded_count,
                     },
@@ -1464,8 +1574,7 @@ class SyncExecutor:
                 with contextlib.suppress(Exception):
                     self.replies.send(
                         job["request_message_id"],
-                        format_failure_notice(job_id, failed_stage, public_issues, error_code,
-                                              failure_family_names(self.config), succeeded_count=succeeded_count),
+                        stored_failure_notice(job, self.config),
                         job_id=job_id,
                         suffix="failed",
                         category=job_reply_category(job),
@@ -1546,7 +1655,7 @@ class EventProcessor:
             else:
                 text = (
                     f"任务：{job_id}\n状态：{job['status']}\n阶段：{job['stage']}\n"
-                    f"范围：{', '.join(job['family_ids'])}"
+                    f"范围：{', '.join(job['family_ids'])}" + active_progress_text(self.config, job)
                 )
                 if job.get("error"):
                     text = stored_failure_notice(job, self.config) + f"\n当前状态：{job['status']}"
@@ -1713,14 +1822,6 @@ class EventProcessor:
                 authorized_by=sender_id,
             )
             self._submit(intent.job_id or "")
-            self.replies.send(
-                message_id,
-                f"已确认生产上传：{intent.job_id}",
-                job_id=intent.job_id,
-                suffix="approved",
-                category="command",
-                phase="progress",
-            )
             return "approved"
         if intent.action not in {"plan", "upload"}:
             self._deny(event, "无法识别该指令。")
@@ -1746,7 +1847,6 @@ class EventProcessor:
             return "reply_file_error"
         action = intent.action
         authorized_by = None
-        shadow_note = ""
         if action == "upload":
             if not is_chat_approver(self.config, sender_id, chat_id):
                 self._deny(event, "只有配置中的审批人可以发起生产上传；你可以使用“预检”生成计划。", failure_kind="authorization")
@@ -1757,7 +1857,6 @@ class EventProcessor:
                 or not self.config["allow_production_upload"]
             ):
                 action = "plan"
-                shadow_note = "当前为 shadow/未启用生产门禁，本次仅生成计划。\n"
             else:
                 if self.config.get("production_source_policy", "explicit") == "explicit":
                     allowed = self.config["production_source_message_ids"]
@@ -1775,8 +1874,10 @@ class EventProcessor:
         if action == "plan" and bindings:
             reused = self.ledger.reuse_active_precheck(chat_id, family_ids, bindings, message_id, sender_id)
             if reused:
+                active_job = self.ledger.get_job(reused) or {}
                 self.replies.send(
-                    message_id, f"该附件已在预检中，复用任务：{reused}\n完成后会在群内回复；可发送：@管家 状态 {reused}",
+                    message_id, f"该附件已有预检任务：{reused}" + active_progress_text(self.config, active_job)
+                    + f"\n完成后会在群内回复；可发送：@管家 状态 {reused}",
                     job_id=reused, suffix="precheck_reused", category="command", phase="direct",
                 )
                 return "job_reused"
@@ -1793,17 +1894,9 @@ class EventProcessor:
         if bindings:
             self.ledger.mark_pending_batched(list(bindings.values()), job_id)
         self._submit(job_id)
-        self.replies.send(
-            message_id,
-            shadow_note + f"已受理：{job_id}\n范围：{', '.join(family_ids)}",
-            job_id=job_id,
-            suffix="accepted",
-            category="command",
-            phase="progress",
-        )
         return "job_queued"
 
-    def flush_pending(self) -> str | None:
+    def flush_pending(self, *, only_chat: str | None = None) -> str | None:
         pending = self.ledger.due_pending_attachments(self.config["attachment_quiet_seconds"])
         if not pending:
             return None
@@ -1812,6 +1905,8 @@ class EventProcessor:
             pending_by_chat[str(item.get("chat_id") or "")].append(item)
         created_job_ids = []
         for chat_id, chat_items in sorted(pending_by_chat.items()):
+            if only_chat is not None and chat_id != only_chat:
+                continue
             allowed = set(families_for_chat(self.registry, chat_id))
             latest_by_family: dict[str, dict[str, Any]] = {}
             batch_items = []
@@ -1864,14 +1959,6 @@ class EventProcessor:
                 job_id,
             )
             self._submit(job_id)
-            self.replies.send(
-                reply_item["message_id"],
-                f"已识别并开始预检：{job_id}\n范围：{', '.join(family_ids)}",
-                job_id=job_id,
-                suffix="source_message_batch",
-                category="source_attachment",
-                phase="progress",
-            )
             created_job_ids.append(job_id)
         return created_job_ids[-1] if created_job_ids else None
 
@@ -1890,8 +1977,10 @@ class GovernedTempTableEventService:
         self.worker: JobWorker | None = None
         self.lark_cli_path: str | None = None
         self.consumer_reconnect_count = 0
+        self.inbox = None
+        self.audit = None
 
-    def write_status(self, status: str, **extra: Any) -> None:
+    def write_status(self, status: str, *, periodic: bool = False, **extra: Any) -> None:
         value = {
             "schema_version": "1.0.0",
             "status": status,
@@ -1910,9 +1999,32 @@ class GovernedTempTableEventService:
             "config_path": self.config["config_path"],
             "updated_at": now_iso(),
             "ledger": self.ledger.summary(),
+            "inbox": self.inbox.summary() if self.inbox else {},
+            "history_failures": self.audit.failures if self.audit else 0,
+            "stream_down": getattr(self.consumer, "stream_down", False) is True,
             **extra,
         }
-        atomic_write_json(self.status_path, value)
+        if not periodic or status != "running":
+            atomic_write_json(self.status_path, value)
+            return
+        # Only a periodic status snapshot can be deferred. The ledger, state
+        # transitions, and business writes keep their original failure semantics.
+        for attempt, delay in enumerate((0.0, 0.05, 0.15)):
+            if delay and self.stop_event.wait(delay):
+                return
+            try:
+                atomic_write_json(self.status_path, value)
+            except OSError as exc:
+                if getattr(exc, "winerror", None) not in (5, 32, 33):
+                    raise
+                if attempt == 2:
+                    self.logger.warning(
+                        "Heartbeat write deferred to next cycle (WinError %s)",
+                        exc.winerror,
+                    )
+                    return
+            else:
+                return
 
     def request_stop(self, *_: Any) -> None:
         self.stop_event.set()
@@ -1951,6 +2063,8 @@ class GovernedTempTableEventService:
                 self.consumer = LarkEventConsumer(self.config, self.logger, cli)
                 self.consumer.start()
                 self.consumer_reconnect_count += 1
+                if self.audit:
+                    self.audit.wake.set()
                 self.write_status("running", event_ready=True)
                 self.logger.info("Event consumer reconnected after %s attempt(s)", attempt)
                 return True
@@ -1996,6 +2110,11 @@ class GovernedTempTableEventService:
                 self.worker.start()
                 for job_id in self.ledger.recover_startup():
                     self.worker.submit(job_id)
+                self.inbox = Inbox(self.ledger, self.config["chat_ids"], processor, self.logger)
+                self.inbox.start()
+                if self.config["mode"] == "production":
+                    self.audit = HistoryAudit(self.inbox, gateway.history_page, self.logger)
+                    self.audit.start()
                 self.write_status("running", event_ready=True)
                 self.logger.info(
                     "Governed temp-table event service is running in %s "
@@ -2020,15 +2139,13 @@ class GovernedTempTableEventService:
                     if time.monotonic() - consumer_started_at >= 60:
                         consecutive_failures = 0
                     if event is not None:
-                        result = processor.process(event)
-                        self.logger.info(
-                            "Processed event message_id=%s result=%s",
-                            event.get("message_id"),
-                            result,
-                        )
-                    processor.flush_pending()
+                        self.inbox.enqueue(event)
+                    if self.audit and self.consumer.stream_restored is True:
+                        self.consumer.stream_restored = False
+                        self.audit.wake.set()
                     if time.monotonic() - last_status >= 5:
-                        self.write_status("running", event_ready=True)
+                        self.write_status("running", event_ready=self.consumer.stream_down is not True,
+                                          periodic=True)
                         last_status = time.monotonic()
                 self.write_status("stopping", event_ready=True)
                 return 0
@@ -2041,8 +2158,14 @@ class GovernedTempTableEventService:
                 )
                 raise
             finally:
-                if self.consumer is not None:
-                    self.consumer.close()
+                try:
+                    if self.consumer is not None:
+                        self.consumer.close()
+                finally:
+                    if self.audit is not None:
+                        self.audit.close()
+                    if self.inbox is not None:
+                        self.inbox.close()
                 if self.worker is not None:
                     self.worker.close()
                 self.stop_path.unlink(missing_ok=True)

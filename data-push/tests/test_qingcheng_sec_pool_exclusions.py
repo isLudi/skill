@@ -155,13 +155,11 @@ def test_ordinary_public_pool_still_contains_both_ordinary_secondaries(monkeypat
     assert {r["渠道"] for r in selected} == set(source.PUBLIC_POOL_CHANNELS)
 
 
-def test_delivery_revision_probe_uses_the_same_report_exclusions(monkeypatch, tmp_path):
+def test_delivery_uses_scope_pinned_before_upload(monkeypatch, tmp_path):
     entry, cfg, scoped = target()
-    captured = []
-    def probe(*args, **kwargs):
-        captured.append(kwargs)
-        return 43
-    monkeypatch.setattr(sec, "probe_revision", probe)
-    with pytest.raises(ValueError, match="revision changed before delivery"):
-        sec._deliver(entry, {"period": PERIOD}, {"rev": 42}, scoped, tmp_path, SLOT)
-    assert captured == [{"excluded_secondary_channels": EXCLUDED}]
+    monkeypatch.setattr(source, "probe_revision", lambda *a, **kw: pytest.fail("duplicate probe"))
+    monkeypatch.setattr(sec, "verify_sender_membership", lambda *a: None)
+    monkeypatch.setattr(sec, "upload_image", lambda *a: (_ for _ in ()).throw(ValueError("at upload")))
+    with pytest.raises(ValueError, match="at upload"):
+        sec._deliver(entry, {"period": PERIOD, "reminders": [], "image": "test.png"},
+                     {"rev": 42}, scoped, tmp_path, SLOT)

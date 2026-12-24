@@ -2,6 +2,11 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta
+from .window import TZ
+from . import market_snapshot
+from ...common.base_snapshot import completion_marker, snapshot, require_fields
+from ...common.push_policy import current
 from collections import defaultdict
 import html
 import json
@@ -288,13 +293,21 @@ def prepare_context(config: Mapping[str, Any], output_root: Path, *, timeout: in
     rule = spec.get("channel_rule", "")
     if rule not in CHANNEL_RULE_DESCRIPTIONS:
         raise ValueError("进量报告渠道规则未审核")
-    cli_args = argparse.Namespace(base_as=config.get("base_as", config.get("base_identity", "user")),
-                                  timeout=timeout, max_pages=100)
-    volume_rows, volume_audit = _read_table(spec["base_token"], spec["volume_table_id"], VOLUME_FIELDS, cli_args)
-    period = latest_period(volume_rows, rule)
+    at = (current() and current().slot) or datetime.now(TZ)
+    identity = config.get("base_as", config.get("base_identity", "user"))
+    period, volume_rows, volume_audit = market_snapshot.volume_snapshot(spec, identity, at, VOLUME_FIELDS, timeout=timeout)
     rows, channels, dimensions = aggregate_volume(volume_rows, period, rule)
-    lead_filter = {"logic": "and", "conditions": [["期次", "==", period]]}
-    lead_rows, lead_audit = _read_table(spec["base_token"], spec["lead_table_id"], LEAD_FIELDS, cli_args, lead_filter)
+    coords = dict(base_token=spec["base_token"], table_id=spec["lead_table_id"])
+    lead_rows, lead_audit = snapshot("market_consultant", coords, identity, period, at=at,
+                                    max_age=timedelta(hours=7), timeout=timeout,
+                                    marker=completion_marker("market_consultant.leads", spec.get("lead_completion_marker")))
+    volume_partition = volume_audit.get("completion_marker", {}).get("partition")
+    if volume_partition and (volume_partition.split("/")[0], int(volume_partition.split("/")[1])) != (
+            lead_audit["snapshot"][0], int(lead_audit["snapshot"][1])):
+        raise ValueError("Volume and lead source partitions differ")
+    require_fields(lead_rows, ("年级", "异常流量标记"))
+    if not any("规则" in row for row in lead_rows):
+        raise ValueError("Missing lead assignment rule field")
     abnormal, matching = aggregate_abnormal(lead_rows, period, channels, dimensions)
     if matching["missing_dimensions"]:
         raise ValueError("非零进量渠道年级在线索明细中缺失，拒绝发送不完整异常占比: " +
@@ -358,12 +371,18 @@ def generate_preview(config_path: Path, output_root: Path, *, timeout: int = 60)
     rule = spec.get("channel_rule", "")
     if rule not in CHANNEL_RULE_DESCRIPTIONS:
         raise ValueError("进量报告渠道规则未审核")
-    cli_args = argparse.Namespace(base_as=config.get("base_identity", "user"), timeout=timeout, max_pages=100)
-    volume_rows, volume_audit = _read_table(spec["base_token"], spec["volume_table_id"], VOLUME_FIELDS, cli_args)
-    period = latest_period(volume_rows, rule)
+    at = datetime.now(TZ)
+    identity = config.get("base_identity", "user")
+    period, volume_rows, volume_audit = market_snapshot.volume_snapshot(spec, identity, at, VOLUME_FIELDS, timeout=timeout)
     rows, channels, dimensions = aggregate_volume(volume_rows, period, rule)
-    lead_filter = {"logic": "and", "conditions": [["期次", "==", period]]}
-    lead_rows, lead_audit = _read_table(spec["base_token"], spec["lead_table_id"], LEAD_FIELDS, cli_args, lead_filter)
+    coords = dict(base_token=spec["base_token"], table_id=spec["lead_table_id"])
+    lead_rows, lead_audit = snapshot("market_consultant", coords, identity, period, at=at,
+                                    max_age=timedelta(hours=7), timeout=timeout,
+                                    marker=completion_marker("market_consultant.leads", spec.get("lead_completion_marker")))
+    volume_partition = volume_audit.get("completion_marker", {}).get("partition")
+    if volume_partition and (volume_partition.split("/")[0], int(volume_partition.split("/")[1])) != (
+            lead_audit["snapshot"][0], int(lead_audit["snapshot"][1])):
+        raise ValueError("Volume and lead source partitions differ")
     abnormal, matching = aggregate_abnormal(lead_rows, period, channels, dimensions)
     if matching["missing_dimensions"]:
         raise ValueError("非零进量渠道年级在线索明细中缺失，拒绝生成不完整异常占比: " +

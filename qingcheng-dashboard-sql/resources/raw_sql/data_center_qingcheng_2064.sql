@@ -65,11 +65,10 @@ denglu_app as (
     full outer join h_ap h on d.user_number = h.user_number
 ),
 
--- TMK / 规划系统潜客 -> 正常线索。潜客只计一次，转移后的线索 ID 保留作链路证明。
+-- 潜客链路仅用于识别原口径需要排除的转后线索，不输出潜客过程数据。
 dwd_prelead as (
     select distinct
         cast(crm_leads_id as bigint) as prelead_id,
-        cast(user_id as bigint) as prelead_user_id,
         purchase_intention_name as prelead_purchase_intention_name
     from data_lake_fuwu.dwd_crm_leads_rt
     where model_type = 1
@@ -86,30 +85,14 @@ dwd_prelead as (
 dwd_transfer_raw as (
     select
         p.prelead_id,
-        p.prelead_user_id,
         p.prelead_purchase_intention_name,
-        cast(l.crm_leads_id as bigint) as transfer_lead_id,
-        row_number() over (
-            partition by p.prelead_id
-            order by cast(l.crm_leads_id as bigint) desc
-        ) as transfer_rn
+        cast(l.crm_leads_id as bigint) as transfer_lead_id
     from dwd_prelead p
     join data_lake_fuwu.dwd_crm_leads_rt l
       on cast(l.previous_model_id as bigint) = p.prelead_id
     where l.model_type = 0
       and l.previous_model_id > 0
 ),
-dwd_transfer as (
-    select
-        prelead_id,
-        prelead_user_id,
-        prelead_purchase_intention_name,
-        transfer_lead_id
-    from dwd_transfer_raw
-    where transfer_rn = 1
-),
-
--- 只排除确实会进入 TMK 输出的转后正常线索，避免正常线索与潜客行跨来源重复。
 tmk_output_transfer_ids as (
     select distinct
         tr.transfer_lead_id
@@ -144,11 +127,6 @@ tmk_output_transfer_ids as (
 normal_first_connected_raw as (
     select
         cast(lead_id as bigint) as lead_id,
-        date_diff(
-            'hour',
-            cast(section_assign_time as timestamp),
-            cast(section_assign_first_call_connected_time as timestamp)
-        ) as first_call_connected_time_diff_hour,
         nullif(try_cast(lead_core_id as bigint), 0) as merge_root_lead_id,
         row_number() over (
             partition by cast(lead_id as bigint)
@@ -157,7 +135,7 @@ normal_first_connected_raw as (
                 coalesce(try_cast(latest_trace_id as bigint), 0) desc,
                 coalesce(try_cast(lead_core_id as bigint), 0) desc
         ) as stats_rn
-    from service_dw.dm_crm_lead_stats_detail_hf
+    from bdg_ba.dim_crm_lead_info_hf
     where dt = format_datetime(current_timestamp - interval '3' hour, 'YYYYMMdd')
       and hour = format_datetime(current_timestamp - interval '3' hour, 'HH')
       and mapping_first_level_department_name = 'H业务线'
@@ -173,72 +151,117 @@ normal_first_connected_raw as (
 normal_first_connected as (
     select
         lead_id,
-        first_call_connected_time_diff_hour,
         merge_root_lead_id
     from normal_first_connected_raw
     where stats_rn = 1
 ),
 
--- 原青橙正常线索路径，输出到共享过程行接口。
+-- 青橙普通线索过程数据。
 -- 对本地化规则，源表 valid_lead_count 归零但 merge_valid_lead_count=1 时，
 -- 通过稳定 merge_root_lead_id 回补一次有效量；其他渠道保持原口径。
 
 -- 本地化 merge 回补按本次分配核验；抖音私信等其他渠道保持原口径。
-local_merge_allocation_keys AS (
-SELECT DISTINCT
-  f.group_period_year AS source_period_year,
-  f.group_period_term AS source_period_term,
-  f.lead_id,
-  f.employee_email_prefix,
-  f.section_assign_time
-FROM bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df AS f
-WHERE
-  f.dt = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '3' HOUR, 'YYYYMMdd')
-  AND f.hour = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '4' HOUR, 'HH')
-  AND f.section_assign_employee_first_level_department_name = 'H业务线'
-  AND f.section_assign_employee_second_level_department_name = '青橙项目部'
-  AND f.period_mapping_first_level_department_name = 'H业务线'
-  AND f.period_mapping_second_level_department_name IN ('精品班学部', '菁英班学部', '市场部', '青橙项目部')
-  AND f.virtual_second_department_name = '青橙项目部'
-  AND (
-    COALESCE(TRY_CAST(f.valid_lead_count AS BIGINT), 0) = 0
-    AND COALESCE(TRY_CAST(f.merge_valid_lead_count AS BIGINT), 0) > 0
-    AND (
-      REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%'
-      OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
-      OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
-    )
-  )
-),
-local_merge_allocation_resolved AS (
-SELECT
-  k.source_period_year,
-  k.source_period_term,
-  k.lead_id,
-  k.employee_email_prefix,
-  k.section_assign_time,
-  COUNT(r.lead_id) AS assignment_match_count,
-  MAX(r.rule_name) AS actual_assignment_rule
-FROM local_merge_allocation_keys AS k
-LEFT JOIN service_dw.dim_crm_assign_rule_lead_detail_hf AS r
-  ON r.lead_id = k.lead_id
-  AND r.account_domain = k.employee_email_prefix
-  AND r.create_time BETWEEN TRY_CAST(k.section_assign_time AS TIMESTAMP) - INTERVAL '1' SECOND AND TRY_CAST(k.section_assign_time AS TIMESTAMP) + INTERVAL '1' SECOND
-  AND r.dt = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '3' HOUR, 'YYYYMMdd')
+assignment_rules AS (
+SELECT r.lead_id, r.account_domain, r.rule_name, r.create_time, r.update_time
+FROM service_dw.dim_crm_assign_rule_lead_detail_hf AS r
+WHERE r.dt = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '4' HOUR, 'YYYYMMdd')
   AND r.hour = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '4' HOUR, 'HH')
   AND r.state IN (1, 3)
   AND r.fail_reason = 0
-GROUP BY
-  k.source_period_year,
-  k.source_period_term,
-  k.lead_id,
-  k.employee_email_prefix,
-  k.section_assign_time
+),
+-- 普通线索公共扫描。保留原始类型、重复行与完整匹配键。
+normal_lead_source as (
+    select f.group_period_year, f.group_period_term, f.lead_id, f.employee_email_prefix,
+           f.section_assign_time, f.user_id, f.rule_name, f.lead_purchase_intention_level2_category_name,
+           f.employee_email_name, f.valid_lead_count, f.merge_valid_lead_count, f.friend_lead_count,
+           f.first_call_time, f.section_assign_first_call_connected_time
+    from bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df f
+    where f.dt = format_datetime(current_timestamp - interval '4' hour, 'YYYYMMdd')
+      and f.hour = format_datetime(current_timestamp - interval '4' hour, 'HH')
+      and f.lead_model_type = 0
+      and f.section_assign_employee_first_level_department_name = 'H业务线'
+      and f.section_assign_employee_second_level_department_name = '青橙项目部'
+      and f.period_mapping_first_level_department_name = 'H业务线'
+      and f.period_mapping_second_level_department_name in ('精品班学部', '菁英班学部', '市场部', '青橙项目部')
+      and f.virtual_second_department_name = '青橙项目部'
+      and (coalesce(try_cast(f.valid_lead_count as bigint), 0) > 0
+           or coalesce(try_cast(f.merge_valid_lead_count as bigint), 0) > 0)
+),
+-- 同一分区的 merge-only 键只聚合一次，按键保留两套来源资格。
+merge_allocation_keys as (
+    select
+        f.group_period_year as source_period_year,
+        f.group_period_term as source_period_term,
+        f.lead_id,
+        f.employee_email_prefix,
+        f.section_assign_time,
+        max(case when
+            replace(coalesce(f.rule_name, ''), ' ', '') like '%青橙本地化%'
+            or lower(replace(coalesce(f.rule_name, ''), ' ', '')) like '%青橙app-%'
+            or replace(coalesce(f.rule_name, ''), ' ', '') like '%河南本地化%'
+            or replace(coalesce(f.rule_name, ''), ' ', '') like '%私域本地化%'
+            then 1 else 0 end) as has_local_key,
+        max(1) as has_jiangsu_key
+    from normal_lead_source f
+    where coalesce(try_cast(f.valid_lead_count as bigint), 0) = 0
+      and coalesce(try_cast(f.merge_valid_lead_count as bigint), 0) > 0
+    group by 1, 2, 3, 4, 5
+),
+-- 本地化按创建时间匹配；江苏另有同一期规则及更新时间保护条件。
+-- 左连接使用两套条件的时间范围并集；条件聚合分别统计原始命中多重集。
+merge_allocation_events as (
+    select
+        k.*,
+        r.lead_id as matched_lead_id,
+        r.rule_name as matched_rule,
+        case when k.has_local_key = 1
+            and r.create_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                                  and try_cast(k.section_assign_time as timestamp) + interval '1' second
+            then 1 else 0 end as local_match,
+        case when k.has_jiangsu_key = 1
+            and replace(coalesce(r.rule_name, ''), ' ', '') like '%青橙付费-江苏直播间-%'
+            and regexp_extract(replace(coalesce(r.rule_name, ''), ' ', ''), '^([0-9]{4})?([0-9]{4}期)', 2)
+                = regexp_extract(k.source_period_term, '([0-9]{4}期)', 1)
+            and (
+                r.create_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                                      and try_cast(k.section_assign_time as timestamp) + interval '1' second
+                or (r.update_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                                         and try_cast(k.section_assign_time as timestamp) + interval '1' second
+                    and r.create_time <= try_cast(k.section_assign_time as timestamp) + interval '1' second)
+            ) then 1 else 0 end as jiangsu_match
+    from merge_allocation_keys k
+    left join assignment_rules r
+      on r.lead_id = k.lead_id
+     and r.account_domain = k.employee_email_prefix
+     and (
+         r.create_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                               and try_cast(k.section_assign_time as timestamp) + interval '1' second
+         or (r.update_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                                  and try_cast(k.section_assign_time as timestamp) + interval '1' second
+             and r.create_time <= try_cast(k.section_assign_time as timestamp) + interval '1' second)
+     )
+    where k.has_local_key = 1 or k.has_jiangsu_key = 1
+),
+merge_allocation_matches as (
+    select source_period_year, source_period_term, lead_id, employee_email_prefix, section_assign_time,
+        case when max(has_local_key) = 1 then count(case when local_match = 1 then matched_lead_id end) end as local_match_count,
+        max(case when local_match = 1 then matched_rule end) as local_actual_rule,
+        case when max(has_jiangsu_key) = 1 then count(case when jiangsu_match = 1 then matched_lead_id end) end as jiangsu_match_count,
+        max(case when jiangsu_match = 1 then matched_rule end) as jiangsu_matched_rule
+    from merge_allocation_events
+    group by source_period_year, source_period_term, lead_id, employee_email_prefix, section_assign_time
+),
+merge_allocation_resolved as (
+    select source_period_year, source_period_term, lead_id, employee_email_prefix, section_assign_time,
+        local_match_count, local_actual_rule, jiangsu_match_count,
+        case when jiangsu_match_count = 1 then jiangsu_matched_rule
+             when jiangsu_match_count > 1 then cast(cast('AMBIGUOUS_JIANGSU_MERGE_ALLOCATION' as bigint) as varchar)
+             else cast(null as varchar) end as jiangsu_actual_rule
+    from merge_allocation_matches
 ),
 normal_data_raw as (
 SELECT DISTINCT
   'normal_lead' AS record_source,
-  CAST(NULL AS BIGINT) AS prelead_id,
   CAST(f.lead_id AS BIGINT) AS transfer_lead_id,
   CAST(f.lead_id AS BIGINT) AS process_lead_id,
   CAST(f.user_id AS BIGINT) AS user_id,
@@ -255,20 +278,19 @@ SELECT DISTINCT
       '期'
     )
   ) AS qici,
-  f.rule_name,
+  COALESCE(alloc.jiangsu_actual_rule, f.rule_name) AS rule_name,
   SUBSTR(f.section_assign_time, 1, 10) AS assign_day,
   CAST(f.section_assign_time AS TIMESTAMP) AS section_assign_timestamp,
-  CAST(NULL AS VARCHAR) AS tmk_channel_detail,
   CASE
-    WHEN f.rule_name LIKE '%高一%'
+    WHEN COALESCE(alloc.jiangsu_actual_rule, f.rule_name) LIKE '%高一%'
     THEN '高一'
-    WHEN f.rule_name LIKE '%高二%'
+    WHEN COALESCE(alloc.jiangsu_actual_rule, f.rule_name) LIKE '%高二%'
     THEN '高二'
-    WHEN f.rule_name LIKE '%高三%'
+    WHEN COALESCE(alloc.jiangsu_actual_rule, f.rule_name) LIKE '%高三%'
     THEN '高三'
-    WHEN f.rule_name LIKE '%初二%'
+    WHEN COALESCE(alloc.jiangsu_actual_rule, f.rule_name) LIKE '%初二%'
     THEN '初二'
-    WHEN f.rule_name LIKE '%初三%'
+    WHEN COALESCE(alloc.jiangsu_actual_rule, f.rule_name) LIKE '%初三%'
     THEN '初三'
     ELSE f.lead_purchase_intention_level2_category_name
   END AS grade_1,
@@ -286,13 +308,14 @@ SELECT DISTINCT
     CAST(f.section_assign_time AS TIMESTAMP),
     CAST(f.first_call_time AS TIMESTAMP)
   ) AS first_call_time_diff_hour,
-  jt.first_call_connected_time_diff_hour AS first_call_connected_time_diff_hour_1,
+        CAST(f.first_call_time AS TIMESTAMP) AS first_call_timestamp,
+  date_diff('hour', cast(f.section_assign_time as timestamp), cast(f.section_assign_first_call_connected_time as timestamp)) AS first_call_connected_time_diff_hour_1,
   CAST(NULL AS BIGINT) AS source_call_duration_seconds,
   CAST(NULL AS BIGINT) AS source_call_connected_count,
   CAST(NULL AS BIGINT) AS source_call_missed_count,
-  ma.assignment_match_count AS local_merge_assignment_match_count,
-  ma.actual_assignment_rule AS local_merge_actual_assignment_rule
-FROM bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df AS f
+  CASE WHEN alloc.jiangsu_match_count = 1 THEN 1 ELSE alloc.local_match_count END AS local_merge_assignment_match_count,
+  COALESCE(alloc.jiangsu_actual_rule, alloc.local_actual_rule) AS local_merge_actual_assignment_rule
+FROM normal_lead_source AS f
 LEFT JOIN normal_first_connected AS jt
   ON CAST(f.lead_id AS BIGINT) = jt.lead_id
 LEFT JOIN biz_qici_calendar AS cal
@@ -301,33 +324,30 @@ LEFT JOIN biz_qici_calendar AS cal
   ) AS DATE) BETWEEN cal.start_date AND cal.end_date
 LEFT JOIN tmk_output_transfer_ids AS tmk_dup
   ON CAST(f.lead_id AS BIGINT) = tmk_dup.transfer_lead_id
-LEFT JOIN local_merge_allocation_resolved AS ma
-  ON ma.source_period_year = f.group_period_year
-  AND ma.source_period_term = f.group_period_term
-  AND ma.lead_id = f.lead_id
-  AND ma.employee_email_prefix = f.employee_email_prefix
-  AND ma.section_assign_time = f.section_assign_time
+LEFT JOIN merge_allocation_resolved AS alloc
+  ON alloc.source_period_year = f.group_period_year
+  AND alloc.source_period_term = f.group_period_term
+  AND alloc.lead_id = f.lead_id
+  AND alloc.employee_email_prefix = f.employee_email_prefix
+  AND alloc.section_assign_time = f.section_assign_time
 WHERE
-  f.dt = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '3' HOUR, 'YYYYMMdd')
-  AND f.hour = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '4' HOUR, 'HH')
-  AND f.section_assign_employee_first_level_department_name = 'H业务线'
-  AND f.section_assign_employee_second_level_department_name = '青橙项目部'
-  AND f.period_mapping_first_level_department_name = 'H业务线'
-  AND f.period_mapping_second_level_department_name IN ('精品班学部', '菁英班学部', '市场部', '青橙项目部')
-  AND (
+  (
     COALESCE(TRY_CAST(f.valid_lead_count AS BIGINT), 0) > 0
     OR (
       COALESCE(TRY_CAST(f.merge_valid_lead_count AS BIGINT), 0) > 0
       AND NOT jt.merge_root_lead_id IS NULL
       AND (
-        REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%'
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
+        (REPLACE(COALESCE(COALESCE(alloc.jiangsu_actual_rule, f.rule_name), ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(COALESCE(alloc.jiangsu_actual_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙app-%')
+        OR REPLACE(COALESCE(COALESCE(alloc.jiangsu_actual_rule, f.rule_name), ''), ' ', '') LIKE '%河南本地化%'
+        OR REPLACE(COALESCE(COALESCE(alloc.jiangsu_actual_rule, f.rule_name), ''), ' ', '') LIKE '%私域本地化%'
+        OR COALESCE(alloc.jiangsu_match_count, 0) = 1
       )
     )
   )
-  AND f.virtual_second_department_name = '青橙项目部'
-  AND tmk_dup.transfer_lead_id IS NULL
+  AND (
+    tmk_dup.transfer_lead_id IS NULL
+    OR (LOWER(REPLACE(COALESCE(COALESCE(alloc.jiangsu_actual_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙sec后转-%' OR LOWER(REPLACE(COALESCE(COALESCE(alloc.jiangsu_actual_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙sec-sec后转-%')
+  )
 ),
 
 -- 正常线索宽表的有效标志会随合并状态在普通字段和 merge 字段之间迁移，
@@ -357,7 +377,6 @@ normal_data_ranked as (
 normal_data as (
 SELECT
   record_source,
-  prelead_id,
   transfer_lead_id,
   process_lead_id,
   user_id,
@@ -365,7 +384,6 @@ SELECT
   rule_name,
   assign_day,
   section_assign_timestamp,
-  tmk_channel_detail,
   grade_1,
   employee_email_name,
   employee_email_prefix,
@@ -396,6 +414,7 @@ SELECT
     ELSE 0
   END AS is_friend_lead,
   first_call_time_diff_hour,
+        first_call_timestamp,
   first_call_connected_time_diff_hour_1,
   source_call_duration_seconds,
   source_call_connected_count,
@@ -419,9 +438,10 @@ WHERE
       WHEN COALESCE(local_merge_assignment_match_count, 0) = 1
       THEN CASE
         WHEN (
-          REPLACE(COALESCE(local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%青橙本地化%'
+          (REPLACE(COALESCE(local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(local_merge_actual_assignment_rule, ''), ' ', '')) LIKE '%青橙app-%')
           OR REPLACE(COALESCE(local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%河南本地化%'
           OR REPLACE(COALESCE(local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%私域本地化%'
+          OR REPLACE(COALESCE(local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%青橙付费-江苏直播间-%'
         )
         THEN '1'
         ELSE '0'
@@ -432,181 +452,29 @@ WHERE
   END = 1
 ),
 
--- 潜客宽表可能一潜客多行；优先保留有效、规则/顾问完整且分配时间最新的一行。
-tmk_prelead_raw as (
-    select
-        p.prelead_id,
-        t.transfer_lead_id,
-        coalesce(cast(f.user_id as bigint), p.prelead_user_id) as user_id,
-        p.prelead_purchase_intention_name,
-        coalesce(f.rule_name, concat('TMK-', p.prelead_purchase_intention_name)) as rule_name,
-        coalesce(
-            cal.qici,
-            concat(
-                date_format(
-                    date_trunc('week',
-                        date_parse(
-                            replace(concat(f.group_period_year, f.group_period_term), '期', ''),
-                            '%Y%m%d'
-                        )) + interval '4' day,
-                    '%Y%m%d'
-                ),
-                '期'
-            )
-        ) as qici,
-        f.group_period_year,
-        f.group_period_term,
-        f.stats_grade_name,
-        f.lead_purchase_intention_level2_category_name,
-        f.employee_email_name,
-        f.employee_email_prefix,
-        f.virtual_third_department_name,
-        f.virtual_fourth_department_name,
-        f.virtual_leader_email_name,
-        f.virtual_direct_leader_email_name,
-        f.section_assign_time,
-        f.first_call_time,
-        f.section_assign_first_call_connected_time,
-        coalesce(try_cast(f.valid_lead_count as bigint), 0) as valid_lead_count,
-        coalesce(try_cast(f.friend_lead_count as bigint), 0) as friend_lead_count,
-        coalesce(try_cast(f.section_assign_call_connected_count as bigint), 0) as source_call_connected_count,
-        coalesce(try_cast(f.section_assign_call_missed_count as bigint), 0) as source_call_missed_count,
-        coalesce(try_cast(f.section_assign_all_call_duration as bigint), 0) as source_call_duration_seconds,
-        row_number() over (
-            partition by p.prelead_id
-            order by
-                coalesce(try_cast(f.valid_lead_count as bigint), 0) desc,
-                case when f.rule_name is not null then 0 else 1 end,
-                case when f.employee_email_name is not null then 0 else 1 end,
-                f.section_assign_time desc,
-                f.employee_email_prefix,
-                t.transfer_lead_id
-        ) as prelead_rn
-    from bdg_ba.app_crm_prelead_cost_gmv_full_link_data_hf f
-    join dwd_prelead p
-      on cast(f.lead_id as bigint) = p.prelead_id
-    left join dwd_transfer t
-      on p.prelead_id = t.prelead_id
-    left join biz_qici_calendar cal
-      on cast(
-          try(date_parse(replace(concat(f.group_period_year, f.group_period_term), '期', ''), '%Y%m%d'))
-          as date
-      ) between cal.start_date and cal.end_date
-    where f.dt = format_datetime(current_timestamp - interval '3' hour, 'YYYYMMdd')
-      and f.hour = format_datetime(current_timestamp - interval '3' hour, 'HH')
-      and f.lead_model_type = 1
-      and f.section_assign_employee_first_level_department_name = 'H业务线'
-      and f.virtual_third_department_name is not null
-      and f.virtual_fourth_department_name is not null
-      -- 来源限域：共用的规划系统意向仅接收学习顾问部 / SEC创新部。
-      -- 输出阶段仍需命中同一期次组织架构 dept_2='SEC'，形成双重限域。
-      and (
-          p.prelead_purchase_intention_name not in (
-              '规划系统高一',
-              '规划系统高二',
-              '规划系统高三'
-          )
-          or (
-              f.virtual_third_department_name = '学习顾问部'
-              and f.virtual_fourth_department_name = 'SEC创新部'
-          )
-      )
-),
-tmk_data as (
-    select
-        'tmk_prelead' as record_source,
-        prelead_id,
-        transfer_lead_id,
-        prelead_id as process_lead_id,
-        user_id,
-        qici,
-        rule_name,
-        substr(section_assign_time, 1, 10) as assign_day,
-        cast(section_assign_time as timestamp) as section_assign_timestamp,
-        case
-    when rule_name like '%私域裂变%' then '私域裂变'
-    when rule_name like '%公域自然流%' then '公域自然流'
-    when rule_name like '%公域-自然流%' then '公域自然流'
-    when rule_name like '%内部图书%' then '内部图书'
-    when rule_name like '%SEC内部未加好友%' then 'SEC内部未加好友'
-            when rule_name like '%武汉图书%' then '武汉图书'
-            when rule_name like '%西安图书%' then '西安图书'
-            when rule_name like '%公域学霸%'
-              or rule_name like '%公域%' then '公域学霸'
-            when rule_name like '%抖音正价退费%' then '抖音正价退费'
-            when rule_name like '%SEC招生退费%'
-              or rule_name like '%招生退费%' then 'SEC招生退费'
-            when rule_name like '%SEC首期掉海%'
-              or rule_name like '%首期掉海%' then 'SEC首期掉海'
-            when rule_name like '%SEC未加好友%'
-              or rule_name like '%未加好友%'
-              or prelead_purchase_intention_name like '规划系统%'
-            then 'SEC未加好友'
-        end as tmk_channel_detail,
-        coalesce(
-            stats_grade_name,
-            lead_purchase_intention_level2_category_name,
-            case
-                when prelead_purchase_intention_name like '%高一%' then '高一'
-                when prelead_purchase_intention_name like '%高二%' then '高二'
-                when prelead_purchase_intention_name like '%高三%' then '高三'
-                when prelead_purchase_intention_name like '%高中预科%' then '高中预科'
-            end
-        ) as grade_1,
-        employee_email_name,
-        employee_email_prefix,
-        coalesce(virtual_third_department_name, '青橙TMK') as fallback_department,
-        coalesce(virtual_fourth_department_name, 'TMK') as fallback_dept_2,
-        coalesce(
-            virtual_direct_leader_email_name,
-            virtual_leader_email_name,
-            'TMK待映射'
-        ) as fallback_xiaozu,
-        valid_lead_count,
-        case when valid_lead_count > 0 then 1 else 0 end as v_lead,
-        case when valid_lead_count > 0 then friend_lead_count else 0 end as is_friend_lead,
-        date_diff(
-            'hour',
-            cast(section_assign_time as timestamp),
-            cast(first_call_time as timestamp)
-        ) as first_call_time_diff_hour,
-        date_diff(
-            'hour',
-            cast(section_assign_time as timestamp),
-            cast(section_assign_first_call_connected_time as timestamp)
-        ) as first_call_connected_time_diff_hour_1,
-        source_call_duration_seconds,
-        source_call_connected_count,
-        source_call_missed_count,
-        cast(null as bigint) as merge_root_lead_id,
-        cast(null as bigint) as merge_valid_lead_count
-    from tmk_prelead_raw
-    where prelead_rn = 1
-      and valid_lead_count > 0
-      and employee_email_name is not null
-),
-
--- 正常线索和 TMK 潜客共用同一过程行接口，后续指标只维护一套表达式。
-raw_data as (
-    select * from normal_data
-    union all
-    select * from tmk_data
-),
+-- 过程指标只从去重后的普通线索计算。
 data as (
     select
         r.*,
         case
+    WHEN r.record_source = 'normal_lead' AND (LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙sec后转-%' OR LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙sec-sec后转-%') THEN 'SEC后转'
+    WHEN r.record_source = 'normal_lead' AND (LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙私域-表单本地化-%' OR LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙私域-表单本地化') THEN '私域'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '私域'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙公域-单词带背-%' THEN '公域'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '付费'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '付费'
+    WHEN (r.rule_name LIKE '%SEC内部未加好友%' OR r.rule_name LIKE '%SEC内部复用%') THEN '公海'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '公海'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '公海'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN 'APP'
+    WHEN r.rule_name LIKE '%青橙私域-表单浙江-%' OR r.rule_name = '表单浙江' THEN '私域'
+    WHEN r.rule_name LIKE '%青橙私域-表单江苏-%' OR r.rule_name = '表单江苏' THEN '私域'
     when r.rule_name like '%私域裂变%' then '私域'
     when r.rule_name like '%公域自然流%' then '公域'
     when r.rule_name like '%公域-自然流%' then '公域'
     when r.rule_name like '%内部图书%' then '图书'
-    when r.rule_name like '%SEC内部未加好友%' then '订单复用'
-            when r.record_source = 'tmk_prelead'
-              and r.tmk_channel_detail = '公域学霸' then '公域'
-            when r.record_source = 'tmk_prelead'
-              and r.tmk_channel_detail in ('武汉图书', '西安图书') then '图书'
-            when r.record_source = 'tmk_prelead'
-              and r.tmk_channel_detail in ('SEC未加好友', 'SEC首期掉海', 'SEC招生退费') then '订单复用'
             when r.record_source = 'normal_lead'
               and (
                   replace(coalesce(r.rule_name, ''), ' ', '') like '%青橙IP-招生退费-春春%'
@@ -622,12 +490,11 @@ data as (
               or r.rule_name like '%青橙IP%' then concat('IP', chr(36192), chr(35838), chr(22833), chr(36133))
             when r.rule_name like '%私域本地化%'
               or r.rule_name like '%河南本地化%'
-              or r.rule_name like '%青橙本地化%' then '本地化'
+              or r.rule_name like '%青橙本地化%' then 'APP'
             when r.rule_name like '%私域会话%'
               or r.rule_name like '%私域表单%'
               or r.rule_name like '%私域品效%'
               or r.rule_name like '%私域图书%' then '私域'
-            when r.rule_name like '%公域-自然流%' then '公域'
             when r.rule_name like '%公域学霸%'
               or r.rule_name like '%青橙公域%' then '公域'
             when r.rule_name like '%武汉图书%'
@@ -636,7 +503,7 @@ data as (
             when r.rule_name like '%SEC未加好友%'
               or r.rule_name like '%SEC首期掉海%'
               or r.rule_name like '%SEC招生退费%'
-              or r.rule_name like '%招生退费%' then '订单复用'
+              or r.rule_name like '%招生退费%' then '公海'
             when r.rule_name like '%顾问未加好友%'
               or r.rule_name like '%青橙公海%' then '公海'
             when r.rule_name like '%抖音私信%' then '抖音私信'
@@ -644,12 +511,29 @@ data as (
               or r.rule_name like '%进校%' then '进校9元'
         end as channel_map_1,
         case
+    WHEN r.record_source = 'normal_lead' AND (LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙sec后转-%' OR LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙sec-sec后转-%') THEN 'SEC后转'
+    WHEN r.record_source = 'normal_lead' AND (LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙私域-表单本地化-%' OR LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙私域-表单本地化') THEN '表单本地化'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '一元表单'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙公域-单词带背-%' THEN '单词带背'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '江苏直播间'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙公海-sec一对一复用-%' THEN 'SEC一对一复用'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙公海-secai提效复用-%' THEN 'SECAI提效复用'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙公海-sec进校复用-%' THEN 'SEC进校复用'
+    WHEN (LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙app-河南-%' OR LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%河南app%') THEN '河南'
+    WHEN (LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙app-安徽-%' OR LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%安徽app%') THEN '安徽'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '山东直播间'
+    WHEN (r.rule_name LIKE '%SEC内部未加好友%' OR r.rule_name LIKE '%SEC内部复用%') THEN 'SEC内部复用'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '0元信息流'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '顾问未加好友'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN '河南未加好友'
+    WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN '河南私域'
+    WHEN r.rule_name LIKE '%青橙私域-表单浙江-%' OR r.rule_name = '表单浙江' THEN '表单浙江'
+    WHEN r.rule_name LIKE '%青橙私域-表单江苏-%' OR r.rule_name = '表单江苏' THEN '表单江苏'
     when r.rule_name like '%私域裂变%' then '私域裂变'
     when r.rule_name like '%公域自然流%' then '公域自然流'
     when r.rule_name like '%公域-自然流%' then '公域自然流'
     when r.rule_name like '%内部图书%' then '内部图书'
-    when r.rule_name like '%SEC内部未加好友%' then 'SEC内部未加好友'
-            when r.record_source = 'tmk_prelead' then r.tmk_channel_detail
             when r.record_source = 'normal_lead'
               and replace(coalesce(r.rule_name, ''), ' ', '') like '%青橙IP-招生退费-春春%' then '春春'
             when r.record_source = 'normal_lead'
@@ -667,9 +551,9 @@ data as (
             when r.rule_name like '%私域表单%' then '私域表单'
             when r.rule_name like '%私域图书%' then '私域图书'
             when r.rule_name like '%私域品效%' then '私域品效'
-            when r.rule_name like '%私域本地化%' then '私域本地化'
-            when r.rule_name like '%河南本地化%'
-              or r.rule_name like '%青橙本地化%' then '河南本地化'
+            when r.rule_name like '%私域本地化%' then '河南私域'
+            WHEN LOWER(REPLACE(COALESCE(r.rule_name, ''), ' ', '')) LIKE '%河南本地化%' THEN '河南'
+            when r.rule_name like '%青橙本地化%' then 'APP'
             when r.rule_name like '%亚飞IP%' then '亚飞IP'
             when r.rule_name like '%SEC未加好友%' then 'SEC未加好友'
             when r.rule_name like '%SEC首期掉海%' then 'SEC首期掉海'
@@ -679,14 +563,13 @@ data as (
               or r.rule_name like '%青橙公海%' then '顾问未加好友'
             when r.rule_name like '%武汉图书%' then '武汉图书'
             when r.rule_name like '%西安图书%' then '西安图书'
-            when r.rule_name like '%公域-自然流%' then '自然流'
             when r.rule_name like '%公域学霸%'
               or r.rule_name like '%青橙公域%' then '公域学霸'
             when r.rule_name like '%抖音私信%' then '抖音私信'
             when r.rule_name like '%进校9元%'
               or r.rule_name like '%进校%' then '进校9元'
         end as channel_map_2
-    from raw_data r
+    from normal_data r
 ),
 
 call_detail as (
@@ -710,6 +593,7 @@ call_c as (
         lead_id,
         section_assign_employee_email_prefix,
         max(case when call_duration > 480 then 1 else 0 end) as is_long_call,
+        max(case when call_duration > 900 then 1 else 0 end) as is_long_call_15min,
         sum(call_duration) as call_duration_seconds,
         sum(case when call_status in ('1', '0') then 1 else 0 end) as total_call_count,
         sum(case when call_status = '1' then 1 else 0 end) as connected_call_count
@@ -844,9 +728,10 @@ daoke as (
           on t1.qici = t2.qici
          and t1.user_id = t2.user_number
     ) dk
-    left join temp_table.dingxi01_qing_daoke ke
+    left join temp_table.lvshuai01_qing_daoke ke
      on dk.qici = ke.qici
-     and dk.channel_map_2 = ke.qudao
+     and CASE WHEN dk.channel_map_2 IN ('河南', '安徽') THEN 'APP' ELSE dk.channel_map_2 END = CASE
+    WHEN LOWER(REPLACE(COALESCE(ke.qudao, ''), ' ', '')) IN ('河南', '安徽') THEN 'APP' WHEN LOWER(REPLACE(COALESCE(ke.qudao, ''), ' ', '')) LIKE '%app%' THEN 'APP' WHEN LOWER(REPLACE(COALESCE(ke.qudao, ''), ' ', '')) IN ('河南app','河南本地化') THEN 'APP' WHEN LOWER(REPLACE(COALESCE(ke.qudao, ''), ' ', '')) IN ('河南私域','私域本地化') THEN '河南私域' ELSE ke.qudao END
      and dk.grade_1 = ke.grade
      and dk.begin_time = ke.begin_time
 ),
@@ -871,8 +756,8 @@ daoke_flags as (
 
 jg_source as (
     select qici, employee_email_name, employee_email_prefix, department, dept_2, xiaozu
-    from temp_table.dingxi01_jiagou_db
-    where qici >= '20260501期'
+    from temp_table.lvshuai01_jiagou_db
+    where qici >= '20260925期'
       and dept_1 = '青橙项目部'
       and qici is not null and employee_email_name is not null
       and department is not null and dept_2 is not null and xiaozu is not null
@@ -894,7 +779,7 @@ jg_base as (
 ),
 
 prc as (
-    select distinct
+    select
         data.qici,
         data.rule_name,
         data.assign_day,
@@ -973,7 +858,26 @@ prc as (
         ) as call_status,
         coalesce(denglu_app.is_app_denglu, 0) as is_app_denglu,
         coalesce(daoke_flags.daoke1, 0) as daoke1,
-        coalesce(daoke_flags.valid_daoke_1, 0) as valid_daoke_1
+        coalesce(daoke_flags.valid_daoke_1, 0) as valid_daoke_1,
+        max(coalesce(call_c.is_long_call_15min, 0)) as is_long_call_15min,
+        max(
+            case when data.valid_lead_count > 0
+                 and data.first_call_timestamp >= data.section_assign_timestamp
+                 and data.first_call_timestamp <= data.section_assign_timestamp + interval '1' hour
+                then 1 else 0 end
+        ) as first_call_in_1h,
+        max(
+            case when data.valid_lead_count > 0
+                 and data.first_call_timestamp >= data.section_assign_timestamp
+                 and data.first_call_timestamp <= data.section_assign_timestamp + interval '4' hour
+                then 1 else 0 end
+        ) as first_call_in_4h,
+        max(
+            case when data.valid_lead_count > 0
+                 and data.first_call_timestamp >= data.section_assign_timestamp
+                 and data.first_call_timestamp <= data.section_assign_timestamp + interval '12' hour
+                then 1 else 0 end
+        ) as first_call_in_12h
     from data
     left join jg_base jg
       on data.employee_email_name = jg.employee_email_name
@@ -996,16 +900,15 @@ prc as (
      and call_14d.employee_email_prefix = data.employee_email_prefix
     left join denglu_app
       on denglu_app.user_number = data.user_id
-    where data.qici >= '20260501期'
+    where data.qici >= '20260925期'
       and jg.department is not null
       and jg.dept_2 is not null
       and jg.xiaozu is not null
-      and (
-          data.record_source <> 'tmk_prelead'
-          or jg.dept_2 = 'SEC'
-      )
+      and data.record_source = 'normal_lead'
       and data.channel_map_1 is not null
       and data.channel_map_2 is not null
+    -- Preserve the original DISTINCT grain so the new flag cannot split old rows.
+    group by 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35
 ),
 final_base as (
     select
@@ -1036,6 +939,7 @@ final_base as (
         sum(zong_call_ci_14d) as zong_call_ci_14d,
         sum(call_duration) as call_duration,
         sum(is_long_call) as is_long_call,
+        sum(is_long_call_15min) as is_long_call_15min,
         sum(zong_call_ci) as zong_call_ci,
         sum(call_status) as call_status,
         sum(is_app_denglu) as is_app_denglu,
@@ -1046,7 +950,10 @@ final_base as (
         array_join(
             array_sort(array_agg(distinct cast(merge_root_lead_id as varchar))),
             ','
-        ) as merge_root_lead_ids
+        ) as merge_root_lead_ids,
+        sum(first_call_in_1h) as first_call_in_1h,
+        sum(first_call_in_4h) as first_call_in_4h,
+        sum(first_call_in_12h) as first_call_in_12h
     from prc
     group by
         qici,
@@ -1096,40 +1003,46 @@ final_with_daiban as (
 select
     qici,
     rule_name,
-    assign_day,
     channel_map_1,
-    channel_map_2,
     grade_1,
     department,
-    dept_2,
     xiaozu,
     employee_email_name,
+    channel_map_2,
+    dept_2,
+    assign_day,
     daiban_guwen_name,
     daiban_guwen_key,
-    daiban_guwen_cnt,
-    v_lead,
-    is_friend_lead,
+    merge_root_lead_ids,
     first_call_time_diff_hour,
     first_call_in_24h,
     first_call_in_48h,
     first_call_cnt,
-    first_call_cnt_14d,
     first_call_connected_in_24h,
     first_call_connected_in_48h,
     first_call_connected_cnt,
+    call_duration,
+    zong_call_ci,
+    call_status,
+    is_app_denglu,
+    valid_daoke_1,
+    is_friend_lead,
+    is_long_call,
+    v_lead,
+    daoke1,
+    daiban_guwen_cnt,
+    first_call_cnt_14d,
     first_call_connected_cnt_14d,
     v_lead_14d_denominator,
     is_long_call_14d,
     call_duration_14d,
     zong_call_ci_14d,
-    call_duration,
-    is_long_call,
-    zong_call_ci,
-    call_status,
-    is_app_denglu,
-    daoke1,
-    valid_daoke_1,
     merge_valid_lead_count,
     merge_root_lead_count,
-    merge_root_lead_ids
+    is_long_call_15min,
+    v_lead AS v_lead_15min_denominator,
+    CAST(is_long_call_15min AS DOUBLE) / NULLIF(v_lead, 0) AS long_call_15min_rate,
+    first_call_in_1h,
+    first_call_in_4h,
+    first_call_in_12h
 from final_with_daiban

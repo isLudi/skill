@@ -322,9 +322,9 @@ when third_department_name = '直播部' and sku_id_name like '%河南专版%' t
 
 
 
-WHEN flow_pool_name = '吾师-陕西中考百事通' THEN '北京直播陕西'
+WHEN third_department_name = '直播部' AND sku_id_name LIKE '%山西专版%' THEN '北京直播山西'
 
-WHEN flow_pool_name = '山西备考总复习-知行远航' OR rule_name LIKE '%北京直播山西%' THEN '北京直播山西'
+WHEN third_department_name = '直播部' AND (sku_id_name LIKE '%陕西专版%' OR sku_id_name LIKE '%陕西本地化%') THEN '北京直播陕西'
 
 when third_department_name = '直播部' and sku_id_name like '%浙江首考%' then '浙江首考'
 
@@ -338,7 +338,7 @@ when third_department_name = '直播部' and sku_id_name like '%广东专版%' t
 
 
 
-when second_department_name = '市场二部' and put_plan_name like '%汤雪健%' then '市场二部-汤雪健'
+when second_department_name = '市场二部' AND (put_plan_name LIKE '%汤雪健%' OR put_plan_name LIKE '%汤老师%') then '市场二部-汤雪健'
   
 
 
@@ -376,6 +376,8 @@ when put_plan_name like '%小红书打粉%' then 'EM-小红书合作'
 
 
 
+WHEN source_manager_name = '张雷53' THEN '自孵化KOC-2组'
+
 when third_department_name in ('投放部','线上商务部','小红书攻坚组') and channel_name_2 ='小红书' then '小红书-闯闯组'
 
 
@@ -385,7 +387,7 @@ when third_department_name in ('投放部','线上商务部','小红书攻坚组
 
 
 
-when third_department_name in ('新媒体内容运营部') and channel_name_2 ='小红书' then '小红书直投-绍孜组'
+when (third_department_name IN ('新媒体内容运营部') OR second_department_name IN ('新媒体内容部')) AND channel_name_2 = '小红书' then '小红书直投-绍孜组'
 
 
 
@@ -1105,6 +1107,8 @@ when source_manager_name in ('高文羽') and channel_provider_name not like '%�
 
 
 
+WHEN source_manager_name IN ('高曼曼01') AND (channel_provider_name LIKE '%罗梅罗%' OR channel_provider_name LIKE '%智齿%' OR channel_provider_name LIKE '%星睿%' OR channel_provider_name LIKE '%一起学%') THEN '人工外呼'
+
 when source_manager_name = '冯银晨' and channel_name_2 = '小红书' then '信息流-小红书'
 
 
@@ -1113,7 +1117,7 @@ when source_manager_name = '冯银晨' and channel_name_2 = '小红书' then '�
 
 
 
-when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_department_name not like '%投放%' and flow_original_order_activity_price not like '%2980%' and flow_original_order_activity_price not like '%2990%' and flow_original_order_activity_price not like '%1980%' and (flow_original_order_activity_price='10' or rule_name like '%B站0.1%') then 'B站信息流-0.1元'
+when channel_name_1 = '信息流' AND channel_name_2 = 'B站' AND third_department_name NOT LIKE '%投放%' AND flow_original_order_activity_price NOT LIKE '%2980%' AND flow_original_order_activity_price NOT LIKE '%2990%' AND flow_original_order_activity_price NOT LIKE '%1980%' AND (flow_original_order_activity_price = '10' OR rule_name LIKE '%B站0.1%') AND rule_name NOT LIKE '%高二%' AND rule_name NOT LIKE '%高三%' then 'B站信息流-0.1元'
 
 
 
@@ -1273,11 +1277,11 @@ when put_plan_name like  '%福哥私域0元%'  then 'KOC-下引0元'
 
 
 
-when put_plan_name like  '%福哥私域1元%'  then 'KOC-书商1元'
+when (put_plan_name LIKE '%福哥私域1元%' OR put_plan_name LIKE '%1元新计划%') AND source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-书商1元'
 
 
 
-when put_plan_name like  '%福哥私域5元%'  then 'KOC-下引5元'
+when (put_plan_name LIKE '%福哥私域5元%' OR put_plan_name LIKE '%5元%') AND source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-下引5元'
 
 
 
@@ -1487,6 +1491,8 @@ when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','
 
 
 
+WHEN put_plan_name LIKE '%郑州寻岳%' THEN '创新社群'
+
 when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','于新茹','梁超01','刘晓20','王玉120','吕佳乐01') and (channel_name_2 like '%直推%' or put_plan_name like '%直推%') then '创新直推'
 
 
@@ -1556,6 +1562,8 @@ when flow_pool_name like '%市场部-微信私域%' or flow_pool_name like '%市
 
 
 
+
+WHEN rule_name LIKE '%一元表单%' AND third_department_name = '私域运营部' THEN '市场私域低价单'
 
 when flow_pool_name like '公导私' then '进校私域合作'
 
@@ -1815,6 +1823,8 @@ when channel_name_1= '信息流' and (put_plan_name like '%抖音私信%' or put
 
 
 when rule_name like '%途途私域%' or (rule_name like '%私域%' and first_department_name = 'TT') then '途途私域'
+WHEN second_department_name = '菁英班学部' AND channel_name_1 = '短直电商' THEN '菁英市场流量'
+
 else '其他未知流量' end as channel_map,
         grade_1,
         lead_count,
@@ -1853,7 +1863,7 @@ else '其他未知流量' end as channel_map,
            max(if(valid_lead_count = 1, 1, 0)) AS eligible,
            max(if(conversion_lead_count > 0, 1, 0)) AS converted
     FROM data
-    WHERE period_name >= '20260925期'
+    WHERE period_name >= '20260306期'
       AND lead_id > 0 AND user_id > 0 AND nullif(trim(employee_email_prefix), '') IS NOT NULL
     GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12
 ), scoped_metric_leads AS (
@@ -1864,7 +1874,7 @@ else '其他未知流量' end as channel_map,
     SELECT DISTINCT qici, qudao, grade, try_cast(ke_1 AS integer) AS lesson_no,
            try_cast(begin_time AS timestamp) AS start_at
     FROM temp_table.lvshuai01_daoke_1_6_t
-    WHERE qici >= '20260925期' AND try_cast(ke_1 AS integer) BETWEEN 1 AND 6
+    WHERE qici >= '20260306期' AND try_cast(ke_1 AS integer) BETWEEN 1 AND 6
       AND try_cast(begin_time AS timestamp) IS NOT NULL
 ), metric_learning_clean AS (
     SELECT l.user_number, l.clazz_lesson_number,
@@ -1877,20 +1887,28 @@ else '其他未知流量' end as channel_map,
       AND l.hour = date_format(now() - interval '2' hour, '%H')
       AND l.course_first_level_department_name = 'H业务线'
       AND l.course_second_level_department_name IN ('精品班学部','市场部','青橙项目部')
-      AND l.is_need_attend = 1 AND l.begin_time >= '2026-09-18'
+      AND l.is_need_attend = 1 AND l.begin_time >= '2026-02-27'
       AND l.clazz_lesson_number > 0
     GROUP BY 1,2,3
 ), metric_slot_end AS (
     SELECT slot_at, min(end_at) AS earliest_end, max(end_at) AS latest_end
     FROM metric_learning_clean WHERE end_at > slot_at
     GROUP BY 1
-), metric_first_lesson AS (
+), metric_call_windows AS (
     SELECT s.qici, s.qudao, s.grade,
-           CASE WHEN count(*) = 1 THEN min(s.start_at) END AS first_start,
-           CASE WHEN count(*) = 1 AND min(e.earliest_end) = max(e.latest_end)
-                THEN min(e.earliest_end) END AS first_end
+           CASE WHEN count_if(s.lesson_no = 1) = 1
+                THEN min(if(s.lesson_no = 1, s.start_at, NULL)) END AS first_start,
+           -- 初三按第二节开课，高一至高三按第一节开课。其余年级保留首节下课口径。
+           CASE WHEN s.grade = '初三' THEN
+                    CASE WHEN count_if(s.lesson_no = 2) = 1
+                         THEN min(if(s.lesson_no = 2, s.start_at, NULL)) END
+                WHEN s.grade IN ('高一', '高二', '高三') THEN
+                    CASE WHEN count(*) = 1 THEN min(s.start_at) END
+                WHEN count(*) = 1 AND min(e.earliest_end) = max(e.latest_end)
+                    THEN min(e.earliest_end)
+           END AS post_start
     FROM metric_schedule s LEFT JOIN metric_slot_end e ON date_trunc('minute', s.start_at) = e.slot_at
-    WHERE s.lesson_no = 1
+    WHERE s.lesson_no = 1 OR (s.grade = '初三' AND s.lesson_no = 2)
     GROUP BY 1,2,3
 ), metric_watch_per_lesson AS (
     SELECT b.period_name, b.lead_id, b.user_id, b.employee_email_prefix, b.channel_map, b.grade_1, s.lesson_no,
@@ -1907,36 +1925,47 @@ else '其他未知流量' end as channel_map,
            sum(longest_watch) AS watch_upper_seconds,
            count_if(watched_lessons > 1) AS watch_ambiguous
     FROM metric_watch_per_lesson GROUP BY 1,2,3,4,5,6
-), metric_calls AS (
+), metric_call_source AS (
     SELECT c.lead_id, c.user_number, c.section_assign_employee_email_prefix,
-           concat(date_format(date_trunc('week', try(date_parse(replace(
-               concat(c.lead_group_period_year, c.lead_group_period_term), '期', ''), '%Y%m%d')))
-               + interval '4' day, '%Y%m%d'), '期') AS period_name,
-           c.call_id, min(try_cast(c.call_time AS timestamp)) AS call_at,
-           min(try_cast(c.call_duration AS bigint)) AS seconds
+           c.call_id, c.call_time, c.call_duration,
+           try(date_parse(replace(concat(c.lead_group_period_year, c.lead_group_period_term), '期', ''), '%Y%m%d')) AS group_period_at
     FROM service_dw.app_h_crm_lead_employee_workload_detail_hf c
     WHERE c.dt = format_datetime(now() - interval '2' hour, 'YYYYMMdd')
       AND c.hour = format_datetime(now() - interval '3' hour, 'HH')
-      AND cast(c.call_status AS varchar) = '1' AND c.call_time >= '2026-09-18'
+      AND cast(c.call_status AS varchar) = '1' AND c.call_time >= '2026-02-27'
       AND c.lead_id > 0 AND nullif(trim(c.call_id), '') IS NOT NULL
+), metric_calls AS (
+    SELECT src.lead_id, src.user_number, src.section_assign_employee_email_prefix,
+           CASE
+               WHEN cast(src.group_period_at AS date) BETWEEN date '2026-07-14' AND date '2026-07-19' THEN '20260716期'
+               WHEN cast(src.group_period_at AS date) BETWEEN date '2026-07-20' AND date '2026-07-25' THEN '20260722期'
+               WHEN cast(src.group_period_at AS date) BETWEEN date '2026-07-26' AND date '2026-07-31' THEN '20260728期'
+               WHEN cast(src.group_period_at AS date) BETWEEN date '2026-08-01' AND date '2026-08-06' THEN '20260803期'
+               WHEN cast(src.group_period_at AS date) BETWEEN date '2026-08-07' AND date '2026-08-12' THEN '20260808期'
+               WHEN cast(src.group_period_at AS date) BETWEEN date '2026-08-13' AND date '2026-08-18' THEN '20260815期'
+               ELSE concat(date_format(date_trunc('week', src.group_period_at) + interval '4' day, '%Y%m%d'), '期')
+           END AS period_name,
+           src.call_id, min(try_cast(src.call_time AS timestamp)) AS call_at,
+           min(try_cast(src.call_duration AS bigint)) AS seconds
+    FROM metric_call_source src
     GROUP BY 1,2,3,4,5
-    HAVING min(try_cast(c.call_time AS timestamp)) = max(try_cast(c.call_time AS timestamp))
-       AND min(try_cast(c.call_duration AS bigint)) = max(try_cast(c.call_duration AS bigint))
-       AND min(try_cast(c.call_duration AS bigint)) > 0
+    HAVING min(try_cast(src.call_time AS timestamp)) = max(try_cast(src.call_time AS timestamp))
+       AND min(try_cast(src.call_duration AS bigint)) = max(try_cast(src.call_duration AS bigint))
+       AND min(try_cast(src.call_duration AS bigint)) > 0
 ), metric_call_durations AS (
     SELECT b.period_name, b.lead_id, b.user_id, b.employee_email_prefix, b.channel_map, b.grade_1,
            sum(if(f.first_start IS NOT NULL,
                  greatest(0, least(c.seconds, date_diff('second', c.call_at, f.first_start))), 0)) AS pre_seconds,
-           sum(if(f.first_end IS NOT NULL,
-                 greatest(0, c.seconds - greatest(0, date_diff('second', c.call_at, f.first_end))), 0)) AS post_seconds
+           sum(if(f.post_start IS NOT NULL,
+                 greatest(0, c.seconds - greatest(0, date_diff('second', c.call_at, f.post_start))), 0)) AS post_seconds
     FROM scoped_metric_leads b
-    JOIN metric_first_lesson f ON b.period_name = f.qici AND b.channel_map = f.qudao AND b.grade_1 = f.grade
+    JOIN metric_call_windows f ON b.period_name = f.qici AND b.channel_map = f.qudao AND b.grade_1 = f.grade
     JOIN metric_calls c ON c.period_name = b.period_name AND c.lead_id = b.lead_id AND c.user_number = b.user_id
       AND c.section_assign_employee_email_prefix = b.employee_email_prefix
     WHERE b.eligible_ownerships = 1
     GROUP BY 1,2,3,4,5,6
 ), lead_metrics AS (
-    SELECT b.*, f.first_start, f.first_end, w.watch_seconds, w.watch_upper_seconds, w.watch_ambiguous,
+    SELECT b.*, f.first_start, f.post_start, w.watch_seconds, w.watch_upper_seconds, w.watch_ambiguous,
            if(c.pre_seconds > 300, 1, 0) AS pre_class_5m_num,
            if(c.pre_seconds > 300, b.converted, 0) AS pre_class_5m_conversion_num,
            if(c.post_seconds > 600, 1, 0) AS post_class_10m_num,
@@ -1944,7 +1973,7 @@ else '其他未知流量' end as channel_map,
            if(w.watch_seconds > 3600, 1, 0) AS learn_60m_num,
            if(w.watch_seconds > 3600, b.converted, 0) AS learn_60m_conversion_num
     FROM scoped_metric_leads b
-    LEFT JOIN metric_first_lesson f ON b.period_name = f.qici AND b.channel_map = f.qudao AND b.grade_1 = f.grade
+    LEFT JOIN metric_call_windows f ON b.period_name = f.qici AND b.channel_map = f.qudao AND b.grade_1 = f.grade
     LEFT JOIN metric_call_durations c ON b.period_name = c.period_name AND b.lead_id = c.lead_id
       AND b.user_id = c.user_id AND b.employee_email_prefix = c.employee_email_prefix
       AND b.channel_map IS NOT DISTINCT FROM c.channel_map AND b.grade_1 IS NOT DISTINCT FROM c.grade_1
@@ -2315,38 +2344,38 @@ from (
         base_raw.*,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期'
+             and period_name >= '20260306期'
              and first_lesson_attended = 1 then 1
             else 0
         end as first_lesson_attendance_num,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期' then 1
+             and period_name >= '20260306期' then 1
             else 0
         end as first_lesson_attendance_den,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期'
+             and period_name >= '20260306期'
              and has_reached_shengou = 1
              and first_lesson_attended = 1 then 1
             else 0
         end as deep_effective_attendance_num,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期'
+             and period_name >= '20260306期'
              and has_reached_shengou = 1 then 1
             else 0
         end as deep_effective_attendance_den,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期'
+             and period_name >= '20260306期'
              and has_reached_shuanggou = 1
              and first_lesson_attended = 1 then 1
             else 0
         end as double_effective_attendance_num,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期'
+             and period_name >= '20260306期'
              and has_reached_shuanggou = 1 then 1
             else 0
         end as double_effective_attendance_den,
@@ -2372,14 +2401,14 @@ from (
         end as consultant_ab_conversion_den,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期'
+             and period_name >= '20260306期'
              and consultant_ab_flag = 1
              and first_lesson_valid_attended = 1 then 1
             else 0
         end as consultant_ab_valid_attendance_num,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期'
+             and period_name >= '20260306期'
              and consultant_ab_flag = 1 then 1
             else 0
         end as consultant_ab_valid_attendance_den,
@@ -2405,14 +2434,14 @@ from (
         end as system_ab_conversion_den,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期'
+             and period_name >= '20260306期'
              and system_ab_flag = 1
              and first_lesson_valid_attended = 1 then 1
             else 0
         end as system_ab_valid_attendance_num,
         case
             when cast(valid_lead_count as varchar) = '1'
-             and period_name > '20260410期'
+             and period_name >= '20260306期'
              and system_ab_flag = 1 then 1
             else 0
         end as system_ab_valid_attendance_den
@@ -2629,7 +2658,7 @@ left join (
             cast(date_parse(substr(period_name, 1, 8), '%Y%m%d') as date) as period_date
         from data
         where cast(valid_lead_count as varchar) = '1'
-          and period_name >= '20260925期'
+          and period_name >= '20260306期'
         group by
             lead_id,
             user_id,
@@ -2655,7 +2684,7 @@ left join (
                 order by cast(ke.ke_1 as varchar), ke.channel
             ) as rn
         from temp_table.lvshuai01_daoke_1_6_t ke
-        where ke.qici >= '20260925期'
+        where ke.qici >= '20260306期'
     ) t
     where rn = 1
 ) ke
@@ -2827,7 +2856,7 @@ left join (
       (org.priority = 0 and org.qici = zz.period_name and org.department = zz.depart)
       or org.priority = 1
  )
-where zz.period_name >= '20260925期'
+where zz.period_name >= '20260306期'
 ) final_result_org_ranked
     where org_rn = 1
 ) fr

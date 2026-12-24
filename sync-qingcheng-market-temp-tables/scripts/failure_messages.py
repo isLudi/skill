@@ -30,6 +30,7 @@ MESSAGES = {
     "source_scope": ("计划来源范围不匹配", "当前计划不属于本群已开放的登记表或来源范围。", "在正确的登记群回复最新附件重新预检；若仍提示此问题，请联系数据维护人核对登记范围。"),
     "login": ("平台登录异常", "平台登录已失效，或当前账号与登记账号不一致。", "请联系本机维护人恢复正确账号的登录，再重新预检；不要反复确认旧任务。"),
     "network": ("连接超时或中断", "读取群消息、附件或平台响应时连接未能完成。", "稍后重新发送预检指令；若持续失败，请联系本机维护人检查连接。"),
+    "feishu_auth_timeout": ("飞书认证连接超时", "飞书认证时钟同步或认证密钥引用连接超时。", "稍后重新预检；若持续失败，请联系本机维护人检查飞书认证连接。"),
     "source_expired": ("来源附件过期", "附件已超出登记的有效期，或发送时间无法核验。", "请发送最新版本文件，再回复新附件重新预检。"),
     "row_count": ("来源行数异常", "附件行数超出该表允许的范围。", "检查是否发错表、漏了数据或多带了其他内容；累计表超限时联系数据维护人评审规则，更正后重新发送。"),
     "empty_source": ("附件没有有效数据", "当前工作表没有可读取的数据记录。", "检查是否选错工作表、只有表头或数据未保存，保存完整数据后重新发送。"),
@@ -117,6 +118,7 @@ def _text_kind(text: str) -> str:
         ("wrong_chat", ["outside the configured chat", "outside its registered chat", "chat mismatch"]),
         ("file_in_use", ["permissionerror", "atomic workbook replacement failed", "winerror 32", "winerror 33", "being used by another"]),
         ("authorization", ["approver for this chat", "permission denied", "forbidden", "missing scope", "insufficient_scope"]),
+        ("feishu_auth_timeout", ["failed to synchronize dpop clock", "failed to persist dpop key reference"]),
         ("attachment", ["not a recognized registered source", "指令必须回复", "no matching source message", "expected one replied-to"]),
         ("baseline", ["source baseline", "source-baseline", "baseline state", "baseline is missing"]),
         ("local_missing", ["target workbook does not exist", "target workbook not found", "target workbook missing", "no such file or directory"]),
@@ -130,7 +132,7 @@ def _text_kind(text: str) -> str:
         ("required_blank", ["required_nonblank", "nonblank_key", "cannot fill required source column"]),
         ("upload_mismatch", ["import history row count", "reuse import request was not uniquely verified"]),
         ("platform_import", ["temporary table import failed"]),
-        ("network", ["timeout", "timed out", "connection reset", "connection aborted", "protocol_error", "transport:", "network"]),
+        ("network", ["timeout", "timed out", "context deadline exceeded", "connection reset", "connection aborted", "connection attempt failed because", "established connection failed because", "protocol_error", "transport:", "network"]),
         ("data_validation", ["validation failed", "validation regressed", "quality gate blocked"]),
     ]
     if re.search(r"\bsheet\b.*\bnot found\b", value):
@@ -173,7 +175,7 @@ def classify_failure(error: BaseException | str, stage: str) -> list[dict[str, A
     if not issues:
         text = str(failure.get("message") or error)
         kind = "file_in_use" if isinstance(error, PermissionError) else "network" if isinstance(error, subprocess.TimeoutExpired) else _text_kind(text)
-        if stage == "upload" and write_stage != "before_import" and kind in {"system", "network"}:
+        if stage == "upload" and write_stage != "before_import" and kind in {"system", "network", "feishu_auth_timeout"}:
             kind = "upload_unverified"
         info = {"kind": kind}
         if isinstance(failure.get("family_id"), str):

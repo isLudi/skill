@@ -1,4 +1,4 @@
-"""Zhu Doctor IP advisor report on the retained 14:00/19:00 task identity."""
+"""Zhu Doctor IP advisor report with its reviewed weekday/weekend schedule."""
 from copy import deepcopy
 from datetime import datetime
 import hashlib
@@ -49,13 +49,15 @@ def validate_definition(definition):
         raise ValueError('Zhu Doctor IP must retain both reviewed contains keywords')
     rules=definition['report']
     if (rules['minimum_post_leads']!=5 or rules['included_grades']!=['高一','高二','高三']
-            or rules['show_totals'] is not True or rules['process_weekdays']!=[0,1,2,3] or rules['result_weekdays']!=[4,5,6]):
+            or rules['show_totals'] is not True or rules['process_weekdays']!=[0,1,2,3] or rules['result_weekdays']!=[4,5,6]
+            or rules.get('reminder_sections')!=['process']):
         raise ValueError('Chen Ruichun grade/threshold/calendar changed')
     if definition['sender']!={'identity':'bot','name':'管家','open_id':'ou_f3907e865135732c15a1dfce27828411'}:
         raise ValueError('Chen Ruichun sender changed')
     schedule=definition['schedule']
-    if (schedule['kind']!='chenruichun_twice_daily' or schedule['hours']!=[14,19]
-            or schedule['upstream_hours']!={'14':13,'19':17} or schedule['prepare_minute']!=0
+    if (schedule['kind']!='chenruichun_weekend_three_daily' or schedule['hours']!=[14,19]
+            or schedule.get('weekend_hours')!=[14,18,22]
+            or schedule['upstream_hours']!={'14':13,'18':17,'19':17,'22':21} or schedule['prepare_minute']!=0
             or schedule['send_minute']!=0 or schedule['deadline_minute']!=50 or schedule['retry_minutes']!=2
             or schedule['windows_task_name']!='Codex-Lark-Supervisor-Chen-Ruichun-Push'):
         raise ValueError('Chen Ruichun daily slot drift')
@@ -79,7 +81,7 @@ def prepare(definition,target,*,state_dir=None,report_type='auto',slot=None,peri
     validate_definition(definition)
     if target not in definition['targets'] or component_ids not in (None,['chenruichun_all']):
         raise ValueError('Unregistered Chen Ruichun target/component')
-    at=datetime.now(TZ)
+    at=slot or datetime.now(TZ)
     section=scheduled_report_type(at)if report_type=='auto'else report_type
     if section not in {'process','result'}:
         raise ValueError('Prepare one current-calendar report section')
@@ -116,7 +118,8 @@ def prepare(definition,target,*,state_dir=None,report_type='auto',slot=None,peri
             geometry=report.render_image(display,section,image,font_loader=_find_font,center_text=_center_text,
                                           format_value=_format_value,rate_parser=_rate,columns=columns,widths=widths)
             reminders=[{'channel':LABEL+' · '+block['grade'],'grain':'顾问','rank':'minimum_all_ties',
-                        'names':block['reminders'][section]}for block in computed['blocks']if block['reminders'][section]]
+                        'names':block['reminders'][section]}for block in computed['blocks']
+                        if section in definition['report']['reminder_sections'] and block['reminders'][section]]
             artifacts=[{'grade':'高一 / 高二 / 高三','path':str(image),'component_ids':['chenruichun_all'],
                 'sha256':hashlib.sha256(image.read_bytes()).hexdigest(),'reminders':reminders,'geometry':geometry}]
             outcomes['chenruichun_all']={'status':'prepared','channel':LABEL,'raw_count':expected,

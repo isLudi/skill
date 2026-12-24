@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from qingcheng_terminal import read_skip, save_skip, settled_receipt as _receipt_status
+from qingcheng_terminal import record_failures, read_skip, save_skip, settled_receipt as _receipt_status
 from contextlib import contextmanager
 from copy import deepcopy
 import hashlib
@@ -15,22 +15,20 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fetch_qingcheng_process_source import SEC_POOL_EXCLUDED_CHANNELS, fetch, probe_revision, prune_old_slot_dirs, shared_fetch
-from lark_delivery.integrations.push_platform import shared_base_snapshot
-from qingcheng_sec_source import latest_verified_snapshot, prepare_source_rows
+from fetch_qingcheng_process_source import SEC_POOL_EXCLUDED_CHANNELS, fetch, prune_old_slot_dirs, shared_fetch
+from qingcheng_sec_source import prepare_source_rows
 from qingcheng_schedule import require_delivery_window
 from lark_delivery.common import resend
-from lark_delivery.common.base import _fetch_view_records
 from lark_delivery.common.im import upload_image, verify_sender_membership
 from lark_delivery.common.reminders import resolve_contacts
 from lark_delivery.common.readback import available as readback_available
-from lark_delivery.common.retry import retry_transport
+from lark_delivery.common.push_policy import scoped
+import qingcheng_snapshot as sources
 from lark_delivery.common.runtime import ensure_console_streams, run_lark
 from preview_qingcheng_public_pool_process import _aggregate, _read_snapshot, _table_image
 from preview_qingcheng_sec_process import SEC_BAR_FIELDS, _reminders, _sort_rows
 from run_qingcheng_process import (
-    _write_json, latest_completed_process_audit, process_binding,
-    require_process_binding_unchanged, run_scope,
+    _write_json, run_scope,
 )
 from send_qingcheng_process import _verify_message
 
@@ -64,7 +62,9 @@ def _config(*, validate_reports: bool = True) -> dict:
             "bot", "ou_f3907e865135732c15a1dfce27828411", "setup_only",
             "QOVib6QCXaUvJ2s2PsbcnMmsnGg", "tblXU4tla3bY36DE"):
         raise ValueError("SEC schedule, sender, or Base-write boundary differs")
-    cfg["upstream_binding"] = process_binding(cfg["upstream"])
+    if not sources.current():
+        from run_qingcheng_process import process_binding
+        cfg["upstream_binding"] = process_binding(cfg["upstream"])
     if cfg["source"]["snapshot_policy"] != "latest_complete_current_period":
         raise ValueError("SEC snapshot policy differs")
     if [entry["id"] for entry in cfg["reports"]] != list(REPORT_IDS):
@@ -189,9 +189,8 @@ def _single_instance():
 
 
 def _latest_verified_snapshot(period: str, cfg: dict) -> dict:
-    return latest_verified_snapshot(period, cfg, latest_audit=latest_completed_process_audit,
-                                    fetch_records=_fetch_view_records, retry_transport=retry_transport,
-                                    shared_snapshot=shared_base_snapshot)
+    from qingcheng_sec_source import latest_verified_snapshot
+    return latest_verified_snapshot(period, cfg)
 
 
 def _source_rows(source: str, period: str, slot_dir: Path, audit: dict, cfg: dict) -> tuple[list[dict], dict]:
@@ -362,17 +361,11 @@ def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, output: Path,
     # A recorded message id means the message is in the group: re-read, never re-send.
     if prior and resend.decide(prior.get("status"), prior.get("message_id")) == resend.REVERIFY:
         return _reverify(entry, cfg, prior, receipt_path)
-    # The probe is a precondition read: a transport failure means nothing was learned, so
-    # it is retried in-round, while a returned revision that differs still fails closed.
-    options = ({"secondary_channel": entry["secondary_channel"]}
-               if entry["source"] == "sec_order_reuse" and entry.get("secondary_channel") else {})
-    if entry.get("excluded_secondary_channels"):
-        options["excluded_secondary_channels"] = tuple(entry["excluded_secondary_channels"])
-    current = retry_transport(lambda: probe_revision(
-        entry["source"], review["period"], output / "source_revision_probe.ndjson", **options))
-    if current != manifest["rev"]:
-        raise ValueError("SEC Base revision changed before delivery")
-    member_ids = _members(entry["chat_id"], cfg["sender"]["open_id"])
+    if any(group["people"] for group in review.get("reminders", [])):
+        member_ids = _members(entry["chat_id"], cfg["sender"]["open_id"])
+    else:
+        verify_sender_membership(entry["chat_id"], cfg["sender"]["open_id"], 90)
+        member_ids = set()
     resolved, display, text_only = _resolve(entry, review, member_ids,
                                             chat_id=entry["chat_id"],
                                             sender_open_id=cfg["sender"]["open_id"])
@@ -387,7 +380,6 @@ def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, output: Path,
                                    "--as", "bot", "--format", "json", "--dry-run"], timeout=90))
     if dry_run.get("ok") is not True:
         raise ValueError("SEC message dry-run failed")
-    require_process_binding_unchanged(cfg["upstream_binding"])
     require_delivery_window(slot, cfg["business_calendar"])
     receipt = {"status": "send_attempt_started", "report_id": entry["id"], "chat_id": entry["chat_id"],
                "period": review["period"], "slot": slot.isoformat(), "source_rev": manifest["rev"],
@@ -579,11 +571,14 @@ def _run_internal_books(cfg: dict, period: str, slot: datetime, output: Path, au
     return _deliver(entry, review, manifest, scoped, report_dir, slot)
 
 
+@scoped
+@record_failures
 def run(*, now: datetime | None = None, output: Path | None = None) -> dict:
     cfg = _config(validate_reports=False)
     slot = _slot(now or datetime.now(ZoneInfo("Asia/Shanghai")), cfg)
     period = _period(slot.date())
     output = output or STATE / "slots" / slot.strftime("%Y%m%d-%H%M")
+    sources.begin(slot, output, cfg)
     try:
         batch = _run_base(now=slot, output=output)
     except Exception as exc:

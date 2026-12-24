@@ -21,6 +21,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from lark_delivery.common import resend
+from lark_delivery.common.push_policy import sender_scope
 from lark_delivery.common.im import upload_image, verify_sender_membership
 from lark_delivery.common.reminders import refresh_membership
 
@@ -87,6 +88,7 @@ def _require_delivery_deadline(value: str) -> None:
         raise ValueError("Transformation delivery missed its authorized batch window")
 
 
+@sender_scope
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", required=True,
@@ -120,6 +122,8 @@ def main() -> None:
     if args.send and channel_cfg.get("scheduled", True) is False:
         raise ValueError(f"Channel is paused: {args.channel}")
     profile = channel_cfg["profiles"][args.level]
+    if args.send and profile.get("scheduled", True) is not True:
+        raise ValueError(f"Transformation report is disabled: {args.channel}/{args.level}")
     level, chat_id = profile["level"], profile["target_chat_id"]
     receipt = args.review_dir / f"{args.level}_transformation_send_{args.idempotency_key}.json"
     if args.reverify_only:
@@ -146,10 +150,6 @@ def main() -> None:
     people = list(item.get("reminder_people") or [])
     verify_sender_membership(chat_id, delivery["sender_open_id"])
     _require_delivery_deadline(args.delivery_deadline)
-    if args.send and args.channel == "partner_books":
-        from run_qingcheng_transformation import _batch, _conversion_upstream_ready
-        _conversion_upstream_ready(_batch())
-        _require_delivery_deadline(args.delivery_deadline)
     for group in (item.get("reminder_by_grade") or {}).values():
         people.extend(group)
     invite_note = {"invited": [], "pending": [], "error": ""}
@@ -181,17 +181,6 @@ def main() -> None:
         command.append("--dry-run")
     if args.send:
         _require_delivery_deadline(args.delivery_deadline)
-        if args.channel == "partner_books" and args.delivery_deadline:
-            if args.expected_process_rev is None or args.expected_conversion_rev is None:
-                raise ValueError("Scheduled transformation send lacks source revision evidence")
-            from fetch_qingcheng_process_source import probe_revision
-            from run_qingcheng_transformation import _probe_conversion_rev
-            process_rev = probe_revision(args.channel, review["period"], args.review_dir / "send_process_probe.ndjson",
-                                         allow_empty=True)
-            conversion_rev = _probe_conversion_rev(args.channel, args.review_dir / "send_conversion_probe.ndjson")
-            if (process_rev, conversion_rev) != (args.expected_process_rev, args.expected_conversion_rev):
-                raise ValueError("Raw Base revision changed while waiting for the platform")
-            _require_delivery_deadline(args.delivery_deadline)
         receipt.write_text(json.dumps({"status": "send_attempt_started", "chat_id": chat_id,
                                        "channel": args.channel, "period": review["period"],
                                        "idempotency_key": args.idempotency_key,

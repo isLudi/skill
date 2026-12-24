@@ -12,7 +12,7 @@ from __future__ import annotations
 from qingcheng_schedule import require_delivery_window, resolve_slot
 
 import argparse
-from qingcheng_terminal import read_skip, save_skip, settled_receipt as _existing
+from qingcheng_terminal import record_failures, read_skip, save_skip, settled_receipt as _existing
 from contextlib import contextmanager
 from datetime import datetime
 import hashlib
@@ -22,11 +22,12 @@ import os
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fetch_qingcheng_process_source import fetch, probe_revision, prune_old_slot_dirs, shared_fetch
+from fetch_qingcheng_process_source import fetch, prune_old_slot_dirs, shared_fetch
 from lark_delivery.common import resend
 from lark_delivery.common.im import upload_image, verify_chat
 from lark_delivery.common.readback import available as readback_available
-from lark_delivery.common.retry import retry_transport
+from lark_delivery.common.push_policy import scoped
+import qingcheng_snapshot as sources
 from lark_delivery.common.runtime import ensure_console_streams, run_lark
 from preview_qingcheng_public_pool_process import (
     _aggregate,
@@ -36,7 +37,7 @@ from preview_qingcheng_public_pool_process import (
     _sort_process_rows,
     _table_image,
 )
-from run_qingcheng_process import _period, _upstream_audit, _write_json, process_binding, require_process_binding_unchanged, run_scope
+from run_qingcheng_process import _period, _write_json, run_scope
 from run_qingcheng_sec_process import _members, _resolve
 from send_qingcheng_process import _verify_message
 import qingcheng_internal_books as internal_books
@@ -69,7 +70,6 @@ def _config(*, validate_channels: bool = True) -> dict:
             {"metric": "8min", "direction": "desc", "value": "unrounded"},
             {"metric": "8min", "direction": "最低", "rank": "最后1名", "tie_handling": "all_tied_minimum"}):
         raise ValueError("Partner process schedule, sender, or Base-write boundary differs")
-    cfg["upstream_binding"] = process_binding(cfg["upstream"])
     if [entry["id"] for entry in cfg["channels"]] not in (list(CHANNEL_IDS), [*CHANNEL_IDS,"internal_books"]):
         raise ValueError("Partner channels or their delivery order differ")
     if cfg["source"]["matches"] != {
@@ -330,12 +330,6 @@ def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, folder: Path,
     # A recorded message id means the message is in the group: re-read, never re-send.
     if prior and resend.decide(prior.get("status"), prior.get("message_id")) == resend.REVERIFY:
         return _reverify(entry, cfg, prior, receipt_path)
-    # A transport failure here means nothing was learned, so it is retried in-round; a
-    # returned revision that differs still fails closed on the first attempt.
-    current = retry_transport(lambda: probe_revision(
-        FETCH_KEY[entry["id"]], review["period"], folder / "source_revision_probe.ndjson"))
-    if current != manifest["rev"]:
-        raise ValueError("Partner source Base revision changed before delivery")
     chat = verify_chat(entry["target_chat_id"], entry["target_chat_name"], "bot", 90)
     # The verified immutable chat ID is authoritative; a rename is audit metadata.
     if review["reminder_people"]:
@@ -361,7 +355,6 @@ def _deliver(entry: dict, review: dict, manifest: dict, cfg: dict, folder: Path,
     dry_run = json.loads(run_lark([*send_args, "--dry-run"], cwd=WORKSPACE, timeout=90))
     if dry_run.get("ok") is not True:
         raise ValueError("Partner message dry-run failed")
-    require_process_binding_unchanged(cfg["upstream_binding"])
     require_delivery_window(slot, cfg["business_calendar"])
     receipt = {"status": "send_attempt_started", "channel_id": entry["id"],
                "chat_id": entry["target_chat_id"], "sender_open_id": cfg["sender"]["open_id"],
@@ -445,7 +438,7 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
         _write_json(batch_path, batch)
         return batch
     try:
-        audit = _upstream_audit(period, slot, cfg["upstream_binding"])
+        audit = sources.process_audit(period)
         if not isinstance(audit.get("raw_channel_counts"), dict):
             raise ValueError("Qingcheng upstream audit lacks partner channel counts")
     except Exception as exc:
@@ -493,11 +486,14 @@ def _run_base(*, now: datetime | None = None, output: Path | None = None) -> dic
     return batch
 
 
+@scoped
+@record_failures
 def run(*, now: datetime | None = None, output: Path | None = None) -> dict:
     cfg = _config(validate_channels=False)
     slot = _slot(now or datetime.now(ZoneInfo("Asia/Shanghai")),cfg)
     period = _period(slot.date())
     output = output or STATE / "slots" / slot.strftime("%Y%m%d-%H%M")
+    sources.begin(slot, output, cfg)
     try:
         batch = _run_base(now=now,output=output)
     except Exception as exc:

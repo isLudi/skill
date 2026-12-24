@@ -12,6 +12,8 @@ import json
 from pathlib import Path
 
 from ...common import feishu as gp
+from ...common.retry import retry_transport
+from ...common.runtime import LarkTransportError
 from ...integrations.push_executions import candidates, first_complete
 from . import lead_upstream as lu
 from . import volume_upstream as vu
@@ -62,8 +64,17 @@ def require_shared_periods(lead_evidence, volume_evidence):
 
 
 def verify_bot(cfg):
-    status = json.loads(gp.run_lark(["auth", "status", "--json", "--verify"], timeout=60))
-    bot = status.get("identities", {}).get("bot", {})
-    if not bot.get("verified") or bot.get("openId") != cfg["bot_open_id"] or bot.get("appName") != cfg["bot_name"]:
-        raise ValueError("configured bot identity unavailable or changed")
-    gp.verify_chat(cfg["chat_id"], cfg["chat_name"], "bot", 60)
+    def _check_identity():
+        status = json.loads(gp.run_lark(["auth", "status", "--json", "--verify"], timeout=60))
+        bot = status.get("identities", {}).get("bot", {})
+        open_id = bot.get("openId")
+        app_name = bot.get("appName")
+        if (open_id and open_id != cfg["bot_open_id"]) or (app_name and app_name != cfg["bot_name"]):
+            raise ValueError("configured bot identity changed")
+        if not bot.get("verified"):
+            raise LarkTransportError("configured bot identity verification temporarily unavailable")
+        if open_id != cfg["bot_open_id"] or app_name != cfg["bot_name"]:
+            raise ValueError("configured bot identity changed")
+
+    retry_transport(_check_identity)
+    retry_transport(lambda: gp.verify_chat(cfg["chat_id"], cfg["chat_name"], "bot", 60))

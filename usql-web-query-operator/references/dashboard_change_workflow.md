@@ -30,6 +30,8 @@
 - 看板变更必须绑定 `market_consultant` 或 `qingcheng`；`unresolved` 画像只能用于调查，不能进入 DesignSpec、Apply 或 Publish。
 - operator 不推断业务指标。指标公式和筛选器语义必须来自已选择业务 skill 的域内证据。
 
+青橙运营侧出单率、SEC 3791 接通率及转化数据和团队完成度两板的列名调整使用[专用流程](dashboard_qingcheng_rates_workflow.md)登记的独立命令。该流程绑定固定看板、共享公式及精确透视表引用，分别执行只读计划、草稿 Apply、单独发布及线上版本核验。
+
 ## Artifact 与 Hash 绑定
 
 | Artifact | 关键绑定 | 是否授权写入 |

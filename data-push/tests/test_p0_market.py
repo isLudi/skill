@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from lark_delivery.common import push_log, runtime
+from lark_delivery.common import push_log, runtime, push_policy
 from lark_delivery.common.push_errors import permanent_error
 from lark_delivery.domains.market_consultant import grade_bundle_runner as bundle
 from lark_delivery.domains.market_consultant import scheduler, volume_runner as volume
@@ -50,7 +50,7 @@ def test_runner_stops_once(monkeypatch, tmp_path, runner, nested):
     monkeypatch.setattr(push_log, "run_scope", lambda *a: nullcontext(log))
     monkeypatch.setattr(runner, "runner_lock", lambda *a: nullcontext(True))
     monkeypatch.setattr(runner, "datetime", Clock)
-    monkeypatch.setattr(runner.time, "sleep", no_retry)
+    monkeypatch.setattr(push_policy.time, "sleep", no_retry)
     definition = {"channel_id": "test", "components": [{"id": "x"}], "state_dir": str(tmp_path),
                   "schedule": {"hours": [14], "enabled": True, "windows_task_name": "offline",
                                "first_send_at": SLOT.isoformat(), "prepare_minute": 0,
@@ -80,14 +80,15 @@ def test_runner_stops_once(monkeypatch, tmp_path, runner, nested):
 def test_scheduler_retries_only_temporary(monkeypatch, tmp_path, temporary):
     cfg = {"slot_reports": {"14": "volume"}, "deadline_minute": 50, "send_minute": 0}
     events = Mock()
-    upstream = Mock(side_effect=([TimeoutError("network")] if temporary else []) + [ValueError(MISMATCH)])
-    wake = Mock(return_value=SLOT)
-    for name, func in {"now": lambda: SLOT, "verify_bot": lambda *a: None, "emit": events,
-                       "upstream_ready": upstream, "next_check": wake}.items():
-        monkeypatch.setattr(scheduler, name, func)
-    assert scheduler.run_slot(cfg, False, SLOT, tmp_path, None) == 1
-    assert wake.call_count == int(temporary)
-    assert upstream.call_count == 1 + int(temporary)
+    probe = Mock(side_effect=([TimeoutError("network")] if temporary else []) + [ValueError(MISMATCH)])
+    sleep = Mock()
+    monkeypatch.setattr(scheduler, "now", lambda: SLOT)
+    monkeypatch.setattr(scheduler, "verify_bot", probe)
+    monkeypatch.setattr(scheduler, "emit", events)
+    with push_policy.batch(push_policy.RetryBudget(clock=lambda: SLOT, sleeper=sleep)):
+        assert scheduler.run_slot(cfg, False, SLOT, tmp_path, None) == 1
+    assert sleep.call_count == int(temporary)
+    assert probe.call_count == 1 + int(temporary)
     assert events.call_args.args == ("retry_stopped",)
     assert events.call_args.kwargs["category"] == "release_mismatch"
 

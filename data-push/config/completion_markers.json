@@ -1,0 +1,26 @@
+{
+  "market_consultant.volume": {
+    "enabled": true,
+    "base_token": "PmpybDuXGaudYost6I3cTwChn3d",
+    "table_id": "tblYdZfa1OPy6sin",
+    "source_key": "market_consultant.volume"
+  },
+  "market_consultant.leads": {
+    "enabled": true,
+    "base_token": "PmpybDuXGaudYost6I3cTwChn3d",
+    "table_id": "tblYdZfa1OPy6sin",
+    "source_key": "market_consultant.leads"
+  },
+  "qingcheng.process": {
+    "enabled": true,
+    "base_token": "QOVib6QCXaUvJ2s2PsbcnMmsnGg",
+    "table_id": "tbljUJGkbvCjXXkR",
+    "source_key": "qingcheng.process"
+  },
+  "qingcheng.transformation": {
+    "enabled": true,
+    "base_token": "QOVib6QCXaUvJ2s2PsbcnMmsnGg",
+    "table_id": "tbljUJGkbvCjXXkR",
+    "source_key": "qingcheng.transformation"
+  }
+}

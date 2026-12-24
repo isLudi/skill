@@ -6,7 +6,7 @@ first-lesson attendance come from the process table so denominators stay identic
 the process report. Metric formulas use the Qingcheng business definitions:
 综合单效 = promit(净收款)/有效线索, 当期单效 = p_income(当期收款)/有效线索,
 综合订单转化率 = pay_sub(报科数)/有效线索, 联报率 = pay_sub/pay_user,
-破蛋率 = 同范围营收>0的顾问去重人数/顾问去重总人数（2026-11-22确认），
+破蛋率 = 同范围营收>0的顾问去重人数/顾问去重总人数（2026-12-20纳入往期财务补挂顾问），
 人效 = promit/带班人数, 平均成交周期 = sc/pay_user.
 This script performs no network calls, registration, upload, scheduling, or
 message sending.
@@ -22,6 +22,7 @@ from decimal import Decimal
 from PIL import Image, ImageDraw
 
 from preview_qingcheng_public_pool_process import (
+    NoEligibleRows,
     _matches_channel,
     _ratio,
     _table_image,
@@ -77,11 +78,22 @@ def _source_of(row: dict) -> str:
     return parts[1]
 
 
+def _advisor_key(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    account = value.strip()
+    return account if account not in {"", "0", "未分配账号", "未分配顾问"} else None
+
+
 def _advisor_revenue(conversion_rows: list[dict], accounts: frozenset[str]) -> dict[str, Decimal]:
-    """Sum gross revenue per adviser inside the report's existing people scope."""
-    amounts = dict.fromkeys(accounts, Decimal(0))
+    """Count current lead advisers and prior-lead finance-only advisers in the same group."""
+    population = {_advisor_key(account) for account in accounts}
+    population.update(_advisor_key(row.get("顾问账号")) for row in conversion_rows
+                      if _source_of(row) == "conversion_finance_only")
+    population.discard(None)
+    amounts = dict.fromkeys(population, Decimal(0))
     for row in conversion_rows:
-        account = row["顾问账号"]
+        account = _advisor_key(row.get("顾问账号"))
         if account in amounts:
             _number(row, "收款")
             amounts[account] += Decimal(str(row["收款"]))
@@ -154,7 +166,7 @@ def _aggregate(process_rows: list[dict], conversion_rows: list[dict], level: str
         subjects = sum(_number(item, "报科数") for item in conversion_items)
         accounts = frozenset(item["顾问账号"] for item in items)
         advisor_revenue = _advisor_revenue(conversion_items, accounts)
-        # 破蛋率按2026-11-22确认口径先汇总顾问营收，再按账号计人；
+        # 破蛋率单独并入往期财务补挂顾问；带班人数及人效仍使用过程顾问集合。
         # 原始podan/破蛋人数标记是成交用户标记，不再参与该指标。
         # 综合人头转化率=pay_user/线索、综合订单转化率=pay_sub(报科数)/线索、
         # 当期单效=p_income(当期收款)/线索、综合单效=promit(净收款)/线索、
@@ -250,7 +262,7 @@ def _total_transformation(rows: list[dict]) -> dict:
     cycle_num = sum(row.get("_cycle_num", 0.0) for row in rows)
     cycle_den = sum(row.get("_cycle_den", 0.0) for row in rows)
     first_lesson = sum(row.get("_first_lesson", 0.0) for row in rows)
-    advisor_revenue = dict.fromkeys(accounts, Decimal(0))
+    advisor_revenue = defaultdict(Decimal)
     for row in rows:
         for account, amount in row["_advisor_revenue"].items():
             advisor_revenue[account] += amount
@@ -501,7 +513,15 @@ def build(process_source: Path, conversion_source: Path, output: Path,
             if reminder_mode == "none" and request["reminder"]["target"] != "不提醒":
                 raise ValueError(f"{channel_cfg['id']}/{slug}: none mode requires 不提醒 target")
             split_grade = True if level == "学部" else _split_grade_for(channel_cfg, slug)
+            owner = "经理" if level == "学部" else "主管"
+            for row in process_channel:
+                if owner not in row or "年级" not in row:
+                    raise ValueError("Missing required field: " + owner + "/年级")
+            if process_channel and conversion_channel and not any(owner in row for row in conversion_channel):
+                raise ValueError("Missing required field: " + owner)
             rows = _aggregate_with_extras(process_channel, conversion_channel, level, request, channel_cfg, period=period)
+            if not rows and process_all:
+                raise NoEligibleRows(period, next(iter(process_dt)))
             rows = _sort_rows(rows, split_grade=split_grade, level=level)
             columns = [c.strip() for c in request["report"]["result_display_order"].split("、")]
             output.mkdir(parents=True, exist_ok=True)

@@ -1,12 +1,12 @@
-"""Four independent group jobs; exact 14/19 slots and isolated channel recovery."""
+"""Independent group jobs with configured slots and isolated channel recovery."""
 from contextlib import closing
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
 import re
-import time
 
-from ...common import push_log
+from ...common import push_log, push_policy
+from ...common.base_snapshot import completion_marker
 from ...common.push_errors import result_error, sanitized
 from ...common.runtime import ensure_console_streams
 from ...core import catalog
@@ -16,6 +16,7 @@ from .channels.grade_compact import TZ, business_period, scheduled_report_type
 from .delivery_ledger import connect_ledger, record_outcome
 from . import grade_bundle_delivery as delivery
 from . import grade_bundle_source as source
+from .window import scheduled_hours
 
 CLEAN = {'sent_verified','skipped_no_eligible_rows','skipped_no_source_rows','prepared'}
 
@@ -48,14 +49,14 @@ def round_once(definition,target,db,state,slot,token,time_guard,preflight,log,*,
     if pending:
         pointer = state/'latest-preparation.json'
         context = None
-        if pointer.is_file():
+        if pointer.is_file() and not completion_marker('market_consultant.leads', definition['source'].get('completion_marker')):
             previous = json.loads(pointer.read_text(encoding='utf-8'))
             candidate = Path(previous['context'])
             if candidate.is_file() and datetime.now(TZ).timestamp()-candidate.stat().st_mtime < 600:
                 cached = json.loads(candidate.read_text(encoding='utf-8'))
                 if (cached['definition_sha256'] == source.fingerprint(definition)
-                        and cached.get('source', {}).get('upstream_binding_sha256') ==
-                        source.fingerprint(catalog.market_lead_binding(definition))
+                        and cached.get('source', {}).get('evidence', {}).get('mode') == 'base_first'
+                        and cached['period'] == business_period(datetime.now(TZ))
                         and cached['section'] == (grade9_spec['section'] if grade9_spec else scheduled_report_type(datetime.now(TZ)))
                         and (grade9_spec is None or (cached.get('grade9_role') == grade9_spec['role']
                             and cached.get('report_period') == grade9_spec['period']
@@ -84,6 +85,7 @@ def round_once(definition,target,db,state,slot,token,time_guard,preflight,log,*,
             'status':'complete' if all(result['status'] in CLEAN for result in outcomes.values()) else 'needs_attention'}
 
 
+@push_policy.scoped
 def run(definition,target,*,request_id=None,preflight=False):
     ensure_console_streams()
     started = datetime.now(TZ)
@@ -93,10 +95,11 @@ def run(definition,target,*,request_id=None,preflight=False):
     if request_id is None:
         if not preflight and not schedule['enabled']:
             return 0
-        candidates = [started.replace(hour=hour,minute=0,second=0,microsecond=0) for hour in schedule['hours']]
+        candidates = [started.replace(hour=hour,minute=0,second=0,microsecond=0)
+                      for hour in scheduled_hours(schedule, started)]
         slots = [slot for slot in candidates if slot <= started < slot+timedelta(minutes=51)]
         if len(slots) != 1:
-            raise ValueError('Outside the authorized 14:00/19:00 bundle window')
+            raise ValueError('Outside the authorized bundle send window')
         slot = slots[0]
         if not preflight and slot < datetime.fromisoformat(schedule['first_send_at']):
             return 0
@@ -132,31 +135,26 @@ def run(definition,target,*,request_id=None,preflight=False):
                 binding = db.execute('SELECT period,section FROM bundle_request_bindings WHERE token=?',(token,)).fetchone()
                 if binding != (business_period(started),scheduled_report_type(started)):
                     raise ValueError('An existing request cannot switch business period or report section')
-                attempt,code = 0,1
-                while datetime.now(TZ) < deadline:
-                    attempt += 1
-                    log.event('started' if attempt == 1 else 'retry',slot=token,attempt=attempt)
-                    try:
-                        result = round_once(definition,target,db,state,slot,token,time_guard,preflight,log)
-                        result.update(at=datetime.now(TZ).isoformat(),slot=token,channel_id=definition['channel_id'])
-                        code = 0 if result['status'] == 'complete' else 1
-                    except Exception as exc:
-                        result = {'status':'blocked_source_or_delivery','reason':type(exc).__name__+': '+str(exc)[:350],
-                                  'at':datetime.now(TZ).isoformat(),'slot':token,'outcomes':{}}
-                        log.outcome('shared_source', 'blocked_source',result['reason'])
-                    category = result_error(result) if code else None
-                    if category:
-                        log.event('retry_stopped', slot=token, category=category, attempt=attempt)
-                    result = sanitized(result)
-                    source.save(state/'last-run.json',result)
-                    if category or not code or preflight or request_id:
-                        log.exit_code = code
-                        print(json.dumps(result,ensure_ascii=False,default=str),flush=True)
-                        return code
-                    next_try = slot+timedelta(minutes=2*(int((datetime.now(TZ)-slot).total_seconds()//120)+1))
-                    if next_try >= deadline:
-                        break
-                    while datetime.now(TZ) < next_try:
-                        time.sleep(min(20,max(.01,(next_try-datetime.now(TZ)).total_seconds())))
-                log.exit_code = 1
-                return 1
+                code = 1
+                push_policy.current().bind(slot or started, deadline)
+                if datetime.now(TZ) >= deadline:
+                    log.exit_code = 1
+                    return 1
+                log.event('started', slot=token, attempt=1)
+                try:
+                    result = push_policy.current().run(
+                        lambda: round_once(definition, target, db, state, slot, token, time_guard, preflight, log))
+                    result.update(at=datetime.now(TZ).isoformat(),slot=token,channel_id=definition['channel_id'])
+                    code = 0 if result['status'] == 'complete' else 1
+                except Exception as exc:
+                    result = {'status':'blocked_source_or_delivery','reason':type(exc).__name__+': '+str(exc)[:350],
+                              'at':datetime.now(TZ).isoformat(),'slot':token,'outcomes':{}}
+                    log.outcome('shared_source', 'blocked_source',result['reason'])
+                category = result_error(result) if code else None
+                if category:
+                    log.event('retry_stopped', slot=token, category=category, attempt=1)
+                result = sanitized(result)
+                source.save(state/'last-run.json',result)
+                log.exit_code = code
+                print(json.dumps(result,ensure_ascii=False,default=str),flush=True)
+                return code

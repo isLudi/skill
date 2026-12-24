@@ -293,6 +293,31 @@ class LarkReadRetryTests(unittest.TestCase):
 
 
 class QingchengFilenameCompatibilityTests(unittest.TestCase):
+    def test_architecture_four_and_eight_digit_periods_keep_routing_boundaries(self) -> None:
+        registry = load_registry(SKILL_ROOT / "references" / "workflow_registry.json")
+
+        def message(filename: str, chat: str = "oc_e604e064976c022ab4289fc2fb979332") -> dict:
+            return {"message_id": "om_source", "chat_id": chat, "msg_type": "file",
+                    "sender": {"id": "ou_6ed2164f47fc0634ca45fd3cb02fa384"},
+                    "content": f'<file key="file_source" name="{filename}"/>'}
+
+        for filename in (
+            "0101期带班架构.xlsx", "20270101期带班架构.xlsx",
+            "青橙_20270101期_带班架构_v2.xlsx", "带班架构_20270101期.xlsx",
+            "1211期带班架构_v2.xlsx", "20270101带班架构.xlsx", "jiagou_db.xlsx",
+        ):
+            with self.subTest(accepted=filename):
+                self.assertEqual(classify_source_message(registry, message(filename)), "period_architecture")
+                self.assertNotEqual(classify_source_message(
+                    registry, message(filename, "oc_7b9873ee89b18d11cf60c8768c6eba9e")), "period_architecture")
+        for filename in (
+            "20271期带班架构.xlsx", "202701期带班架构.xlsx", "2027010期带班架构.xlsx",
+            "202701011期带班架构.xlsx", "20270101期带班架构.xls",
+            "20270101期带班架构.xlsx.exe", "20270101期随意说明带班架构.xlsx",
+        ):
+            with self.subTest(rejected=filename):
+                self.assertIsNone(classify_source_message(registry, message(filename)))
+
     def test_registered_names_dates_versions_and_copy_suffixes_route_uniquely(self) -> None:
         registry = load_registry(SKILL_ROOT / "references" / "workflow_registry.json")
         names = {

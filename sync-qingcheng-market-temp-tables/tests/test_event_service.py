@@ -109,7 +109,7 @@ class FakeGateway:
         self.fail = fail
         self.calls: list[tuple[str, str, str]] = []
 
-    def reply(self, message_id: str, content: str, idempotency_key: str) -> dict[str, object]:
+    def reply(self, message_id: str, content: str, idempotency_key: str, *, timeout: int = 60) -> dict[str, object]:
         self.calls.append((message_id, content, idempotency_key))
         if self.fail:
             raise ServiceError(r"reply transport failed at C:\internal\bot-state.json")

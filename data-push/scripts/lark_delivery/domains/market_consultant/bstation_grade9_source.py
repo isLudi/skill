@@ -42,8 +42,15 @@ def read_clean_manifest(evidence, table_id):
 
 
 def read(definition, target, directory, slot, *, expected_execution=None):
+    if expected_execution is None:
+        rows, proof = bundle.read(definition, target, directory, slot)
+        selected = [row for row in rows if (row['期次'], row['渠道'], row['年级']) ==
+                    (proof['period'], 'B站信息流-亚飞', '初三')]
+        return selected, proof
+    # Explicit execution-bound trial only.
     at = datetime.now(TZ)
     cfg = bundle.schedule_config(definition, target)
+    cfg["upstream"] = catalog.market_lead_binding(definition)
     upstream_slot = bundle.source_slot(at, slot)
     evidence = scheduler.upstream_ready(cfg, upstream_slot)
     if expected_execution is not None and evidence['execution_id'] != expected_execution:
@@ -97,6 +104,7 @@ def assert_fresh(period, snapshot, at, max_age_hours):
 def verify_trial_source(context, expected_execution):
     definition, target = context['definition'], context['target']
     cfg = bundle.schedule_config(definition, target)
+    cfg["upstream"] = catalog.market_lead_binding(definition)
     proof = context['source']
     if (proof['audit_field_count'] != 47 or proof['upstream_binding_sha256'] != bundle.fingerprint(cfg['upstream'])
             or proof['evidence']['execution_id'] != expected_execution):

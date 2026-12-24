@@ -63,4 +63,7 @@ def test_registry_export_reads_the_configured_column_order():
     fields=exporter._operator_record('market_consultant/supervisor_chenruichun',definition)
     assert fields['转化指标展示顺序（选填）']=='、'.join(ORDER)
     assert fields['转化指标（逐项勾选）']==ORDER[4:]
-    assert fields['转化重点提醒指标']==['截面单效']
+    assert fields['转化重点提醒指标']==[]
+    assert fields['转化文字提醒名次']==['不提醒']
+    assert fields['过程文字提醒名次']==['最低值']
+    assert fields['期望推送时段']=='周一至周五 14:00、19:00；周六、周日 14:00、18:00、22:00'

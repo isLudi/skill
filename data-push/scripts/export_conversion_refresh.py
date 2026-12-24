@@ -48,6 +48,10 @@ def shared_export_conversion(channel: str, period: str, output: Path, *, cache_d
                              exporter=None) -> dict:
     if channel not in FILTERS:
         raise ValueError("Unknown conversion channel")
+    from lark_delivery.common.push_policy import current
+    if current() and "config" in current().cache and exporter in (None, export_conversion):
+        from qingcheng_snapshot import conversion_slice
+        return conversion_slice(channel, period, output)
     scope = {"domain": "qingcheng", "kind": "conversion", "base_token": BASE_TOKEN, "table_id": TABLE_ID,
              "identity": "user", "channel": channel, "filter": FILTERS[channel]}
     evidence = {"period": period, "contract_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}

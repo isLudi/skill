@@ -312,6 +312,13 @@ def _operator_record(channel_ref: str, config):
             '其他过程指标（每行一项）': '6h外呼｜6h外呼线索数之和÷退后线索之和',
             '指标口径补充（每行一项）': '5min外呼｜5min外呼线索数之和÷退后线索之和\n6h外呼｜6h外呼线索数之和÷退后线索之和',
         })
+    if schedule.get("weekend_hours"):
+        weekday = "、".join(f"{hour:02d}:00" for hour in schedule["hours"])
+        weekend = "、".join(f"{hour:02d}:00" for hour in schedule["weekend_hours"])
+        fields["期望推送时段"] = f"周一至周五 {weekday}；周六、周日 {weekend}"
+    if "reminder_sections" in report and "result" not in report["reminder_sections"]:
+        fields.update({"转化文字提醒名次": ["不提醒"], "转化重点提醒指标": [],
+                       "转化提醒指标": "", "转化指标提醒方向": []})
     return {key: value for key, value in fields.items() if value is not None}
 
 
@@ -330,7 +337,9 @@ def _technical_record(channel_ref: str, config, *, config_path_override=None):
         match = {'field':'渠道', 'match_mode':'casefold_exact', 'case_sensitive':False,
             'values':{config['channel']:values if len(values)>1 else values[0]}}
     config_path = config_path_override or CONFIG_ROOT / "departments" / domain / f"{channel_id}.json"
-    task_enabled, task_state = _task_state(schedule.get("windows_task_name", ""))
+    host_task = ("Codex-Lark-Market-ChannelReports" if channel_id == "supervisor_chenruichun"
+                 else schedule.get("windows_task_name", ""))
+    task_enabled, task_state = _task_state(host_task)
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     fields = {
         "配置单ID": channel_ref,
@@ -378,9 +387,10 @@ def _technical_record(channel_ref: str, config, *, config_path_override=None):
         "schedule_enabled": bool(schedule.get("enabled", False)),
         "first_send_at": _datetime_cell(schedule.get("first_send_at", "")),
         "timezone": schedule.get("timezone", ""),
-        "hours": _compact(schedule.get("hours", [])),
+        "hours": _compact({"weekday": schedule["hours"], "weekend": schedule["weekend_hours"]}
+                          if schedule.get("weekend_hours") else schedule.get("hours", [])),
         "slot_reports": _compact(schedule.get("slot_reports", {})),
-        "windows_task_name": schedule.get("windows_task_name", ""),
+        "windows_task_name": host_task,
         "stagger_order": schedule.get("stagger_order", 0),
         "prepare_minute": schedule.get("prepare_minute", 0),
         "send_minute": schedule.get("send_minute", 0),
@@ -419,6 +429,11 @@ def _technical_record(channel_ref: str, config, *, config_path_override=None):
             f"周五至周日下一期过程主管退后线索≥{report.get('weekend_next_process_minimum_post_leads', report.get('minimum_post_leads'))}；"
             "本期转化沿用原门槛。" if report.get("weekend_next_process_enabled") else ""),
     }
+    if channel_id == "supervisor_chenruichun":
+        fields.update({
+            "任务执行脚本路径": str((SKILL_ROOT / "scripts/run_batch_market_channel_reports.py").resolve()),
+            "任务注册脚本路径": str((SKILL_ROOT / "scripts/install_converged_push_tasks.ps1").resolve()),
+        })
     return {key: value for key, value in fields.items() if value is not None}
 
 

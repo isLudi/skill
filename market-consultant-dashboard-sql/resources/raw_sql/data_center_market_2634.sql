@@ -763,9 +763,9 @@ when f.third_department_name = '直播部' and f.sku_id_name like '%河南专版
 
 
 
-WHEN f.flow_pool_name = '吾师-陕西中考百事通' THEN '北京直播陕西'
+WHEN f.third_department_name = '直播部' AND f.sku_id_name LIKE '%山西专版%' THEN '北京直播山西'
 
-WHEN f.flow_pool_name = '山西备考总复习-知行远航' OR f.rule_name LIKE '%北京直播山西%' THEN '北京直播山西'
+WHEN f.third_department_name = '直播部' AND (f.sku_id_name LIKE '%陕西专版%' OR f.sku_id_name LIKE '%陕西本地化%') THEN '北京直播陕西'
 
 when f.third_department_name = '直播部' and f.sku_id_name like '%浙江首考%' then '浙江首考'
 
@@ -779,7 +779,7 @@ when f.third_department_name = '直播部' and f.sku_id_name like '%广东专版
 
 
 
-when f.second_department_name = '市场二部' and f.put_plan_name like '%汤雪健%' then '市场二部-汤雪健'
+when f.second_department_name = '市场二部' AND (f.put_plan_name LIKE '%汤雪健%' OR f.put_plan_name LIKE '%汤老师%') then '市场二部-汤雪健'
   
 
 
@@ -817,6 +817,8 @@ when f.put_plan_name like '%小红书打粉%' then 'EM-小红书合作'
 
 
 
+WHEN f.source_manager_name = '张雷53' THEN '自孵化KOC-2组'
+
 when f.third_department_name in ('投放部','线上商务部','小红书攻坚组') and f.channel_name_2 ='小红书' then '小红书-闯闯组'
 
 
@@ -826,7 +828,7 @@ when f.third_department_name in ('投放部','线上商务部','小红书攻坚�
 
 
 
-when f.third_department_name in ('新媒体内容运营部') and f.channel_name_2 ='小红书' then '小红书直投-绍孜组'
+when (f.third_department_name IN ('新媒体内容运营部') OR f.second_department_name IN ('新媒体内容部')) AND f.channel_name_2 = '小红书' then '小红书直投-绍孜组'
 
 
 
@@ -1544,6 +1546,8 @@ when f.source_manager_name in ('高文羽') and f.channel_provider_name not like
 
 
 
+WHEN f.source_manager_name IN ('高曼曼01') AND (f.channel_provider_name LIKE '%罗梅罗%' OR f.channel_provider_name LIKE '%智齿%' OR f.channel_provider_name LIKE '%星睿%' OR f.channel_provider_name LIKE '%一起学%') THEN '人工外呼'
+
 when f.source_manager_name = '冯银晨' and f.channel_name_2 = '小红书' then '信息流-小红书'
 
 
@@ -1552,7 +1556,7 @@ when f.source_manager_name = '冯银晨' and f.channel_name_2 = '小红书' then
 
 
 
-when f.channel_name_1 = '信息流' and f.channel_name_2 = 'B站' and f.third_department_name not like '%投放%' and f.flow_original_order_activity_price not like '%2980%' and f.flow_original_order_activity_price not like '%2990%' and f.flow_original_order_activity_price not like '%1980%' and (f.flow_original_order_activity_price='10' or f.rule_name like '%B站0.1%') then 'B站信息流-0.1元'
+when f.channel_name_1 = '信息流' AND f.channel_name_2 = 'B站' AND f.third_department_name NOT LIKE '%投放%' AND f.flow_original_order_activity_price NOT LIKE '%2980%' AND f.flow_original_order_activity_price NOT LIKE '%2990%' AND f.flow_original_order_activity_price NOT LIKE '%1980%' AND (f.flow_original_order_activity_price = '10' OR f.rule_name LIKE '%B站0.1%') AND f.rule_name NOT LIKE '%高二%' AND f.rule_name NOT LIKE '%高三%' then 'B站信息流-0.1元'
 
 
 
@@ -1712,11 +1716,11 @@ when f.put_plan_name like  '%福哥私域0元%'  then 'KOC-下引0元'
 
 
 
-when f.put_plan_name like  '%福哥私域1元%'  then 'KOC-书商1元'
+when (f.put_plan_name LIKE '%福哥私域1元%' OR f.put_plan_name LIKE '%1元新计划%') AND f.source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-书商1元'
 
 
 
-when f.put_plan_name like  '%福哥私域5元%'  then 'KOC-下引5元'
+when (f.put_plan_name LIKE '%福哥私域5元%' OR f.put_plan_name LIKE '%5元%') AND f.source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-下引5元'
 
 
 
@@ -1926,6 +1930,8 @@ when f.source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13'
 
 
 
+WHEN f.put_plan_name LIKE '%郑州寻岳%' THEN '创新社群'
+
 when f.source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','于新茹','梁超01','刘晓20','王玉120','吕佳乐01') and (f.channel_name_2 like '%直推%' or f.put_plan_name like '%直推%') then '创新直推'
 
 
@@ -1995,6 +2001,8 @@ when f.flow_pool_name like '%市场部-微信私域%' or f.flow_pool_name like '
 
 
 
+
+WHEN f.rule_name LIKE '%一元表单%' AND f.third_department_name = '私域运营部' THEN '市场私域低价单'
 
 when f.flow_pool_name like '公导私' then '进校私域合作'
 
@@ -2253,6 +2261,8 @@ when f.channel_name_1= '信息流' and (f.put_plan_name like '%抖音私信%' or
 
 
 when f.rule_name like '%途途私域%' or (f.rule_name like '%私域%' and f.first_department_name = 'TT') then '途途私域'
+WHEN f.second_department_name = '菁英班学部' AND f.channel_name_1 = '短直电商' THEN '菁英市场流量'
+
 else '其他未知流量' end as channel_map_1,
         case 
             when f.rule_name like '%高一%' then '高一'

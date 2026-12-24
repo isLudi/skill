@@ -57,7 +57,7 @@ def test_special_source_fetch_filters_primary_channel_only(monkeypatch, tmp_path
 def test_one_special_channel_failure_does_not_block_other_images(monkeypatch, tmp_path, failed_stage):
     now = datetime(2026, 9, 29, 13, 52, tzinfo=ZoneInfo("Asia/Shanghai"))
     counts = {name: 10 for group in special.AUDIT_NAMES for name in group}
-    monkeypatch.setattr(special, "_upstream_audit", lambda period, slot, upstream: {
+    monkeypatch.setattr(special.sources, "process_audit", lambda period: {
         "snapshot": ["20260929", "12"], "raw_channel_counts": counts})
 
     def source(entry, period, folder, audit, slot):
@@ -109,7 +109,7 @@ def test_unconfirmed_receipt_no_longer_ends_the_round(monkeypatch, tmp_path):
     folder.mkdir()
     (folder / "send_receipt.json").write_text(
         json.dumps({"status": "send_result_uncertain"}), encoding="utf-8")
-    monkeypatch.setattr(special, "_upstream_audit", lambda period, slot, upstream: {
+    monkeypatch.setattr(special.sources, "process_audit", lambda period: {
         "snapshot": ["20260929", "12"], "raw_channel_counts": {}})
     result = special.run(now=now, output=tmp_path)
     # The stale receipt no longer freezes this channel; it is re-driven like the rest.

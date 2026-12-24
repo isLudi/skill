@@ -7,8 +7,15 @@ and course_first_level_department_name in ('H业务线','A业务线','EM业务�
 and course_second_level_department_name in ('V项目部','本地化部','私域营销组','青少成长学部','创新技术组','成长中心供应链组','APP运营组','英语产品部','职场服务部','用户平台部','微师产品部','上海中心综合部','CAL技术组','财务核算部','财经项目部','人才发展部','财务信息化部','图书项目部（关闭）','运营部','基础架构组','数学产品部','营销产品部','雅思学部','商品部','磨课组','升学规划部','郑州中心','组织部','留学申请学部','质检部','架构平台部','师训组','投放商务组','系统班部','编程素养学部','市场运营组','项目运营组','KM技术组','二讲老师部','成都中心综合部','业务设计部','专题课部','微师职教产品部','高校学部','教学服务部','平台产品部','数字化学部','品牌运营组','校长办公室','运营中心财务','视效部','数据与商业分析中心','X项目','教学产品部','XA学部','语言学部','图书产品部','主播部','业务支持部','HL技术组','武汉中心综合部','成人供应链组','途途课堂','信息平台部','HL经营分析组','大数据部','直播运营组','市场部','金刚产品部','教学产品运营中心','平台电商组','企业效能部','品牌与内容部','产品研发部','小学部','技术质量部','财务报告部','税务部','用户产品部','直播二部','招聘部','HR共享中心','清北','增长策略部','督察部','商品运营部','资金管理部','美好家庭学部','设计支持中心','初中部','AIGC创新部','财务部','人力资源部','人才保障部一部','CAL经营分析组','基础技术部','综合素养学部','热线呼入部','品牌部','语文产品部','供应链部','题库','GZ学部','政府关系部','HRBP部','招生运营部','督检组','耀师项目部','产品运营部','营运部','多媒体技术部','跟谁学郑州中心(失效）','人工智能部','体验设计部','狮王项目部','资产服务部','专升本项目部','基础技术部(失效)','郑州中心综合部','考研学部','内容营销组','公关部','公职学部','客服部','运营平台部','CS学部','财务FP&A部','商学院学部','行政部','直播三部','营销技术部','私域运营组','飞花产品部','星火产品部','客户端技术部','薪酬绩效部','图书项目部','NJ学部','直播一部','法务部','在线服务部','履约部','KML经营分析组','社会保障部','精品班部','教学教研部','医疗项目部','菁英班部','菁英班学部','精品班学部','一对一学部','北京学部','图书学部','河南学部','清北班学部','湖广学部','山西学部','K学部','M学部','大学生学习学部','合肥学校','太原学校','苏州学校','郑州学校','北京学校','上海学校','运营中心','广州学校','市场中心','南京学校','深圳学校','成都学校','财务中心','武汉学校','济南学校','天津学校','学校办公室','重庆学校','西安学校','长沙学校','市场二部','留学学部','国际考试学部','出国语培线下项目','广州学校（IE）','国际竞赛项目','剑桥英语项目','上海学校（IE）','心理学部','创新项目部','素质成长学部','国际考试在线学部','毛豆学部','青少学部','市场三部','市场四部','青橙项目部','文旅学部','本地化大班学部','市场营销部','直播市场部','创新增长部','学习规划中心','素养初中学部','素养青藤学部','素养小学学部','用户运营部','经营策略部','校园招聘','直播创新部','战略创新部','产研部','业务研发部','教学质量部','Theta项目部','AI素养学部','文旅项目','Theta智学项目部','Theta产研部','V学部','TT初中学部','TT小学学部','产研部','T学部','专题课部（失效）','初中组','文旅项目（失效）')
 and performance_third_level_department_name = '市场顾问部')
 ------------------------业绩流水
-,rd as (select distinct
-dt, top_period, top_order_number, top_paid_time, order_number,lead_id, trade_time, user_id, type, trade_type, trade_status, course_grade, course_subject, clazz_biz_number, clazz_name, teacher_name, employee_email_name,leader_employee_email_name, cast(real_price_0 as decimal(38, 9)) as price
+,rd as (
+select
+    dt, top_period, top_order_number, top_paid_time, order_number, lead_id,
+    trade_time, user_id, type, trade_type, trade_status, course_grade, course_subject,
+    clazz_biz_number, clazz_name, teacher_name, employee_email_name, leader_employee_email_name,
+    cast(real_price_0 as decimal(38, 9)) as price,
+    case
+        when min(assistant_name) = max(assistant_name) then min(assistant_name)
+    end as assistant_name
 from (
 select  dt,
 case
@@ -42,6 +49,7 @@ case when trade_status in ('全部退款', '部分退款') then -real_price
 when trade_type in ('调课调班') and trade_status in ('调出退款', '全部退款') then -transfer_price
 when trade_type in ('调课调班') and trade_status in ('支付') then transfer_price
 else real_price end as real_price_0
+    ,nullif(trim(ls.assistant_name), '') as assistant_name
     from finance_dw.app_finance_performance_extend_details_hf ls
 	left join guiyin------获取lead_id
 on guiyin.order_number = ls.order_number
@@ -49,6 +57,11 @@ on guiyin.order_number = ls.order_number
       and hour = format_datetime(now() - interval '2' hour, 'HH')
       and employee_first_level_department_name = 'H业务线'
       and employee_second_level_department_name = '市场部')
+group by
+    dt, top_period, top_order_number, top_paid_time, order_number, lead_id,
+    trade_time, user_id, type, trade_type, trade_status, course_grade, course_subject,
+    clazz_biz_number, clazz_name, teacher_name, employee_email_name, leader_employee_email_name,
+    cast(real_price_0 as decimal(38, 9))
 )
 --------------转介绍
 ,zjs as (
@@ -353,9 +366,9 @@ when third_department_name = '直播部' and sku_id_name like '%河南专版%' t
 
 
 
-WHEN flow_pool_name = '吾师-陕西中考百事通' THEN '北京直播陕西'
+WHEN third_department_name = '直播部' AND sku_id_name LIKE '%山西专版%' THEN '北京直播山西'
 
-WHEN flow_pool_name = '山西备考总复习-知行远航' OR rule_name LIKE '%北京直播山西%' THEN '北京直播山西'
+WHEN third_department_name = '直播部' AND (sku_id_name LIKE '%陕西专版%' OR sku_id_name LIKE '%陕西本地化%') THEN '北京直播陕西'
 
 when third_department_name = '直播部' and sku_id_name like '%浙江首考%' then '浙江首考'
 
@@ -371,7 +384,7 @@ when third_department_name = '直播部' and sku_id_name like '%广东专版%' t
 
 
 
-when second_department_name = '市场二部' and put_plan_name like '%汤雪健%' then '市场二部-汤雪健'
+when second_department_name = '市场二部' AND (put_plan_name LIKE '%汤雪健%' OR put_plan_name LIKE '%汤老师%') then '市场二部-汤雪健'
   
 
 
@@ -414,6 +427,8 @@ when put_plan_name like '%小红书打粉%' then 'EM-小红书合作'
 
 
 
+WHEN source_manager_name = '张雷53' THEN '自孵化KOC-2组'
+
 when third_department_name in ('投放部','线上商务部','小红书攻坚组') and channel_name_2 ='小红书' then '小红书-闯闯组'
 
 
@@ -424,7 +439,7 @@ when third_department_name in ('投放部','线上商务部','小红书攻坚组
 
 
 
-when third_department_name in ('新媒体内容运营部') and channel_name_2 ='小红书' then '小红书直投-绍孜组'
+when (third_department_name IN ('新媒体内容运营部') OR second_department_name IN ('新媒体内容部')) AND channel_name_2 = '小红书' then '小红书直投-绍孜组'
 
 
 
@@ -916,6 +931,15 @@ when third_department_name = '直播部' and (sku_id_name like '%春春%' or sku
 
 
 
+when third_department_name = '直播部' and (sku_id_name like '%春春%' or sku_id_name like '%瑞春%' or rule_name like '%春春%' or rule_name like '%瑞春%') and channel_name_2='抖音' then '陈瑞春-抖音199'
+
+
+
+
+
+
+
+
 else cast(null as varchar)
 end as channel,
         2 as rule_group
@@ -928,15 +952,6 @@ end as channel,
         employee_email_name,
         rule_name,
         case
-when third_department_name = '直播部' and (sku_id_name like '%春春%' or sku_id_name like '%瑞春%' or rule_name like '%春春%' or rule_name like '%瑞春%') and channel_name_2='抖音' then '陈瑞春-抖音199'
-
-
-
-
-
-
-
-
 when third_department_name in ('直播部','新媒体内容运营部') and (sku_id_name like '%春春%' or sku_id_name like '%瑞春%' or rule_name like '%春春%' or rule_name like '%瑞春%') and channel_name_2='视频号' then '陈瑞春-视频号49'
 
 
@@ -1239,6 +1254,8 @@ when source_manager_name in ('高文羽') and channel_provider_name not like '%�
 
 
 
+WHEN source_manager_name IN ('高曼曼01') AND (channel_provider_name LIKE '%罗梅罗%' OR channel_provider_name LIKE '%智齿%' OR channel_provider_name LIKE '%星睿%' OR channel_provider_name LIKE '%一起学%') THEN '人工外呼'
+
 when source_manager_name = '冯银晨' and channel_name_2 = '小红书' then '信息流-小红书'
 
 
@@ -1248,7 +1265,7 @@ when source_manager_name = '冯银晨' and channel_name_2 = '小红书' then '�
 
 
 
-when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_department_name not like '%投放%' and flow_original_order_activity_price not like '%2980%' and flow_original_order_activity_price not like '%2990%' and flow_original_order_activity_price not like '%1980%' and (flow_original_order_activity_price='10' or rule_name like '%B站0.1%') then 'B站信息流-0.1元'
+when channel_name_1 = '信息流' AND channel_name_2 = 'B站' AND third_department_name NOT LIKE '%投放%' AND flow_original_order_activity_price NOT LIKE '%2980%' AND flow_original_order_activity_price NOT LIKE '%2990%' AND flow_original_order_activity_price NOT LIKE '%1980%' AND (flow_original_order_activity_price = '10' OR rule_name LIKE '%B站0.1%') AND rule_name NOT LIKE '%高二%' AND rule_name NOT LIKE '%高三%' then 'B站信息流-0.1元'
 
 
 
@@ -1287,6 +1304,15 @@ when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_departme
 
 
 
+when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_department_name not like '%投放%' and (page_id_name like '%朱博士%') then 'B站信息流-朱汉祺'
+
+
+
+
+
+
+
+
 else cast(null as varchar)
 end as channel,
         3 as rule_group
@@ -1299,15 +1325,6 @@ end as channel,
         employee_email_name,
         rule_name,
         case
-when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_department_name not like '%投放%' and (page_id_name like '%朱博士%') then 'B站信息流-朱汉祺'
-
-
-
-
-
-
-
-
 when channel_name_1 = '信息流' and channel_name_2 = 'B站' and third_department_name not like '%投放%' and rule_name like '%朱汉祺%' and flow_original_order_activity_price like '%1980%' then 'B站信息流-朱汉祺'
 
 
@@ -1432,11 +1449,11 @@ when put_plan_name like  '%福哥私域0元%'  then 'KOC-下引0元'
 
 
 
-when put_plan_name like  '%福哥私域1元%'  then 'KOC-书商1元'
+when (put_plan_name LIKE '%福哥私域1元%' OR put_plan_name LIKE '%1元新计划%') AND source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-书商1元'
 
 
 
-when put_plan_name like  '%福哥私域5元%'  then 'KOC-下引5元'
+when (put_plan_name LIKE '%福哥私域5元%' OR put_plan_name LIKE '%5元%') AND source_manager_name IN ('孙晗01', '方俊结01', '刘亦鹏02', '何木玲', '杨梓月', '张可意03', '任颖迪', '曹蕊07', '曲默晗')  then 'KOC-下引5元'
 
 
 
@@ -1662,6 +1679,17 @@ when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','
 
 
 
+when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','于新茹','梁超01','刘晓20','王玉120','吕佳乐01') and channel_name_2 like '%社群%' then '创新社群'
+
+
+
+
+
+
+
+
+WHEN put_plan_name LIKE '%郑州寻岳%' THEN '创新社群'
+
 else cast(null as varchar)
 end as channel,
         4 as rule_group
@@ -1674,15 +1702,6 @@ end as channel,
         employee_email_name,
         rule_name,
         case
-when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','于新茹','梁超01','刘晓20','王玉120','吕佳乐01') and channel_name_2 like '%社群%' then '创新社群'
-
-
-
-
-
-
-
-
 when source_manager_name in ('耿文超','晋翠翠','赵语诗','王慧敏13','于新茹','梁超01','刘晓20','王玉120','吕佳乐01') and (channel_name_2 like '%直推%' or put_plan_name like '%直推%') then '创新直推'
 
 
@@ -1754,6 +1773,8 @@ when flow_pool_name like '%市场部-微信私域%' or flow_pool_name like '%市
 
 
 
+
+WHEN rule_name LIKE '%一元表单%' AND third_department_name = '私域运营部' THEN '市场私域低价单'
 
 when flow_pool_name like '公导私' then '进校私域合作'
 
@@ -2044,6 +2065,8 @@ when channel_name_1= '信息流' and (put_plan_name like '%抖音私信%' or put
 
 
 when rule_name like '%途途私域%' or (rule_name like '%私域%' and first_department_name = 'TT') then '途途私域'
+WHEN second_department_name = '菁英班学部' AND channel_name_1 = '短直电商' THEN '菁英市场流量'
+
 else cast(null as varchar)
 end as channel,
         5 as rule_group
@@ -2646,6 +2669,7 @@ select
         when round(cs.subject_t_price, 2) < -140 then -1.0 / cs.subject_count
         when round(cs.subject_t_price, 2) < 1000 then 0
         else 1.0 / cs.subject_count
-    end,4) as dingdan_count
+    end,4) as dingdan_count,
+    cs.assistant_name
 from cs_stats cs
 left join lianbao_stats on cs.user_id = lianbao_stats.user_id

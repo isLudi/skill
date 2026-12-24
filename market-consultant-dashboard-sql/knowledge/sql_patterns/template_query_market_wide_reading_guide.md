@@ -1,8 +1,8 @@
 # AI分析市场顾问部宽表历史SQL阅读指南
 
-## 当前版本定位（2026-12-01）
+## 当前版本定位（2026-12-18）
 
-当前published SQL SHA-256为`dfcaad21fc30d4159d57f6c497021a222490629ccbb732184c0c6e7d05fb91df`，查询430743返回576行，耗时171秒，SUCCESS。保留现有D-1维表实现；查询链路成功不能证明其与1204共享CASE等价。[当前宽表SQL](../../resources/raw_sql/template_query_market_wide.sql)
+当前published SQL SHA-256为`b38369975e5fb37cea601619c03002455a295cfbbe4710603386d4b0f1b5631c`，查询438183返回658行，耗时65秒，SUCCESS。保留现有D-1维表实现，维表与1218共享CASE的业务等价性仍待确认。[当前宽表SQL](../../resources/raw_sql/template_query_market_wide.sql)
 
 下方42CTE、13行及49,917字节的分层阅读说明对应2026-10-29的`d255963cf8baf4ac9f704b9a10256709dbd61ef14dd09962c2d1e1c4581bce04`版本。下方原文中的“当前”均对应这一历史取样时点。当前模板的版本、Hash和查询记录由模板清单登记。[当前模板清单](../dashboards/template_query_market_datasets.md)
 

@@ -38,14 +38,17 @@ def test_missing_group_membership_stops_before_tiangong_read(tmp_path, monkeypat
         sender.main()
 
 
-def test_base_revision_is_checked_after_waiting_for_tiangong(tmp_path, monkeypatch):
+def test_pinned_send_never_waits_for_tiangong_or_probes_sources(tmp_path, monkeypatch):
     prepare(tmp_path, monkeypatch)
+    def forbidden(*a, **kw):
+        pytest.fail("Unexpected source read during send")
     monkeypatch.setattr(sender, "verify_sender_membership", lambda *_: None)
-    monkeypatch.setattr(runner, "_batch", lambda: {})
-    monkeypatch.setattr(runner, "_conversion_upstream_ready", lambda *_: 123)
-    monkeypatch.setattr(process_source, "probe_revision", lambda *_, **__: 11)
-    monkeypatch.setattr(runner, "_probe_conversion_rev", lambda *_: 20)
+    monkeypatch.setattr(runner, "_conversion_upstream_ready", forbidden)
+    monkeypatch.setattr(process_source, "probe_revision", forbidden)
+    monkeypatch.setattr(runner, "_probe_conversion_rev", forbidden)
     monkeypatch.setattr(sender, "_render_message", lambda *_: "message")
-    monkeypatch.setattr(sender, "_data", lambda *_: pytest.fail("stale data must not be sent"))
-    with pytest.raises(ValueError, match="revision changed"):
-        sender.main()
+    monkeypatch.setattr(sender, "_data", lambda *_: {"message_id": "om_test"})
+    monkeypatch.setattr(sender, "_verify_message_transformation", lambda *a: {"verified": True})
+    sender.main()
+    receipt, = tmp_path.glob("*send*.json")
+    assert json.loads(receipt.read_text(encoding="utf-8"))["readback"]["verified"]

@@ -11,6 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from lark_delivery.common import resend
+from lark_delivery.common.push_policy import sender_scope
 from lark_delivery.common.im import upload_image, verify_sender_membership
 from lark_delivery.common.reminders import resolve_contacts, refresh_membership
 from lark_delivery.common.runtime import run_lark
@@ -62,14 +63,21 @@ def _render_message(markdown: str, level: str, people: list[dict], resolved: dic
 
 
 def _verify_message(chat_id: str, message_id: str, image_key: str, period: str, expected_ids: set[str], sender_id: str) -> dict:
-    data = _data(["im", "+chat-messages-list", "--chat-id", chat_id, "--order", "desc",
-                  "--page-size", "50", "--no-reactions", "--as", "bot", "--format", "json"])
+    try:
+        data = _data(["im", "+messages-mget", "--message-ids", message_id,
+                      "--no-reactions", "--as", "bot", "--format", "json"])
+    except RuntimeError as exc:
+        if not any(term in str(exc).lower() for term in
+                   ("unknown command", "unknown flag", "not supported", "unsupported command")):
+            raise
+        data = _data(["im", "+chat-messages-list", "--chat-id", chat_id, "--order", "desc",
+                      "--page-size", "50", "--no-reactions", "--as", "bot", "--format", "json"])
     matches = [message for message in data.get("messages", []) if message.get("message_id") == message_id]
     if len(matches) != 1:
         raise ValueError("Sent process message was not found in the target group")
     message = matches[0]
     actual_ids = {mention.get("id") for mention in message.get("mentions", [])}
-    if (message.get("chat_id") != chat_id or message.get("msg_type") != "post"
+    if (message.get("deleted") or message.get("chat_id") != chat_id or message.get("msg_type") != "post"
             or image_key not in str(message.get("content")) or period not in str(message.get("content"))
             or actual_ids != expected_ids or message.get("sender", {}).get("open_bot_id") != sender_id):
         raise ValueError("Delivered image, period, sender, or native mentions differ from review")
@@ -109,6 +117,7 @@ def _reverify(receipt: dict, receipt_path: Path, sender_open_id: str) -> dict:
     return receipt
 
 
+@sender_scope
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--level", choices=("supervisor", "consultant"), required=True)

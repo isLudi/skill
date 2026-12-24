@@ -28,6 +28,8 @@ def verify_chat(chat_id: str, chat_name: str, identity: str, timeout: int, *, ru
 
 def mention_nonmembers(chat_id: str, resolved: Mapping[str, str], identity: str, timeout: int, *, runner=None) -> list[str]:
     """Verify exact account IDs against a complete, untruncated member list."""
+    if not resolved:
+        return []
     if not chat_id:
         raise ValueError("核验 @ 人员群成员资格需要明确接收群")
     data = _unwrap(_json_payload((runner or run_lark)([

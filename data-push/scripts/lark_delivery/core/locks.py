@@ -12,8 +12,8 @@ def runner_lock(state_dir):
         acquired = False
         if os.name == "nt":
             import msvcrt
-            handle.seek(0)
-            if not handle.read(1):
+            # Reading the locked byte itself fails on Windows before LK_NBLCK.
+            if not os.fstat(handle.fileno()).st_size:
                 handle.write(b"0")
                 handle.flush()
             handle.seek(0)

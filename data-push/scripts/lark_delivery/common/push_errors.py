@@ -12,7 +12,7 @@ _RULES = {
         r"|(?:required|mandatory) (?:fields?|columns?)\b.{0,60}missing"
         r"|缺少(?:原始|必需|必要|必填)?字段|(?:必要|必需|必填)字段缺失", re.I),
     "identity_mismatch": re.compile(
-        r"configured bot identity unavailable or changed|configured group or sender mismatch"
+        r"configured bot identity changed|configured group or sender mismatch"
         r"|(?:chat|group|bot|sender|target)(?: id|_id| identity)? (?:mismatch|changed|differs)"
         r"|sender bot membership is not verified|unreviewed (?:volume identity|grade-bundle target)"
         r"|target is not registered|registered destination group|group destination differs"

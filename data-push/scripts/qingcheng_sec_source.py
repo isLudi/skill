@@ -7,7 +7,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 
-def latest_verified_snapshot(period, cfg, *, latest_audit, fetch_records, retry_transport, shared_snapshot):
+def latest_verified_snapshot(period, cfg):
+    from qingcheng_snapshot import process_audit
+    return process_audit(period)
+
+
+def diagnostic_writer_snapshot(period, cfg, *, latest_audit, fetch_records, retry_transport, shared_snapshot):
     """Bind the complete period snapshot to one finished process writer."""
     audit = latest_audit(period, cfg["upstream_binding"])
     source = cfg["source"]

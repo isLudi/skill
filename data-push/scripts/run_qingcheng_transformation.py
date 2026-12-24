@@ -17,7 +17,7 @@ profiles). The send step delegates to send_qingcheng_transformation.py.
 from __future__ import annotations
 
 import argparse
-from qingcheng_terminal import CLEAN, EMPTY, read_skip, save_skip
+from qingcheng_terminal import record_failures, CLEAN, EMPTY, read_skip, save_skip
 from contextlib import contextmanager
 import hashlib
 import html
@@ -30,17 +30,18 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fetch_qingcheng_process_source import fetch, probe_revision, prune_old_slot_dirs, shared_fetch
+from fetch_qingcheng_process_source import fetch, prune_old_slot_dirs, shared_fetch
 from export_conversion_refresh import FILTERS, BASE_TOKEN, TABLE_ID, export_conversion, shared_export_conversion
-from preview_qingcheng_transformation import build
+from preview_qingcheng_transformation import build, NoEligibleRows
 from qingcheng_schedule import delivery_deadline, resolve_slot
 from lark_delivery.common import push_log, resend
-from lark_delivery.common.retry import retry_transport
+from lark_delivery.common.push_policy import scoped, run_sender
+import qingcheng_snapshot as sources
 from lark_delivery.common.runtime import CREATE_NO_WINDOW, ensure_console_streams, run_lark
-from lark_delivery.integrations.producer_bindings import load_binding
+from fetch_qingcheng_process_source import TABLE_ID as PROCESS_TABLE
 from lark_delivery.integrations.push_executions import candidates, first_complete
 from lark_delivery.integrations.qingcheng_upstream import read_stage_log, qingcheng_evidence
-from run_qingcheng_process import PROCESS_TASK_KEY, _operator_read, process_binding
+from run_qingcheng_process import PROCESS_TASK_KEY, _operator_read
 import qingcheng_internal_books as internal_books
 
 
@@ -134,13 +135,17 @@ def _batch() -> dict:
     references = batch["upstream"]
     if references != {"process_task_key": PROCESS_TASK_KEY, "conversion_task_key": CONVERSION_TASK_KEY}:
         raise ValueError("Transformation upstream producer references differ")
-    process = process_binding({"task_key": references["process_task_key"]})
-    conversion = load_binding(references["conversion_task_key"], expected_domain="qingcheng",
-                              config_root=SKILL / "config")
-    if (process["table_id"], conversion.get("table_id"), conversion.get("audit_mode")) != (
-            batch["source"]["process_table_id"], TABLE_ID, "none") or TABLE_ID != batch["source"]["conversion_table_id"]:
-        raise ValueError("Transformation producer Base tables or audit contract differ")
-    batch["upstream_bindings"] = {"process": process, "conversion": conversion}
+    if (PROCESS_TABLE, TABLE_ID) != (batch["source"]["process_table_id"], batch["source"]["conversion_table_id"]):
+        raise ValueError("Transformation Base table identity differs")
+    if not sources.current():
+        from run_qingcheng_process import process_binding
+        from lark_delivery.integrations.producer_bindings import load_binding
+        batch["upstream_bindings"] = {
+            "process": process_binding({"task_key": PROCESS_TASK_KEY}),
+            "conversion": load_binding(CONVERSION_TASK_KEY, expected_domain="qingcheng", config_root=SKILL / "config")}
+        binding = batch["upstream_bindings"]["conversion"]
+        if (binding.get("table_id"), binding.get("audit_mode")) != (TABLE_ID, "none"):
+            raise ValueError("Transformation producer Base table or audit contract differs")
     return batch
 
 
@@ -246,12 +251,13 @@ def _config_chat_id(channel: str, level: str) -> str:
 
 
 def _channel_levels(channel: str, audience: str = "all") -> tuple[str, ...]:
-    """Levels configured for one channel (图书 has no supervisor request)."""
+    """Return the enabled result reports for the requested audience."""
     if channel == "internal_books":
         return () if audience == "dept" else ("consultant",)
     config = json.loads((CONFIG_DIR / "transformation_preview.json").read_text(encoding="utf-8"))
     entry = next(item for item in config["channels"] if item["id"] == channel)
     return tuple(slug for slug in LEVELS if slug in entry["profiles"]
+                 and entry["profiles"][slug].get("scheduled", True) is True
                  and (audience == "all" or (slug == "dept") == (audience == "dept")))
 
 
@@ -274,7 +280,7 @@ def _send_group(channel: str, level: str, review_dir: Path, key: str,
         if source_versions is not None:
             command.extend(["--expected-process-rev", str(source_versions["process_rev"]),
                             "--expected-conversion-rev", str(source_versions["conversion_rev"])])
-    result = subprocess.run(command, cwd=WORKSPACE, capture_output=True, text=True,
+    result = run_sender(subprocess.run, command, cwd=WORKSPACE, capture_output=True, text=True,
                             encoding="utf-8", errors="replace", timeout=1200, creationflags=CREATE_NO_WINDOW)
     if result.returncode:
         return {"status": "blocked_or_uncertain", "error": (result.stderr or result.stdout)[-1200:].strip(),
@@ -325,14 +331,7 @@ def _deliver_groups(batch: dict, batch_result: dict, output: Path, slot: datetim
                     continue
                 version = None
                 if group["status"] != resend.REVERIFY:
-                    probe_file = review_dir / f"probe_{level}_process.ndjson"
-                    options = {"allow_empty": True} if channel in {"partner_books", "partner_shandong_live", "partner_jiangsu_live"} else {}
-                    current_process_rev = retry_transport(lambda: probe_revision(channel, period, probe_file, **options))
-                    current_conversion_rev = retry_transport(
-                        lambda: _probe_conversion_rev(channel, review_dir / f"probe_{level}_conversion.ndjson"))
                     version = item.get("source_versions", {}).get(level, item)
-                    if (current_process_rev, current_conversion_rev) != (version["process_rev"], version["conversion_rev"]):
-                        raise ValueError("Raw Base revision changed before delivery")
                 key = _key(channel, level, _config_chat_id(channel, level), period, slot)
                 audience = batch_result.get("audience", "standard")
                 calendar = batch.get("dept_schedule", {}).get("business_calendar", {}) if audience == "dept" else batch.get("business_calendar", {})
@@ -345,6 +344,8 @@ def _deliver_groups(batch: dict, batch_result: dict, output: Path, slot: datetim
             _write_json(result_path, batch_result)
 
 
+@scoped
+@record_failures
 def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | None = None,
         output: Path | None = None, audience: str | None = None) -> dict:
     batch = _batch()
@@ -369,6 +370,8 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
     output = output or (audience_state / "slots" / slot.strftime("%Y%m%d-%H%M")
                         if slot else audience_state / "previews" / preview_name)
     output.mkdir(parents=True, exist_ok=True)
+    if slot:
+        sources.begin(slot, output, batch)
     if slot and output.parent.name == "slots":
         prune_old_slot_dirs(output.parent, current_slot_dir=output, now=slot)
     result_path = output / "batch.json"
@@ -482,6 +485,12 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
                             review["results"][channel]["levels"])
                     channel_result["snapshots"]["conversion"] = review["conversion_snapshot"]
                     channel_result["groups"][level] = {"status": "prepared"}
+                except NoEligibleRows as empty:
+                    if not slot:
+                        raise
+                    _fresh({"period": empty.period, "process_snapshot": empty.snapshot}, period, slot, batch)
+                    channel_result["groups"][level] = save_skip(
+                        channel_dir / level, period, slot, receipt.name, "skipped_no_eligible_rows", receipt)
                 except Exception as exc:
                     channel_result["groups"][level] = {"status": "blocked_prepare", "error": str(exc)}
             channel_result["review"] = merged_review
@@ -493,9 +502,6 @@ def run(*, period_date: str = "", confirm_send: bool = False, now: datetime | No
         except Exception as exc:
             for level in levels:
                 channel_result["groups"][level] = {"status": "blocked_prepare", "error": str(exc)}
-    # 2026-10-01 用户要求推送解耦：任一渠道的版本漂移/快照不一致只记录、只影响
-    # 该渠道自身（发送前每个群仍独立 probe 自身双表 rev，见 _deliver_groups），
-    # 不再整批拦停其他渠道的推送。
     process_revs = {item["process_rev"] for item in result["channels"].values() if item["process_rev"] is not None}
     conversion_revs = {item["conversion_rev"] for item in result["channels"].values() if item["conversion_rev"] is not None}
     result["rev_consistency"] = "uniform" if len(process_revs) <= 1 and len(conversion_revs) <= 1 else "mixed"

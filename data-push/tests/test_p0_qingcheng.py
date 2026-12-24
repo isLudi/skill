@@ -64,7 +64,7 @@ def test_process_retries_blocked_then_short_circuits(monkeypatch, tmp_path, modu
     audit = Mock(side_effect=[TimeoutError("network"), {
         "raw_channel_counts": {"其他": 5}, "period_row_count": 5,
         "expected_counts": dict.fromkeys(process.AUDIT_CHANNELS, 0)}])
-    monkeypatch.setattr(module, "_upstream_audit", audit)
+    monkeypatch.setattr(module.sources, "process_audit", audit)
     kwargs = {"output": tmp_path, "now": SLOT}
     if module is process:
         kwargs["confirm_send"] = True
@@ -78,7 +78,7 @@ def test_process_retries_blocked_then_short_circuits(monkeypatch, tmp_path, modu
     first = module.run(**kwargs)
     assert list(tmp_path.rglob("terminal_status.json"))
     assert not list(tmp_path.rglob("*send*.json"))
-    monkeypatch.setattr(module, "_upstream_audit", forbidden)
+    monkeypatch.setattr(module.sources, "process_audit", forbidden)
     second = module.run(**{**kwargs, "now": SLOT + timedelta(minutes=2)})
     assert first["channels"] == second["channels"]
     assert audit.call_count == 2
@@ -116,21 +116,23 @@ def test_pool_evidence_and_fallback(monkeypatch, tmp_path, mode):
     assert source.PUBLIC_POOL_CHANNELS == ("顾问未加好友", "0元信息流")
     calls = []
 
-    def page(args, **kwargs):
+    def page(coords, identity, filters, fields):
+        from lark_delivery.common.push_policy import RevisionDrift
         calls.append(1)
-        path = Path(args[args.index("--output") + 1])
-        witness = "period_snapshot" in path.name
-        row = {"一级渠道": "私域" if witness else "公海", "期次": PERIOD, "record_id": "a", "记录键": "k",
-               "渠道": "私域" if witness else ("顾问未加好友" if mode == "eligible" else "SEC未加好友"),
+        if mode == "drift":
+            raise RevisionDrift("page revision changed")
+        if mode == "partial":
+            raise ValueError("incomplete page")
+        other = mode == "other"
+        row = {"一级渠道": "私域" if other else "公海", "期次": PERIOD, "record_id": "a", "记录键": "k",
+               "渠道": "私域" if other else ("顾问未加好友" if mode == "eligible" else "SEC未加好友"),
                "分区日期": "20261212" if mode == "stale" else "20261218", "分区小时": "13"}
-        present = mode in {"excluded", "stale", "eligible"} or (witness and mode != "empty")
-        path.write_text(json.dumps(row) if present else "", encoding="utf-8")
-        manifest = {"base_token": source.BASE_TOKEN, "table_id": source.TABLE_ID,
-                    "records_count": int(present), "has_more": mode == "partial",
-                    "rev": 99 if witness and mode == "drift" else 42}
-        path.with_suffix(".manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        rows = [] if mode == "empty" else [row]
+        return rows, dict(records_count=len(rows), has_more=False, rev=42, pages=1)
 
-    monkeypatch.setattr(source, "run_lark", page)
+    from lark_delivery.common import base_snapshot, push_policy
+    monkeypatch.setattr(push_policy.time, "sleep", lambda _: None)
+    monkeypatch.setattr(base_snapshot, "_read", page)
     monkeypatch.setattr(conversion, "shared_export_conversion", forbidden)
     if mode == "eligible":
         def export(channel, period, output, **kwargs):
@@ -139,7 +141,6 @@ def test_pool_evidence_and_fallback(monkeypatch, tmp_path, mode):
         monkeypatch.setattr(conversion, "shared_export_conversion", export)
         monkeypatch.setattr(conversion, "build", lambda *a, **kw: {
             "period": PERIOD, "process_snapshot": "20261218 13:00", "conversion_snapshot": "20261218 13:00"})
-        monkeypatch.setattr(conversion, "probe_revision", lambda *a: 42)
         monkeypatch.setattr(conversion, "_probe_conversion_rev", lambda *a: 88)
         cli = Mock(return_value=SimpleNamespace(returncode=0, stdout='{"readback":{"verified":true,"message_id":"om_test"}}'))
         monkeypatch.setattr(conversion.subprocess, "run", cli)
@@ -151,7 +152,7 @@ def test_pool_evidence_and_fallback(monkeypatch, tmp_path, mode):
         assert "--allow-fallback" in cli.call_args.args[0]
     elif mode in {"excluded", "other"}:
         assert status == "skipped_no_source_rows"
-        assert len(calls) == (1 if mode == "excluded" else 2)
+        assert len(calls) == 1
         monkeypatch.setattr(conversion, "shared_fetch", forbidden)
         again = conversion.run(confirm_send=True, now=FRIDAY + timedelta(minutes=2), output=tmp_path)
         assert again["channels"]["public_pool"]["groups"] == channel["groups"]
@@ -174,7 +175,7 @@ def test_nonempty_source_below_threshold_does_not_render_or_retry(monkeypatch, t
     batch = process._batch()
     batch["channels"] = [c for c in batch["channels"] if c["id"] == "public_pool"]
     monkeypatch.setattr(process, "_batch", lambda: batch)
-    monkeypatch.setattr(process, "_upstream_audit", lambda *a: {
+    monkeypatch.setattr(process.sources, "process_audit", lambda *a: {
         "snapshot": ["20261216", "13"], "expected_counts": {"public_pool": 1}})
     monkeypatch.setattr(process, "_send_group", forbidden)
 
@@ -189,7 +190,7 @@ def test_nonempty_source_below_threshold_does_not_render_or_retry(monkeypatch, t
     result = process.run(confirm_send=True, now=SLOT, output=tmp_path)
     groups = result["channels"]["public_pool"]["groups"]
     assert {v["status"] for v in groups.values()} == {"skipped_no_eligible_rows"}
-    monkeypatch.setattr(process, "_upstream_audit", forbidden)
+    monkeypatch.setattr(process.sources, "process_audit", forbidden)
     monkeypatch.setattr(process, "shared_fetch", forbidden)
     again = process.run(confirm_send=True, now=SLOT + timedelta(minutes=2), output=tmp_path)
     assert again["channels"]["public_pool"]["groups"] == groups

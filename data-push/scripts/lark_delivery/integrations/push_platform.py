@@ -200,6 +200,8 @@ def _recent_failure(cache_path: Path, cache_key: str, now: float) -> bool:
 
 
 def tiangong_read(argv, *, cwd, timeout, env, binding):
+    from ..common.push_policy import count_tiangong
+    count_tiangong()
     """Run or share one exact read-only operation; never bypass the coordinator."""
     argv = list(map(str, argv))
     if (len(argv) < 3 or Path(argv[1]).resolve() != (OPERATOR_SCRIPTS / "tiangong2_task.py").resolve()
@@ -265,7 +267,12 @@ def shared_base_snapshot(scope: dict, evidence: dict, load, *, max_age: float = 
     evidence_key = _digest(evidence)
     root = coordinator_root()
     path = root / "base-snapshots" / (scope_key + ".json")
-    with file_lock(root / "base-locks" / (scope_key + ".lock")):
+    from ..common.push_policy import current
+    budget = current()
+    timeout = _LOCK_TIMEOUT
+    if budget and budget.source_deadline:
+        timeout = max(0, min(timeout, (budget.source_deadline - budget.clock()).total_seconds()))
+    with file_lock(root / "base-locks" / (scope_key + ".lock"), timeout=timeout):
         try:
             item = json.loads(path.read_text(encoding="utf-8"))
             age = time.time() - float(item["observed_started_at"])

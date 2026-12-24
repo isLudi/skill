@@ -162,6 +162,109 @@ def base_read_calls() -> int:
     return _BASE_READS
 
 
+def _api_available(timeout):
+    """Test DNS, TCP and certificate-verified TLS without sending credentials."""
+    import http.client
+    conn = http.client.HTTPSConnection("open.feishu.cn", port=443, timeout=timeout)
+    try:
+        conn.connect()
+        return True
+    except OSError:
+        return False
+    finally:
+        conn.close()
+
+
+def _safe_recovery(args, invoke, budget):
+    """Reserve bounded recovery only for pre-send images and read-only operations.
+
+    Never call a sender here. All send and receipt validation remains at its owner.
+    The per-phase counters share the existing serial sender slot state.
+    """
+    from .retry import is_transport
+    import json
+    import logging
+    import time
+    phase = None
+    if list(args[:3]) == ["im", "images", "create"]:
+        phase = "image"
+    elif list(args[:2]) in (["im", "+messages-mget"], ["im", "+chat-messages-list"]):
+        phase = "receipt"
+    elif args[1] in ("+record-list", "+field-list", "+chat-members-list", "+chat-get",
+                      "+search-user", "+url-resolve") or list(args[1:3]) == ["chats", "get"]:
+        phase = "read"
+    if not phase or not budget.deadline or not budget.slot or "--dry-run" in args:
+        return budget.run(invoke)
+    limit = budget.deadline
+    if args[1] == "+record-list" and budget.source_deadline:
+        limit = min(limit, budget.source_deadline)
+    field = "recovery_" + phase
+    logger = logging.getLogger(__name__)
+    missing = None
+    failure = None
+    started = time.monotonic()
+    recovering = False
+
+    def check_call():
+        if budget.clock() >= limit:
+            raise ValueError("Delivery recovery window expired")
+        if recovering:
+            return invoke(20)
+        return invoke()
+
+    def empty_receipt(raw):
+        if args[1] != "+messages-mget" or "--message-ids" not in args:
+            return False
+        try:
+            value = json.loads(raw)
+            return value.get("ok") is True and value["data"]["messages"] == []
+        except (AttributeError, TypeError, KeyError, ValueError):
+            return False
+
+    try:
+        result = budget.run(check_call)
+        if not empty_receipt(result):
+            return result
+        missing = result
+    except Exception as exc:
+        if not is_transport(exc):
+            raise
+        failure = exc
+
+    delays = (5, 15)
+    recovering = True
+    spent = budget.used.get(field, 0)
+    if type(spent) is not int or not 0 <= spent <= len(delays):
+        raise ValueError("Invalid recovery state")
+    for index in range(spent, len(delays)):
+        delay = delays[index]
+        if (limit - budget.clock()).total_seconds() <= delay + 4 or time.monotonic() - started > 120:
+            break
+        budget.used[field] = index + 1
+        budget.persist()
+        budget.sleep(delay)
+        if budget.clock() >= limit or time.monotonic() - started > 120:
+            break
+        ready = _api_available(min(3.0, max(0.1, (limit - budget.clock()).total_seconds())))
+        logger.warning("Delivery recovery phase=%s attempt=%d tls_ready=%s", phase, index+1, ready)
+        if not ready or budget.clock() >= limit:
+            continue
+        try:
+            value = check_call()
+        except Exception as exc:
+            if not is_transport(exc):
+                raise
+            failure = exc
+        else:
+            if not empty_receipt(value):
+                return value
+            missing = value
+            failure = None
+    if failure is not None:
+        raise failure
+    return missing
+
+
 def run_lark(
     args: Sequence[object],
     *,
@@ -171,6 +274,52 @@ def run_lark(
 ) -> str:
     """Run lark-cli with UTF-8 and no shell interpolation."""
 
+    from .push_policy import current
+    budget = current()
+    if budget and len(args) >= 2:
+        operation = args[1]
+        def invoke(max_seconds=None):
+            limit = min(timeout, max_seconds) if max_seconds is not None else timeout
+            if budget.deadline:
+                remaining = (budget.deadline - budget.clock()).total_seconds()
+                if remaining <= 0:
+                    raise ValueError("Delivery deadline reached")
+                limit = min(limit, remaining)
+            if operation == "+record-list" and budget.source_deadline:
+                remaining = (budget.source_deadline - budget.clock()).total_seconds()
+                if remaining <= 0:
+                    raise ValueError("Base read window expired")
+                limit = min(limit, remaining)
+            return _invoke(args, cwd, env, limit)
+        if operation == "+chat-members-list":
+            from hashlib import sha256
+            key = tuple(args)
+            if key not in budget.cache:
+                path = (Path(budget.members_dir) / sha256(repr(key).encode()).hexdigest()
+                        if budget.members_dir else None)
+                if path and path.exists():
+                    budget.cache[key] = path.read_text(encoding="utf-8")
+                else:
+                    budget.cache[key] = _safe_recovery(args, invoke, budget)
+                    if path:
+                        path.write_text(budget.cache[key], encoding="utf-8")
+            return budget.cache[key]
+        if operation == "+messages-send" and "--dry-run" not in args:
+            if "--idempotency-key" in args and budget.deadline:
+                def send():
+                    if budget.clock() >= budget.deadline:
+                        raise ValueError("Delivery deadline reached")
+                    return invoke()
+                key = str(args[args.index("--idempotency-key") + 1])
+                return budget.run(send, key="send:" + key)
+        elif (operation in {"+record-list", "+messages-mget", "+chat-messages-list", "+field-list",
+                            "+chat-get", "+search-user", "+url-resolve", "images", "status"}
+              or "--dry-run" in args or list(args[1:3]) == ["chats", "get"]):
+            return _safe_recovery(args, invoke, budget)
+    return _invoke(args, cwd, env, timeout)
+
+
+def _invoke(args, cwd, env, timeout):
     command = [resolve_lark_cli(), *(str(item) for item in args)]
     child_env = dict(os.environ if env is None else env)
     child_env.setdefault("PYTHONIOENCODING", "utf-8")

@@ -14,7 +14,8 @@ import time
 from datetime import datetime, timedelta
 
 from ...common import feishu as gp
-from ...common import push_log
+from ...common import push_log, push_policy
+from . import market_snapshot
 from ...common.push_errors import sanitized
 from .scheduler_policy import StoppedChannels, rev_consensus
 from ...common import resend
@@ -26,13 +27,13 @@ from .adapter import SUPERVISOR_PROFILES, policy_for
 from .delivery_gate import reverify_unverified_delivery
 from .delivery_validation import receipt_readback
 from .delivery_ledger import claim, connect_ledger, delivery_key, record_outcome
-from .reporting import assert_current_revision, report_args, validate_context
+from .reporting import assert_current_revision as _diagnostic_revision, report_args, validate_context
 from .schedule_contract import validate_config
 from .reminder_fallback import review_before_send
 from .weekend_dual import REPORT_TYPE as WEEKEND_DUAL_REPORT_TYPE
 from .upstream import parse_complete_log, parse_volume_log, read_json, require_shared_periods, verify_bot, verify_history
 from .upstream import validate_history as _validate_history
-from .window import TZ, active_slot, next_check, report_for_slot
+from .window import TZ, active_slot, next_check as _next_check, report_for_slot
 from ...integrations import tiangong_release as rb
 from ...integrations.push_platform import tiangong_read
 from .channels import self_incubated_koc_5 as bp
@@ -40,6 +41,8 @@ from . import volume_report as vr
 from ...paths import SKILL_ROOT, SKILLS_ROOT
 
 validate_history = _validate_history
+assert_current_revision = _diagnostic_revision
+next_check = _next_check
 
 SKILLS = SKILLS_ROOT
 OPERATOR = SKILLS / "usql-web-query-operator/scripts/tiangong2_task.py"
@@ -288,7 +291,6 @@ def _deliver_verified(context, cfg, slot, db, evidence, *, key, time_guard):
         vr.validate_scheduled_context(context, cfg)
     elif context.get("report_profile") in {bp.PROFILE, *SUPERVISOR_PROFILES}:
         review_before_send(context, evidence, cfg, slot, validate_context, gp.mention_nonmembers, emit)
-    assert_current_revision(context, cfg)
     markdown = context["markdown"]
     keys = {}
     # Upload failure is retryable; it cannot create a visible message.
@@ -301,8 +303,6 @@ def _deliver_verified(context, cfg, slot, db, evidence, *, key, time_guard):
             markdown = markdown.replace("](%s)" % ref, "](%s)" % image_key)
     # A slow upload or the preceding channel must not carry this send past cutoff.
     time_guard()
-    if context.get("report_profile") in {bp.PROFILE, "volume"}:
-        assert_current_revision(context, cfg)
     # Only a first attempt claims the key; a re-issue already owns the row, and
     # `claim` is INSERT OR IGNORE, so re-claiming would block the send it just allowed.
     if prior is None and not claim(db, key, slot, context["channel"]):
@@ -366,15 +366,16 @@ def run(cfg, preflight=False):
             db.close()
 
 
-def run_slot(cfg, preflight, slot, state, db):
-    """One slot's retry loop, isolated per channel.
+def base_evidence(definition, slot):
+    following = policy_for(definition).scheduled_report_type(slot) == WEEKEND_DUAL_REPORT_TYPE
+    return market_snapshot.leads(definition, slot, following=following)[1]["evidence"]
 
-    Any single channel's failure — prepare, snapshot validation, revision
-    drift or the send itself — must not deny the other channels their message.
-    The shared, immutable gates stay global: bot identity and the pinned
-    upstream release are still verified once per attempt, and every prepared
-    channel still has to agree on one Base revision.
-    """
+
+@push_policy.scoped
+def run_slot(cfg, preflight, slot, state, db):
+    """One shared read and independent channel outcomes. Retries use the slot budget."""
+    budget = push_policy.current()
+    budget.bind(slot, slot + timedelta(minutes=cfg["deadline_minute"] + 1))
     if cfg.get("channel_key") == "market_consultant/app_grade_9":
         from . import app_sequence
         return app_sequence.run_slot(cfg, preflight, slot, state, db)
@@ -395,31 +396,35 @@ def run_slot(cfg, preflight, slot, state, db):
     attempt = 0
     deadline = slot + timedelta(minutes=cfg["deadline_minute"])
     is_volume = report_for_slot(cfg, slot.hour) == "volume"
+    if not preflight and db is not None and cfg.get("channel_key") in {
+            "market_consultant/self_incubated_koc_5", "market_consultant/business_koc_math"}:
+        channels = [vr.VOLUME_CHANNEL] if is_volume else cfg["channels"]
+        finished = {}
+        for channel in channels:
+            key = delivery_key(cfg, slot, channel, "volume" if is_volume else "regular")
+            row = db.execute("SELECT status,message_id FROM deliveries WHERE key=? AND slot=? AND channel=?",
+                             (key, slot.isoformat(), channel)).fetchone()
+            if row and row[1] and row[0] in ("sent_verified", resend.UNVERIFIABLE):
+                finished[channel] = row
+        if channels and len(finished) == len(channels):
+            for channel, (status, message_id) in finished.items():
+                record_channel(db, slot, channel, status, "duplicate_suppressed", message_id=message_id)
+            return 0
     definition = None if is_volume else catalog.load_channel(cfg.get("channel_key", catalog.DEFAULT_CHANNEL))
 
     def time_guard():
         require_send_window(slot, cfg)
-        require_current_producer_bindings(cfg, slot)
 
     stopped = StoppedChannels(slot, emit)
-    replacement = None
     while now() < deadline + timedelta(minutes=1):
         while now() < wake:
             time.sleep(min(20, max(0.01, (wake - now()).total_seconds())))
         try:
             attempt += 1
-            refreshed = replacement or current_producer_bindings(cfg, slot)
-            replacement = None
-            if refreshed != cfg:
-                cfg = refreshed
-                cached, pending, selected, absent = [], None, None, []
-                blocked.clear()
-                stopped.clear()
-                emit("approved_upstream_binding_reloaded", attempt=attempt, slot=slot.isoformat())
             emit("checking_bot_identity", attempt=attempt, slot=slot.isoformat())
-            verify_bot(cfg)
-            emit("checking_upstream", attempt=attempt, slot=slot.isoformat())
-            evidence = upstream_ready(cfg, slot)
+            budget.run(lambda: verify_bot(cfg))
+            emit("checking_base", attempt=attempt, slot=slot.isoformat())
+            evidence = {"mode": "base_first"} if is_volume else base_evidence(definition, slot)
             if pending is None:
                 if is_volume:
                     emit("preparing_volume_report", attempt=attempt, slot=slot.isoformat())
@@ -445,12 +450,11 @@ def run_slot(cfg, preflight, slot, state, db):
                         return 0
                 pending = list(selected)
 
-            retry = []
             for channel in pending:
                 try:
                     emit("preparing_channel_report", attempt=attempt, channel=channel, slot=slot.isoformat())
                     if is_volume:
-                        context = vr.prepare_context(cfg, state / "prepared-volume")
+                        context = budget.run(lambda: vr.prepare_context(cfg, state / "prepared-volume"))
                     else:
                         args = report_args(cfg, channel, slot)
                         context = (prepare_weekend_dual_report(args, definition)
@@ -458,16 +462,18 @@ def run_slot(cfg, preflight, slot, state, db):
                                    else prepare_report(args, definition))
                         emit("validating_channel_snapshot", attempt=attempt, channel=channel, slot=slot.isoformat())
                         validate_context(context, evidence, cfg, slot)
+                except market_snapshot.EmptyVolume:
+                    record_channel(db, slot, channel, "skipped_no_source_rows")
+                    return 0
                 except (Exception, SystemExit) as exc:
                     reason = "%s: %s" % (type(exc).__name__, str(exc)[:200])
                     blocked[channel] = {"status": "blocked_prepare", "reason": reason}
                     record_channel(db, slot, channel, "blocked_prepare", reason)
-                    if not stopped.check(exc, channel):
-                        retry.append(channel)
+                    stopped.check(exc, channel)
                     continue
                 cached.append(context)
                 blocked.pop(channel, None)
-            pending = retry
+            pending = []
 
             if len(cached) > 1:
                 agreed, deviant = rev_consensus(cached)
@@ -475,30 +481,8 @@ def run_slot(cfg, preflight, slot, state, db):
                     reason = "同一群内渠道 Base 版本不一致，已隔离该渠道"
                     blocked[context["channel"]] = {"status": "blocked_revision", "reason": reason}
                     record_channel(db, slot, context["channel"], "blocked_revision", reason)
-                    pending.append(context["channel"])
+                    stopped[context["channel"]] = "revision"
                 cached = agreed
-
-            deliverable = []
-            for context in cached:
-                channel = context["channel"]
-                try:
-                    if context.get("report_kind") == "volume":
-                        volume_evidence = evidence.get("volume", {})
-                        if (context["period"] != max(volume_evidence.get("periods", [""]))
-                                or context["raw_count"] != volume_evidence.get("total")):
-                            raise ValueError("volume Base snapshot differs from bound upstream write")
-                    else:
-                        validate_context(context, evidence, cfg, slot)
-                    assert_current_revision(context, cfg)
-                except (Exception, SystemExit) as exc:
-                    reason = "%s: %s" % (type(exc).__name__, str(exc)[:200])
-                    blocked[channel] = {"status": "blocked_snapshot", "reason": reason}
-                    record_channel(db, slot, channel, "blocked_snapshot", reason)
-                    if not stopped.check(exc, channel):
-                        pending.append(channel)
-                    continue
-                deliverable.append(context)
-            cached = deliverable
 
             if preflight:
                 failures = []
@@ -518,7 +502,7 @@ def run_slot(cfg, preflight, slot, state, db):
                                        "%s: %s" % (type(exc).__name__, str(exc)[:200]))
                         continue
                     record_channel(db, slot, channel, "preflight_ready")
-                clean = not failures and not pending and not stopped
+                clean = not failures and not blocked and not pending and not stopped
                 summary = {"status": "preflight_passed_no_send" if clean else "preflight_incomplete",
                            "slot": slot.isoformat(), "upstream": evidence,
                            "blocked": blocked, "pending": pending, "absent": absent,
@@ -553,8 +537,7 @@ def run_slot(cfg, preflight, slot, state, db):
                     reason = "%s: %s" % (type(exc).__name__, str(exc)[:200])
                     blocked[channel] = {"status": "blocked_delivery", "reason": reason}
                     record_channel(db, slot, channel, "blocked_delivery", reason)
-                    if not stopped.check(exc, channel):
-                        pending.append(channel)
+                    stopped.check(exc, channel)
                     failed.append(channel)
                     continue
                 if result:
@@ -563,33 +546,16 @@ def run_slot(cfg, preflight, slot, state, db):
                     failed.append(channel)
             cached = []
             if not failed and not pending:
-                if stopped:
+                if stopped or blocked:
                     return 1
                 emit("round_finished", slot=slot.isoformat())
                 return 0
             emit("round_needs_attention", slot=slot.isoformat(), channels=failed, blocked=sorted(blocked))
-            if stopped or not pending:
-                return 1
-            wake = next_check(now(), slot, cfg)
-            if wake > deadline:
-                break
-            continue
+            return 1
         except (Exception, SystemExit) as exc:
-            replacement = stopped.replacement(exc, cfg, current_producer_bindings)
-            if replacement is not None:
-                continue
-            if stopped.check(exc, "shared_source"):
-                return 1
-            emit("not_ready", reason=str(exc)[:220], error_type=type(exc).__name__, slot=slot.isoformat())
-            done = {context["channel"] for context in cached}
-            pending = None if selected is None else [channel for channel in selected if channel not in done and channel not in stopped]
-            if preflight:
-                return 1
-            wake = next_check(now(), slot, cfg)
-            if wake > deadline:
-                break
-            emit("waiting_to_retry", attempt=attempt, reason=str(exc)[:220],
-                 next_retry_at=wake.isoformat(), deadline=deadline.isoformat(), slot=slot.isoformat())
+            if not stopped.check(exc, "shared_source"):
+                emit("retry_stopped", reason=str(exc)[:220], error_type=type(exc).__name__, slot=slot.isoformat())
+            return 1
     emit("deadline_skipped", slot=slot.isoformat(), blocked=blocked, pending=pending)
     return 1
 
@@ -602,6 +568,7 @@ def run_locked(cfg, preflight=False):
         return run(cfg, preflight)
 
 
+@push_policy.scoped
 def main(argv=None):
     if sys.stdout is not None:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -621,15 +588,18 @@ def main(argv=None):
     if args.show_config:
         print(json.dumps(cfg, ensure_ascii=False, indent=2))
         return 0
-    # One external log per process run, so a silent skip or a blocked retry
-    # loop is still explainable after the fact. Opening it never blocks a push.
+    return run_logged(cfg, args.preflight)
+
+
+def run_logged(cfg, preflight=False):
+    # Keep an independent run log when embedded in a larger batch.
     started = now()
     run_log = push_log.open_run_log(str(cfg.get("channel_key") or catalog.DEFAULT_CHANNEL).rsplit("/", 1)[-1],
                                     str(cfg.get("windows_task_name") or "unknown-task"), started)
     token = _RUN_LOG.set(run_log)
     code = 1
     try:
-        code = run_locked(cfg, args.preflight)
+        code = run_locked(cfg, preflight)
     finally:
         _RUN_LOG.reset(token)
         if run_log is not None:

@@ -50,6 +50,41 @@ def undefined_globals(tree):
     return sorted(found)
 
 
+def validate_batches(root, schedules):
+    import run_batch_market_koc_volume as koc
+    import run_batch_market_channel_reports as reports
+    import run_batch_qingcheng_process as process
+    import run_batch_qingcheng_sec as sec
+    import run_batch_qingcheng_transformation as transformation
+
+    errors = []
+    installer = (root / "scripts/install_converged_push_tasks.ps1").read_text(encoding="utf-8")
+    batches = (koc.BATCH, reports.BATCH, process.BATCH, sec.BATCH, transformation.BATCH)
+    if len({b.task for b in batches}) != 5 or "PT2M" in installer or "-RepetitionInterval" in installer:
+        errors.append("Expected five distinct batch tasks without repetition")
+    routed = {}
+    for batch in batches:
+        if installer.count("'" + batch.task + "'") != 1:
+            errors.append(f"Missing or duplicate task in installer: {batch.task}")
+        for at, children in batch.triggers.items():
+            if len({name for name, _, _ in children}) != len(children):
+                errors.append(f"Duplicate child: {batch.task} {at}")
+            if batch.domain == "market_consultant":
+                for name, delay, duration in children:
+                    routed.setdefault("market_consultant/" + name, []).append((at, delay, duration))
+    if len(routed) != 11 or set(routed) != set(schedules):
+        errors.append("Market batches must cover the eleven enabled market channels exactly")
+    for key, schedule in schedules.items():
+        minute = schedule["send_minute"]
+        expected = [(f"{hour:02d}:{minute:02d}", 0, schedule["deadline_minute"] - minute + 1)
+                    for hour in sorted(set(schedule["hours"]) | set(schedule.get("weekend_hours", [])))]
+        if schedule["prepare_minute"] != minute or sorted(routed.get(key, [])) != expected:
+            errors.append(f"{key}: batch differs from the original send window")
+        if installer.count("'" + schedule["windows_task_name"] + "'") != 1:
+            errors.append(f"{key}: missing or duplicate rollback task")
+    return errors
+
+
 def validate(root=SKILL_ROOT):
     root = Path(root).resolve()
     errors = []
@@ -94,8 +129,7 @@ def validate(root=SKILL_ROOT):
                 continue
             if not (path.parent / target).resolve().exists():
                 errors.append(f"{path.relative_to(root)}: missing link {target}")
-    enabled_schedules = []
-    bundle_schedules = []
+    schedules = {}
     for key in catalog.registry(root / "config")["channels"]:
         try:
             definition = catalog.load_channel(key, root / "config")
@@ -105,31 +139,11 @@ def validate(root=SKILL_ROOT):
                 errors.append(f"Missing/mismatched channel entrypoint: {key}")
             schedule = definition.get("schedule", {})
             if schedule.get("enabled"):
-                if (definition.get("adapter"),schedule.get("kind")) in {
-                        ("market-dashboard-text-v1","weekly_random_windows"),
-                        ("market-grade-bundle-v2","grade_bundle_twice_daily"),
-                        ("market-bstation-grade9-v1","grade_bundle_twice_daily"),
-                        ("market-highschool-channel-v1","grade_bundle_twice_daily"),
-                        ("market-volume-v1","volume_daily"),
-                        ("market-chenruichun-daily-v1","chenruichun_twice_daily")}:
-                    bundle_schedules.append((key, schedule))
-                else:
-                    enabled_schedules.append((key, schedule))
+                if (definition.get("adapter"), schedule.get("kind")) != ("market-dashboard-text-v1", "weekly_random_windows"):
+                    schedules[key] = schedule
         except (ValueError, KeyError) as exc:
             errors.append(f"{key}: {exc}")
-    orders = sorted(schedule.get("stagger_order") for _, schedule in enabled_schedules)
-    minutes = sorted(schedule.get("prepare_minute") for _, schedule in enabled_schedules)
-    task_names = [schedule.get("windows_task_name") for _, schedule in enabled_schedules + bundle_schedules]
-    if orders != list(range(1, len(enabled_schedules) + 1)):
-        errors.append("Enabled local broadcasts must have contiguous stagger_order values starting at 1")
-    if minutes != [20 + index // 2 for index in range(len(enabled_schedules))] or (minutes and minutes[-1] > 50):
-        errors.append("Enabled local broadcasts must start two per minute beginning at :20 and no later than :50")
-    if len(set(task_names)) != len(task_names):
-        errors.append("Enabled local broadcasts must use unique Windows task names")
-    for key, schedule in enabled_schedules:
-        if (schedule.get("send_minute") != schedule.get("prepare_minute")
-                or schedule.get("retry_minutes") != 2 or schedule.get("deadline_minute") != 50):
-            errors.append(f"{key}: local schedule must retry every 2 minutes from its staggered start through :50")
+    errors.extend(validate_batches(root, schedules))
     deployment_count = 0
     workflow_count = 0
     try:

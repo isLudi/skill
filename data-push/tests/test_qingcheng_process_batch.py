@@ -35,7 +35,6 @@ def test_one_groups_mention_failure_does_not_block_other_groups(monkeypatch, tmp
     result = {"period": "20261002期", "channels": {key: {"source_rev": 100,
               "groups": {level: {"status": "prepared"} for level in MODULE.LEVELS}}
               for key in ("public_pool", "private", "douyin_dm")}}
-    monkeypatch.setattr(MODULE, "probe_revision", lambda *args: 100)
     calls = []
 
     def send(channel, level, *_args):
@@ -54,14 +53,13 @@ def test_one_groups_mention_failure_does_not_block_other_groups(monkeypatch, tmp
     assert result["channels"]["douyin_dm"]["groups"]["supervisor"]["status"] == "sent_verified"
 
 
-def test_binding_change_blocks_prepared_delivery_and_preserves_readback(monkeypatch, tmp_path):
+def test_binding_change_is_irrelevant_to_pinned_delivery_and_readback(monkeypatch, tmp_path):
     batch = MODULE._batch()
     groups = {"supervisor": {"status": "prepared"}, "consultant": {"status": resend.REVERIFY}}
     result = {"period": "20261002期", "channels": {"public_pool": {"source_rev": 100, "groups": groups}}}
     batch["channels"] = batch["channels"][:1]
     replaced = {**batch["upstream_binding"], "version_id": 225001, "exec_file_id": 872001}
     monkeypatch.setattr(MODULE, "load_binding", lambda *args, **kwargs: replaced)
-    monkeypatch.setattr(MODULE, "probe_revision", lambda *args: 100)
     called = []
 
     def send(channel, level, *_args):
@@ -70,10 +68,8 @@ def test_binding_change_blocks_prepared_delivery_and_preserves_readback(monkeypa
 
     monkeypatch.setattr(MODULE, "_send_group", send)
     MODULE._deliver_groups(batch, result, tmp_path, datetime(2026, 9, 29, 13, 52, tzinfo=ZoneInfo("Asia/Shanghai")))
-    assert called == [("public_pool", "consultant")]
-    assert groups["supervisor"] == {
-        "status": "blocked", "error": "Qingcheng process upstream binding changed before delivery"
-    }
+    assert called == [("public_pool", "supervisor"), ("public_pool", "consultant")]
+    assert groups["supervisor"]["status"] == "sent_verified"
     assert groups["consultant"]["status"] == "sent_verified"
 
 
@@ -91,7 +87,7 @@ def test_one_groups_image_failure_does_not_block_other_groups(monkeypatch, tmp_p
         original_config = MODULE.CONFIG_DIR / entry["config"]
         (tmp_path / entry["config"]).write_text(original_config.read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.setattr(MODULE, "CONFIG_DIR", tmp_path)
-    monkeypatch.setattr(MODULE, "_upstream_audit", lambda *_args: {
+    monkeypatch.setattr(MODULE.sources, "process_audit", lambda *_args: {
         "execution_id": 1, "snapshot": ["20260929", "12"],
         "expected_counts": {channel: 1 for channel in MODULE.AUDIT_CHANNELS}})
     def fetch(channel, period, output):
@@ -109,7 +105,6 @@ def test_one_groups_image_failure_does_not_block_other_groups(monkeypatch, tmp_p
                                     "process_rows": 1, "process_png": "x.png", "process_message": "x"}}}
 
     monkeypatch.setattr(MODULE, "build", build)
-    monkeypatch.setattr(MODULE, "probe_revision", lambda *_args: 100)
     sent = []
     monkeypatch.setattr(MODULE, "_send_group", lambda channel, level, *_args: sent.append((channel, level)) or {"status": "sent_verified"})
     result = MODULE.run(confirm_send=True, now=datetime(2026, 9, 29, 13, 52,

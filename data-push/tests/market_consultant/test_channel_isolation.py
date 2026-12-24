@@ -4,7 +4,7 @@ These lock in the 2026-09-28 fix: a single channel's failure must never deny
 the other channels of the same group their message, and a silent skip must
 leave a durable trace instead of vanishing.
 """
-from contextlib import ExitStack, closing
+from contextlib import ExitStack
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
@@ -48,7 +48,7 @@ class ChannelIsolationTests(unittest.TestCase):
             for patcher in (
                 patch.object(scheduler, "now", return_value=SLOT + timedelta(minutes=20)),
                 patch.object(scheduler, "verify_bot"),
-                patch.object(scheduler, "upstream_ready", return_value=evidence()),
+                patch.object(scheduler, "base_evidence", return_value=evidence()),
                 patch.object(scheduler, "prepare_report", side_effect=prepare),
                 patch.object(scheduler, "validate_context"),
                 patch.object(scheduler, "assert_current_revision"),
@@ -91,41 +91,17 @@ class ChannelIsolationTests(unittest.TestCase):
             # its own — what matters is that it was reached and never blocked.
             self.assertNotIn("blocked_prepare", self.events(directory, healthy))
 
-    def test_approved_binding_change_is_read_on_the_next_attempt(self):
-        rotated = {**self.cfg, "upstream": {
-            **self.cfg["upstream"], "exec_file_id": self.cfg["upstream"]["exec_file_id"] + 1,
-        }}
-        at = SLOT + timedelta(minutes=20)
-
-        def next_check(*args):
-            nonlocal at
-            at += timedelta(minutes=2)
-            return at
-
-        with tempfile.TemporaryDirectory() as directory, ExitStack() as stack:
-            ready = stack.enter_context(patch.object(
-                scheduler, "upstream_ready", side_effect=[ValueError("published execution file changed"), evidence()]))
-            deliver = stack.enter_context(patch.object(scheduler, "deliver", return_value=True))
-            for patcher in (
-                patch.object(scheduler, "now", side_effect=lambda: at),
-                patch.object(scheduler, "current_producer_bindings", side_effect=[self.cfg, rotated]),
-                patch.object(scheduler, "verify_bot"),
-                patch.object(scheduler, "prepare_report", side_effect=lambda args, definition: context(args.channel)),
-                patch.object(scheduler, "validate_context"),
-                patch.object(scheduler, "assert_current_revision"),
-                patch.object(scheduler, "next_check", side_effect=next_check),
-            ):
-                stack.enter_context(patcher)
-            with closing(scheduler.connect_ledger(Path(directory))) as db:
-                self.assertEqual(scheduler.run_slot(self.cfg, False, SLOT, Path(directory), db), 0)
-        self.assertEqual([call.args for call in ready.call_args_list], [(self.cfg, SLOT), (rotated, SLOT)])
-        self.assertEqual(deliver.call_count, 2)
-        for call in deliver.call_args_list:
-            item, cfg, slot = call.args[:3]
-            self.assertEqual(slot, SLOT)
-            self.assertEqual(cfg, rotated)
-            self.assertEqual(scheduler.delivery_key(cfg, slot, item["channel"]),
-                             scheduler.delivery_key(self.cfg, SLOT, item["channel"]))
+    def test_daily_delivery_never_reloads_release_binding(self):
+        calls = []
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+                scheduler, "current_producer_bindings", side_effect=AssertionError("unexpected release check")):
+            def deliver(item, cfg, slot, db, source, *, time_guard):
+                time_guard()
+                calls.append(scheduler.delivery_key(cfg, slot, item["channel"]))
+                return True
+            code = self.run_slot(directory, lambda args, _: context(args.channel), deliver=deliver)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [scheduler.delivery_key(self.cfg, SLOT, ch) for ch in self.channels])
 
     def test_prepare_runs_once_per_channel_per_attempt(self):
         calls = []

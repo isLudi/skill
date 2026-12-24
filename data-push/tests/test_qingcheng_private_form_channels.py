@@ -11,6 +11,7 @@ import fetch_qingcheng_process_source as source
 import export_conversion_refresh as conversion
 import run_qingcheng_process as process
 import run_qingcheng_special_process as special
+import qingcheng_snapshot as snapshot
 from preview_qingcheng_public_pool_process import _aggregate, _read_snapshot
 
 PERIOD = "20261023期"
@@ -42,25 +43,47 @@ def fake_pages(monkeypatch, pages, revisions=(42, 42)):
     return offsets
 
 
-def test_new_forms_contribute_to_private_reports_after_complete_export(monkeypatch, tmp_path):
+@pytest.mark.parametrize("has_local_form", [False, True])
+def test_new_forms_contribute_to_private_reports_after_complete_export(monkeypatch, tmp_path, has_local_form):
     pages = [[row(1, "私域表单"), row(2, "私域图书"), row(3, "表单浙江")],
              [row(4, "私域品效"), row(5, "表单江苏")]]
+    if has_local_form:
+        pages[1].append(row(6, "表单本地化"))
+    expected = 4 + int(has_local_form)
     offsets = fake_pages(monkeypatch, pages)
     path = tmp_path / "private.ndjson"
     manifest = source.fetch("private", PERIOD, path)
     assert offsets == [0, 3]  # The excluded row still counts in server pagination.
-    assert manifest["export_records_count"] == 5 and manifest["records_count"] == 4
+    assert manifest["export_records_count"] == expected + 1 and manifest["records_count"] == expected
     assert manifest["excluded_secondary_channel_counts"] == {"私域图书": 1}
     rows, _ = _read_snapshot(path, {"source": {"match": {"一级渠道": "私域"}}})
     request = {"business": {"grades": ["高一"]}, "report": {"minimum": {"value": 3}}}
     for level in ("主管", "顾问"):
         report = _aggregate(rows, level, request, split_grade=True)
-        assert report[0]["metrics"]["有效线索"] == 12
+        assert report[0]["metrics"]["有效线索"] == 3 * expected
         assert report[0]["metrics"]["好友率"] == 1 / 3
     assert process.AUDIT_CHANNELS["private"] == source.PRIVATE_CHANNELS
     entry = special._config()["channels"][0]
-    assert special._expected(entry, {"raw_channel_counts": {r["渠道"]: 1 for p in pages for r in p}}) == 4
+    assert special._expected(entry, {"raw_channel_counts": {r["渠道"]: 1 for p in pages for r in p}}) == expected
     assert {condition[2] for condition in conversion.FILTERS["private"]["conditions"]} == set(source.PRIVATE_CHANNELS)
+
+
+@pytest.mark.parametrize("has_local_form", [False, True])
+def test_current_shared_snapshot_audit_and_both_slices_allow_optional_form(monkeypatch, tmp_path, has_local_form):
+    allowed = ["私域表单", "私域品效", "表单浙江", "表单江苏"]
+    if has_local_form:
+        allowed.append("表单本地化")
+    rows = [row(i, name) for i, name in enumerate([*allowed, "私域图书"], start=1)]
+    audit = {"rev": 42, "pages": 1, "snapshot": ["20261017", "08"]}
+    monkeypatch.setattr(snapshot, "_period_rows", lambda *_: (rows, audit))
+    proof = snapshot.process_audit(PERIOD)
+    assert proof["expected_counts"]["private"] == len(allowed)
+    assert special._expected(special._config()["channels"][0], proof) == len(allowed)
+    for slicer, name in ((snapshot.process_slice, "process"), (snapshot.conversion_slice, "conversion")):
+        output = tmp_path / f"{name}.ndjson"
+        manifest = slicer("private", PERIOD, output)
+        assert manifest["has_more"] is False and manifest["records_count"] == len(allowed)
+        assert {json.loads(line)["渠道"] for line in output.read_text(encoding="utf-8").splitlines()} == set(allowed)
 
 
 def test_revision_drift_still_blocks_even_when_drifted_page_is_excluded(monkeypatch, tmp_path):

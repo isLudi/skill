@@ -2,6 +2,7 @@
 from argparse import Namespace
 from pathlib import Path
 
+from ...common.push_policy import scoped
 from ...core import catalog
 from .channels import (
     business_koc_math, self_incubated_koc_5, supervisor_koc_douyin_sync,
@@ -215,6 +216,7 @@ def write_preview(context):
     return write(context, Path(path).parent)
 
 
+@scoped
 def schedule(definition, target, *, preflight=False):
     from . import scheduler
     validate_definition(definition)

@@ -194,25 +194,25 @@
     "source_files": [
       {
         "source_path": "semantic/contracts/metric_contracts.json",
-        "sha256": "4d8657f702862cca5b7a0032da1d3ef447cea9441bd10f4b05ace3b1f3378234"
+        "sha256": "03dd05344d8433219da16aa215bab0f024362482c3499a51084671f7f2558927"
       },
       {
         "source_path": "semantic/contracts/dimension_contracts.json",
-        "sha256": "0d0f90201f76016a6a2dc922456f4daa2e0d08f1279211399ecbcd59e21a10ab"
+        "sha256": "35a64e8108a7440ee54a71ab1086306bb5a1b0c187b93ce7e8a0024ccda85819"
       },
       {
         "source_path": "semantic/contracts/join_contracts.json",
-        "sha256": "a0e0cb1af4170951f0bfee3dfe9bde26b56d7813cbf1d12e796f6d057169e9c1"
+        "sha256": "bc97acb55b21ce5216596f8336d003e4d2a2b61bccb430eeea05ded6372476fd"
       },
       {
         "source_path": "semantic/contracts/scope_contracts.json",
-        "sha256": "6e579bf0037e8d2882fe7b84dbb4da8e4b8c92345f4e3688ca8c897e70302f9a"
+        "sha256": "de8bc6ecc0a9549f2e34684c195a13d01f2c20eda21526fb1a75b3deb507539f"
       }
     ]
   },
   "current_model_registry": {
     "source_path": "semantic/current_model_bindings.json",
-    "source_sha256": "7a082a911ca48eb032e82c9b0ca07ceea77d9ca4060bce2222b3ab6cc4962542",
+    "source_sha256": "e66d4f84161bf7f990323fe4dda9c345d2b2c3038104b360e3a72c9ad714e9a7",
     "policy": "one_current_model_per_id_and_semantic_slot",
     "canonical_filename_policy": "data_center_market_<model_id>.sql",
     "model_count": 37,
@@ -1196,7 +1196,7 @@
       {
         "id": "market_consultant:dashboards:consultant_sales_ranking_evaluation",
         "source_path": "knowledge/dashboards/consultant_sales_ranking_evaluation.md",
-        "sha256": "ac4af6741e228592eec20e2f12ac478c4ce964290954e15d29c5b09cdb165434",
+        "sha256": "7fdc4cd14e9b0d62b46fb059f59aba13e77286eca9d1734a42d2162c9c2e4180",
         "bytes": 14719,
         "title": "顾问销售评优看板",
         "table_refs": [
@@ -1220,8 +1220,8 @@
       {
         "id": "market_consultant:dashboards:data_center_market_datasets",
         "source_path": "knowledge/dashboards/data_center_market_datasets.md",
-        "sha256": "4e7a13780f5e0d9244b0f8d83b0a3319f1645627e5fa9480ef043b2992fdac1d",
-        "bytes": 15641,
+        "sha256": "70536860b145b9b63472b431136e7f93486228da12bc3b89c8c414d45c721340",
+        "bytes": 15591,
         "title": "数据中心数据集源 SQL（市场顾问部）",
         "table_refs": [],
         "raw_sql_refs": [
@@ -1272,7 +1272,7 @@
       {
         "id": "market_consultant:dashboards:h_biz_line_department_conversion",
         "source_path": "knowledge/dashboards/h_biz_line_department_conversion.md",
-        "sha256": "704477945e3609500f23ea68bf9afe7a287c45674effe20a9de789c3944cda57",
+        "sha256": "165605b8a563369a8c415fc9b3f5fa9adb26d6c885776e23f6f0730142d310e9",
         "bytes": 11129,
         "title": "H业务线二级部门转化看板",
         "table_refs": [
@@ -1285,7 +1285,7 @@
         ],
         "raw_sql_refs": [
           "h_biz_line_department_conversion.sql",
-          "market_channel_case_when_1204.sql"
+          "market_channel_case_when_1218.sql"
         ],
         "status": "documented",
         "aliases": [
@@ -1296,7 +1296,7 @@
       {
         "id": "market_consultant:dashboards:lead_assign_plan_actual_valid_count",
         "source_path": "knowledge/dashboards/lead_assign_plan_actual_valid_count.md",
-        "sha256": "195b6258b7b760e8a1587b0ad3a038bd8b414f7bdd43c07ec96c0c2781815cdf",
+        "sha256": "4730fa12649313f88955159a6aafea114384d55213c98f7e6c38cd991e118bb6",
         "bytes": 6829,
         "title": "线索分配计划与实际有效量看板",
         "table_refs": [
@@ -1308,7 +1308,7 @@
         ],
         "raw_sql_refs": [
           "lead_assign_plan_actual_valid_count.sql",
-          "market_channel_case_when_1204.sql"
+          "market_channel_case_when_1218.sql"
         ],
         "status": "documented",
         "aliases": [
@@ -1401,7 +1401,7 @@
       {
         "id": "market_consultant:dashboards:market_consultant_conversion",
         "source_path": "knowledge/dashboards/market_consultant_conversion.md",
-        "sha256": "79185d5f3724ac84465fd0bb668dad50b8e2096df597bcac591fecae5b51e524",
+        "sha256": "ea7a1692dd22a5c3e05c4c64b77d3b427feaf7f2c1db3d0296e8332ca7662de0",
         "bytes": 13813,
         "title": "市场顾问转化看板",
         "table_refs": [
@@ -1415,7 +1415,7 @@
         ],
         "raw_sql_refs": [
           "data_center_market_2253.sql",
-          "market_channel_case_when_1204.sql"
+          "market_channel_case_when_1218.sql"
         ],
         "status": "documented",
         "aliases": [
@@ -1545,8 +1545,8 @@
       {
         "id": "market_consultant:dashboards:template_query_market_datasets",
         "source_path": "knowledge/dashboards/template_query_market_datasets.md",
-        "sha256": "fe248f40ce496e40827b34956be1a91db3af1554b65858815b402621cc355e62",
-        "bytes": 13014,
+        "sha256": "d14897e5cc0d5d8bc307baa4cb9126119b695bad7cfcd96a856aeaea029843f4",
+        "bytes": 12853,
         "title": "市场顾问部模板取数源 SQL 清单",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -1742,7 +1742,7 @@
       {
         "id": "market_consultant:governance:decision_tree",
         "source_path": "knowledge/decision_tree.md",
-        "sha256": "5a3d4b8bb266b4cead80e3b63f8d27070f657bbcdef1100d317d622f961c445a",
+        "sha256": "a01409064127790236eb35d1cf476c1942ef8dd15a1ed6a75995dfecb5b06187",
         "bytes": 14761,
         "title": "用户需求到知识库路由",
         "table_refs": [
@@ -1757,7 +1757,7 @@
           "data_center_market_2349.sql",
           "data_center_market_2688.sql",
           "data_center_market_2890.sql",
-          "market_channel_case_when_1204.sql"
+          "market_channel_case_when_1218.sql"
         ],
         "status": "documented",
         "aliases": [
@@ -1768,7 +1768,7 @@
       {
         "id": "market_consultant:governance:quick_reference",
         "source_path": "knowledge/quick_reference.md",
-        "sha256": "4bde143ce7b1f03d606707565c8b61fa1fc1e77e18d775b28371f9525ec82a8f",
+        "sha256": "efd4afbb6747e5bccc61c30a9eaad62fdee224e623ef53e1aa5f388c78fb9b80",
         "bytes": 11236,
         "title": "快速参考卡",
         "table_refs": [
@@ -1785,7 +1785,7 @@
         ],
         "raw_sql_refs": [
           "data_center_market_2688.sql",
-          "market_channel_case_when_1204.sql",
+          "market_channel_case_when_1218.sql",
           "template_query_market_finance_order_detail.sql"
         ],
         "status": "documented",
@@ -1885,7 +1885,7 @@
       {
         "id": "market_consultant:joins:table_relationships",
         "source_path": "knowledge/joins/table_relationships.md",
-        "sha256": "227e09c20c4b9d3f4f34197ab4b0b54ab206329ebfb6da49247ca3227b8d58a3",
+        "sha256": "87196dbaa050dc378de1784992a20918bc78b387de4995613016ca3da36d13d4",
         "bytes": 42036,
         "title": "表关系",
         "table_refs": [
@@ -1938,7 +1938,7 @@
           "data_center_market_2890.sql",
           "h_biz_line_department_conversion.sql",
           "lead_assign_plan_actual_valid_count.sql",
-          "market_channel_case_when_1204.sql",
+          "market_channel_case_when_1218.sql",
           "market_consultant_lead_conversion_attendance.sql",
           "outbound_call_process_dashboard.sql"
         ],
@@ -2123,8 +2123,8 @@
       {
         "id": "market_consultant:metrics:market_consultant_conversion_metrics",
         "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-        "sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
-        "bytes": 8557,
+        "sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
+        "bytes": 8566,
         "title": "市场顾问转化看板指标",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2135,7 +2135,7 @@
         ],
         "raw_sql_refs": [
           "data_center_market_2253.sql",
-          "market_channel_case_when_1204.sql"
+          "market_channel_case_when_1218.sql"
         ],
         "status": "pending_confirmation",
         "aliases": [
@@ -2240,8 +2240,8 @@
       {
         "id": "market_consultant:metrics:market_lead_time_conversion_finance_metrics",
         "source_path": "knowledge/metrics/market_lead_time_conversion_finance_metrics.md",
-        "sha256": "2af85c5313fb8a0c16ab077e91cdf7973c2733e338060588bdd725eac9c01a45",
-        "bytes": 7869,
+        "sha256": "f7cfecb8beba510718e2a3402783b2090b35b6c0a0c1fb93ffee42b5fe8477a3",
+        "bytes": 8152,
         "title": "线索分时间转化数据：财务流水同源口径",
         "table_refs": [
           "finance_dw.app_finance_performance_extend_details_hf"
@@ -2518,12 +2518,11 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2132",
         "source_path": "resources/raw_sql/data_center_market_2132.sql",
-        "sha256": "666cfe739ee7b582198faf8ae1a698a324c904714812f7078bda07047f0c8b2c",
-        "bytes": 62318,
+        "sha256": "8ea20aea6878bc21daa1545d8852ac406a30b2f4c07966a432fe9c9d0e15b203",
+        "bytes": 62700,
         "title": "data_center_market_2132",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
-          "service_dw.dm_crm_lead_stats_detail_hf",
           "service_dw.dwd_crm_assign_private_detail_hf",
           "service_dw.dws_service_user_learn_detail_hf",
           "temp_table.lvshuai01_daoke_1_6_t",
@@ -2538,8 +2537,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2253",
         "source_path": "resources/raw_sql/data_center_market_2253.sql",
-        "sha256": "0020e38fab78c51c8bd59a29d929bcf44ed138d99eb834690b15658ebe149aa8",
-        "bytes": 61009,
+        "sha256": "0a517af374dd6e57b04a08936c07a2c7b222f599a75c1efb52bdaa5f7d0cc9cc",
+        "bytes": 62178,
         "title": "data_center_market_2253",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2557,8 +2556,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2293",
         "source_path": "resources/raw_sql/data_center_market_2293.sql",
-        "sha256": "90d604f96f76f295f3d17933648a09e374c8c23874964ff85de8c27c67afd4fb",
-        "bytes": 99717,
+        "sha256": "83fa3ed6b3ec1c3e1e6dc8d9d2a9bc1146d3fd49da35f2a5a0f0cb98d89e0f10",
+        "bytes": 102449,
         "title": "data_center_market_2293",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2598,8 +2597,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2310",
         "source_path": "resources/raw_sql/data_center_market_2310.sql",
-        "sha256": "8f6b15755cd014e2b16fb7c4e0d2d61ef6083d9c16f5395177e9797a909d6640",
-        "bytes": 58974,
+        "sha256": "fbdef66cc0aad96ac632b890295668a108a28b170ed95e39df21e723071e2f52",
+        "bytes": 60143,
         "title": "data_center_market_2310",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2616,8 +2615,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2344",
         "source_path": "resources/raw_sql/data_center_market_2344.sql",
-        "sha256": "549bcb6a172a1aab8dd0eb8decfe7fb40941fe612bd36dac69e2d96eb02c2c8b",
-        "bytes": 153542,
+        "sha256": "140cb9dcc98307d044b235ecfb7b7ad8ec5178e3ced434e8d571b45c5dab2dff",
+        "bytes": 155943,
         "title": "data_center_market_2344",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2636,8 +2635,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2345",
         "source_path": "resources/raw_sql/data_center_market_2345.sql",
-        "sha256": "4737d9b7af013caf4020f035e6fbfda4604067d172716b133464b4430871ed04",
-        "bytes": 75381,
+        "sha256": "ddbd49a7ab8b690c1ce6a353fa2df0c77d7bd4e6c58ea3f4a63f984add50d5cc",
+        "bytes": 77130,
         "title": "data_center_market_2345",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2751,8 +2750,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2424",
         "source_path": "resources/raw_sql/data_center_market_2424.sql",
-        "sha256": "7d46bfd1121dc7f2e4222540b1ff5da13758399a2c9f717055c26b4e993c823b",
-        "bytes": 77868,
+        "sha256": "71db326280f9d4d045a030a4da4d274172b3be2e2fe83b92b9d7b4aa5a445684",
+        "bytes": 87886,
         "title": "data_center_market_2424",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2770,8 +2769,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2461",
         "source_path": "resources/raw_sql/data_center_market_2461.sql",
-        "sha256": "6ac6ab97ffd02be1b0d1c14ec051425d8cdcbc750bf30b4964544adbf688753b",
-        "bytes": 69755,
+        "sha256": "065ec293983a7e293d111dbedc84a1b0f4f1b7b817edee9871882eb83375b512",
+        "bytes": 70924,
         "title": "data_center_market_2461",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2795,8 +2794,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2623",
         "source_path": "resources/raw_sql/data_center_market_2623.sql",
-        "sha256": "daaea1e409871d45b6f8eac699421d04fd26b6cbd618e41ff3d5eb9b89c3655d",
-        "bytes": 68368,
+        "sha256": "a1dce11055485c6ee9bc62569ce8a3a72ef7ad1a849ff6a5a3ad108aedce4445",
+        "bytes": 69537,
         "title": "data_center_market_2623",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2836,8 +2835,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2634",
         "source_path": "resources/raw_sql/data_center_market_2634.sql",
-        "sha256": "dbe2f15d8cf39d7a737bb7876f357273de8567721586988ddbf1bae743237111",
-        "bytes": 71267,
+        "sha256": "1e9380af269cf73b80b0fe5bc4a17a4adbc5719f0f2e7c8114cd9d33ed8cd633",
+        "bytes": 72478,
         "title": "data_center_market_2634",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2887,8 +2886,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2683",
         "source_path": "resources/raw_sql/data_center_market_2683.sql",
-        "sha256": "b33b401664202054395b002f083fae7ed21ebfa8c4e3c559802652224c7f9269",
-        "bytes": 73882,
+        "sha256": "53241b759d11c6b82762280ca786fa1fcdf8b585eac90c9597dd064818594037",
+        "bytes": 75051,
         "title": "data_center_market_2683",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2912,8 +2911,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2688",
         "source_path": "resources/raw_sql/data_center_market_2688.sql",
-        "sha256": "5d864370b35fc6e1e83267c403b2d20944361d70b70d40a3fdc8c105f8e8abb9",
-        "bytes": 72173,
+        "sha256": "07b0ad10e33bcf935daa70fd785e65e73e6501d466c5938679fb89d5b23bebcc",
+        "bytes": 73342,
         "title": "data_center_market_2688",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -2985,8 +2984,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2774",
         "source_path": "resources/raw_sql/data_center_market_2774.sql",
-        "sha256": "b8d66cf11f4ff2f4e1685cec8a3541e36909c7f0ceef0d9b048f21ef7ce4138e",
-        "bytes": 69564,
+        "sha256": "1252c0c97f8c48b7ee0ab442a5bd2079563f616243b955075a8a68937b79c4ce",
+        "bytes": 70733,
         "title": "data_center_market_2774",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3002,8 +3001,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2809",
         "source_path": "resources/raw_sql/data_center_market_2809.sql",
-        "sha256": "ba914452d4447019c1959f849618abc6d7ef6b30a210527fb4acf975d2266acf",
-        "bytes": 68817,
+        "sha256": "422886a6c13963e392345b42a40abce777f4c0b724d7e67153a62466dce75ea0",
+        "bytes": 69986,
         "title": "data_center_market_2809",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3018,8 +3017,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2812",
         "source_path": "resources/raw_sql/data_center_market_2812.sql",
-        "sha256": "8d95751e4b247599e693d6909e24a5074e68e5b6055bf2f5ea61832e74009a8d",
-        "bytes": 55892,
+        "sha256": "2aead5571b38626222019a508e09eb675aea6c9bf8e408ac1b5f7cd8571c0dac",
+        "bytes": 57061,
         "title": "data_center_market_2812",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df"
@@ -3033,8 +3032,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2836",
         "source_path": "resources/raw_sql/data_center_market_2836.sql",
-        "sha256": "1c51a86ead997ec072788fe26e6b699b6f5fe599ea7aadec96e79e898e180546",
-        "bytes": 63238,
+        "sha256": "ec5624475f2883474a22c03b3d3f6e116eb7fad06350f06336c2b0b5cd0f4cbc",
+        "bytes": 64407,
         "title": "data_center_market_2836",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3079,8 +3078,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2883",
         "source_path": "resources/raw_sql/data_center_market_2883.sql",
-        "sha256": "e21cb3a69a045ec7615e26a7fec696484e062b4643db5a68309453e5396a7fc6",
-        "bytes": 70203,
+        "sha256": "287946ae8a482d96386b1bdce0613387eb446fda768b8bf2e8a907ecc359b4dd",
+        "bytes": 71372,
         "title": "data_center_market_2883",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3099,8 +3098,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2885",
         "source_path": "resources/raw_sql/data_center_market_2885.sql",
-        "sha256": "b61a97e25b4b48adcd06d93fc2cbc587237a9287121fb38835f46f48d839f942",
-        "bytes": 64175,
+        "sha256": "bf06f73bfd7026b2a24fc0345f732a3d08352ee567b592c95ca6e813aec61c14",
+        "bytes": 65344,
         "title": "data_center_market_2885",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3116,8 +3115,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2886",
         "source_path": "resources/raw_sql/data_center_market_2886.sql",
-        "sha256": "3b8e50893659027b8ff6d8f71a81e5cb475b3b18b35cd86d3f82b4cc53bb035c",
-        "bytes": 58927,
+        "sha256": "a358cea8412c8705288a8c28aa54deac50451dca5234b53b86ff8878fa5eea86",
+        "bytes": 60096,
         "title": "data_center_market_2886",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df"
@@ -3131,8 +3130,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_2890",
         "source_path": "resources/raw_sql/data_center_market_2890.sql",
-        "sha256": "9a06ba27a03bf58e4af0796de0190d71557f8206412c50f00f63ba33a306bcf8",
-        "bytes": 61926,
+        "sha256": "c7e95f680a491258d6245ba39a21514b97f72b09e416726b3583cfe84cd2c1f5",
+        "bytes": 63095,
         "title": "data_center_market_2890",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df"
@@ -3146,8 +3145,8 @@
       {
         "id": "market_consultant:raw_sql:data_center_market_3039",
         "source_path": "resources/raw_sql/data_center_market_3039.sql",
-        "sha256": "7faba10cd386efdc0d1a5bc91f43781021f37ba72fcfb0dde01d80d50c5a89e8",
-        "bytes": 84156,
+        "sha256": "c900443bf8c8215e3f2dfd7fa288fe6a4980d17d8d0cef5b0313f758c0388369",
+        "bytes": 85325,
         "title": "data_center_market_3039",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3252,16 +3251,16 @@
         ]
       },
       {
-        "id": "market_consultant:raw_sql:market_channel_case_when_1204",
-        "source_path": "resources/raw_sql/market_channel_case_when_1204.sql",
-        "sha256": "556708e4b567c0662c5fee81d7116b38318d337df3e9268e6b8ddf0f56380e6c",
-        "bytes": 48784,
-        "title": "market_channel_case_when_1204",
+        "id": "market_consultant:raw_sql:market_channel_case_when_1218",
+        "source_path": "resources/raw_sql/market_channel_case_when_1218.sql",
+        "sha256": "2ed1a7ba64cae9937fd7cc8947ae1b1940c556a608a6bdcb29d2dd1563c7ccef",
+        "bytes": 49954,
+        "title": "market_channel_case_when_1218",
         "table_refs": [],
         "raw_sql_refs": [],
         "status": "documented",
         "aliases": [
-          "market_channel_case_when_1204"
+          "market_channel_case_when_1218"
         ]
       },
       {
@@ -3455,8 +3454,8 @@
       {
         "id": "market_consultant:raw_sql:template_query_market_finance_order_detail",
         "source_path": "resources/raw_sql/template_query_market_finance_order_detail.sql",
-        "sha256": "e04af9184a11a8b3627214734ae32c1d962d53d03e1daa553fd6d3253403c64f",
-        "bytes": 57096,
+        "sha256": "9509e341ca26e066465a5e5c09b74035adf95e7e3c4cd9a03b4afd9e544cc414",
+        "bytes": 58265,
         "title": "template_query_market_finance_order_detail",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3471,8 +3470,8 @@
       {
         "id": "market_consultant:raw_sql:template_query_market_mantou_order_detail_trade_time",
         "source_path": "resources/raw_sql/template_query_market_mantou_order_detail_trade_time.sql",
-        "sha256": "844cfdb352b242842ff3afecf5e49e36a6f924f5cac43e554d4b1578bfefc333",
-        "bytes": 76460,
+        "sha256": "979f10a42007350e45c9d50dfe6f4d50c9393ae19de862c4d4a79b4b47f62e74",
+        "bytes": 78147,
         "title": "template_query_market_mantou_order_detail_trade_time",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3525,8 +3524,8 @@
       {
         "id": "market_consultant:raw_sql:template_query_market_wide",
         "source_path": "resources/raw_sql/template_query_market_wide.sql",
-        "sha256": "dfcaad21fc30d4159d57f6c497021a222490629ccbb732184c0c6e7d05fb91df",
-        "bytes": 56268,
+        "sha256": "b38369975e5fb37cea601619c03002455a295cfbbe4710603386d4b0f1b5631c",
+        "bytes": 55891,
         "title": "template_query_market_wide",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3539,7 +3538,6 @@
           "service_dw.app_h_crm_lead_employee_workload_detail_hf",
           "service_dw.app_h_crm_lead_task_process_info_detail_hf",
           "service_dw.app_user_attribute_label_gaia_wide_df",
-          "service_dw.dm_crm_lead_stats_detail_hf",
           "service_dw.dwd_crm_assign_private_detail_hf",
           "service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf",
           "service_dw.dws_service_user_learn_detail_hf",
@@ -3555,8 +3553,8 @@
       {
         "id": "market_consultant:raw_sql:template_query_market_wide_analysis",
         "source_path": "resources/raw_sql/template_query_market_wide_analysis.sql",
-        "sha256": "67e7e37bd18a4cb996280dff3c83f2d59d11dbd1c9170d61996850d9af13d382",
-        "bytes": 84136,
+        "sha256": "86213a5883ef5620f524dfe50ea237ca6de4742fbf7d694dec6fbf18ee885278",
+        "bytes": 78061,
         "title": "template_query_market_wide_analysis",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3582,7 +3580,7 @@
       {
         "id": "market_consultant:reverse_index:field_to_metrics",
         "source_path": "knowledge/reverse_index/field_to_metrics.md",
-        "sha256": "b0f746e9c9d1a738500b1bb9590034fac26eeef78a0a276b59d6dd498c7e1d1c",
+        "sha256": "303a927b7f2dba786a8a8cc02b7af8bae09a6339c6efdbbefc92884aad0d6324",
         "bytes": 167341,
         "title": "字段到指标反向索引",
         "table_refs": [],
@@ -3602,7 +3600,7 @@
           "data_center_market_2809.sql",
           "h_biz_line_department_conversion.sql",
           "lead_assign_plan_actual_valid_count.sql",
-          "market_channel_case_when_1204.sql",
+          "market_channel_case_when_1218.sql",
           "market_class_order_detail_20260718.sql",
           "market_class_order_registration_type_20260718.sql",
           "market_consultant_lead_conversion_attendance.sql",
@@ -3620,8 +3618,8 @@
       {
         "id": "market_consultant:reverse_index:join_risk_index",
         "source_path": "knowledge/reverse_index/join_risk_index.md",
-        "sha256": "93da3c27c8b4fb3c9a64346bd8a802b30193bcb22c8b2c3039e96dbb4f36ccff",
-        "bytes": 92684,
+        "sha256": "89acc8bcb073e0f1d3650889cb7d14f488520b8e6217b19feb3382f892313595",
+        "bytes": 95178,
         "title": "JOIN 与结果异常风险索引",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3662,7 +3660,7 @@
       {
         "id": "market_consultant:reverse_index:metric_to_raw_sql",
         "source_path": "knowledge/reverse_index/metric_to_raw_sql.md",
-        "sha256": "63ca48f07490bbb58bc1741ca4bfca6974731b2aa93643eecbc6eab3f6b56dd4",
+        "sha256": "964b3b12e7db9e9eae89121959ce228d22039391803ff39d85aa419e3a44b7db",
         "bytes": 6151,
         "title": "指标到 raw SQL 反向索引",
         "table_refs": [
@@ -3704,7 +3702,7 @@
           "data_center_market_2809.sql",
           "h_biz_line_department_conversion.sql",
           "lead_assign_plan_actual_valid_count.sql",
-          "market_channel_case_when_1204.sql",
+          "market_channel_case_when_1218.sql",
           "market_class_order_detail_20260718.sql",
           "market_class_order_registration_type_20260718.sql",
           "market_consultant_lead_conversion_attendance.sql",
@@ -3722,7 +3720,7 @@
       {
         "id": "market_consultant:reverse_index:table_to_dashboards",
         "source_path": "knowledge/reverse_index/table_to_dashboards.md",
-        "sha256": "0ab1b867fd3e7e741f06bf4e333a20aa792efd9e6764aacdad552ddb1618b613",
+        "sha256": "13f836017fe2a5f8914c7463f30ea02eee4ca2ee643ca0c06c26e28810d81efc",
         "bytes": 22095,
         "title": "表到看板反向索引",
         "table_refs": [
@@ -3769,7 +3767,7 @@
           "h_biz_line_department_conversion.sql",
           "lead_assign_plan_actual_valid_count.sql",
           "market_channel_case_when_0726_legacy.sql",
-          "market_channel_case_when_1204.sql",
+          "market_channel_case_when_1218.sql",
           "market_consultant_lead_conversion_attendance.sql",
           "outbound_call_process_dashboard.sql",
           "template_query_market_employee_org.sql",
@@ -3822,8 +3820,8 @@
       {
         "id": "market_consultant:sql_patterns:channel_mapping_case_when",
         "source_path": "knowledge/sql_patterns/channel_mapping_case_when.md",
-        "sha256": "47c4265e80680a42b5f05f82d59158b9b6edd2b0b9299efb86929e78092dd231",
-        "bytes": 69852,
+        "sha256": "0977c12145b517ac524532ba454c0612f679dff24767d4cf666640d1870da393",
+        "bytes": 75557,
         "title": "渠道 CASE 映射口径",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -3831,7 +3829,7 @@
           "temp_table.lvshuai01_daoke_1_6_t"
         ],
         "raw_sql_refs": [
-          "market_channel_case_when_1204.sql"
+          "market_channel_case_when_1218.sql"
         ],
         "status": "documented",
         "aliases": [
@@ -3870,7 +3868,7 @@
       {
         "id": "market_consultant:sql_patterns:dashboard_query_patterns",
         "source_path": "knowledge/sql_patterns/dashboard_query_patterns.md",
-        "sha256": "12e7edb9a6091fb333dafb8a4ea44905f2635d91f474bb33a63af7fa0881da1f",
+        "sha256": "d9ed0f1ce00591e109b592d2781dfd458bb742966cb522154ef30fe690dca651",
         "bytes": 23241,
         "title": "看板型 SQL 模板",
         "table_refs": [
@@ -3890,7 +3888,7 @@
         "raw_sql_refs": [
           "data_center_market_2293.sql",
           "data_center_market_2683.sql",
-          "market_channel_case_when_1204.sql",
+          "market_channel_case_when_1218.sql",
           "outbound_call_process_dashboard.sql"
         ],
         "status": "pending_confirmation",
@@ -3994,12 +3992,12 @@
       {
         "id": "market_consultant:sql_patterns:market_template_channel_case_bytecode_optimization",
         "source_path": "knowledge/sql_patterns/market_template_channel_case_bytecode_optimization.md",
-        "sha256": "ffc0979641e6c5c4145455a1caecbdd3773895f017547597cc48c9f74527b945",
-        "bytes": 16316,
+        "sha256": "abc2d78a9b6874e3b854fc5af4203f7ff43737bb56bb21b5ab5840f9063b89c9",
+        "bytes": 17335,
         "title": "市场顾问部模板渠道 CASE 编译性能优化",
         "table_refs": [],
         "raw_sql_refs": [
-          "market_channel_case_when_1204.sql",
+          "market_channel_case_when_1218.sql",
           "template_query_market_multi_subject_order_user.sql",
           "template_query_market_wide.sql"
         ],
@@ -4068,8 +4066,8 @@
       {
         "id": "market_consultant:sql_patterns:template_query_market_wide_reading_guide",
         "source_path": "knowledge/sql_patterns/template_query_market_wide_reading_guide.md",
-        "sha256": "0768674c69f1231c702747ec2a05f7b816083ef3bafa3c9619b09cc0e2b7f131",
-        "bytes": 10141,
+        "sha256": "e9f8a50d74e8adf45e4a6a480d7bb0bdce618d1136c6a68ea136f1ecb560102c",
+        "bytes": 10137,
         "title": "AI分析市场顾问部宽表历史SQL阅读指南",
         "table_refs": [
           "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -4191,7 +4189,7 @@
       {
         "id": "market_consultant:tables:bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
         "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-        "sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d",
+        "sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6",
         "bytes": 45379,
         "title": "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
         "table_refs": [
@@ -4201,7 +4199,7 @@
         ],
         "raw_sql_refs": [
           "data_center_market_2253.sql",
-          "market_channel_case_when_1204.sql"
+          "market_channel_case_when_1218.sql"
         ],
         "status": "pending_confirmation",
         "table_name": "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
@@ -4488,14 +4486,14 @@
       {
         "id": "market_consultant:tables:gaotu_hl.ods_mkt_h_channel_group_df",
         "source_path": "knowledge/tables/gaotu_hl.ods_mkt_h_channel_group_df.md",
-        "sha256": "8a6682ca568cf122aaf54838ee05bac6b5aa6c772756cf5d89da4b6e3777160c",
+        "sha256": "410acebf11c52426479518d287cd7604b24084a28095b955a539cc2bac35d2f0",
         "bytes": 3284,
         "title": "gaotu_hl.ods_mkt_h_channel_group_df",
         "table_refs": [
           "gaotu_hl.ods_mkt_h_channel_group_df"
         ],
         "raw_sql_refs": [
-          "market_channel_case_when_1204.sql"
+          "market_channel_case_when_1218.sql"
         ],
         "status": "documented",
         "table_name": "gaotu_hl.ods_mkt_h_channel_group_df",
@@ -4609,7 +4607,7 @@
       {
         "id": "market_consultant:tables:service_dw.dim_crm_assign_rule_lead_detail_hf",
         "source_path": "knowledge/tables/service_dw.dim_crm_assign_rule_lead_detail_hf.md",
-        "sha256": "ec4af97d220e7f8a2657dde04e8aa420ca577e1ec89200ab21b1fee8c11f9ded",
+        "sha256": "8bb9fa8d258e47fa9a93c3ccc0a66531b107aa3eecf9f0e5ffbb2ecf1db9e931",
         "bytes": 5153,
         "title": "service_dw.dim_crm_assign_rule_lead_detail_hf",
         "table_refs": [
@@ -4977,8 +4975,8 @@
       {
         "id": "market_consultant:update_log:changelog",
         "source_path": "knowledge/update_log/changelog.md",
-        "sha256": "7db1809086cddbef4b73dce9ff9c61ead56c7b49213f2130d46c2f53d42972e7",
-        "bytes": 236807,
+        "sha256": "09ded3d76b97b8273ccaa5e3018a21e7f233d0f6f7e6136307cad6fd20dd420f",
+        "bytes": 242518,
         "title": "更新记录",
         "table_refs": [
           "bdg_ba.app_crm_trace_lead_full_link_data_hf",
@@ -5559,10 +5557,8 @@
         "knowledge/sql_patterns/template_query_market_wide_reading_guide.md",
         "knowledge/tables/bdg_ba.dim_crm_lead_info_hf.md",
         "knowledge/tables/service_dw.dm_crm_lead_stats_detail_hf.md",
-        "resources/raw_sql/data_center_market_2132.sql",
         "resources/raw_sql/market_consultant_lead_conversion_attendance.sql",
-        "resources/raw_sql/outbound_call_process_dashboard.sql",
-        "resources/raw_sql/template_query_market_wide.sql"
+        "resources/raw_sql/outbound_call_process_dashboard.sql"
       ],
       "service_dw.dm_crm_trace_lead_full_link_data_hf": [
         "knowledge/01_table_index.md",
@@ -6238,7 +6234,7 @@
       "market_channel_case_when_0726_legacy.sql": [
         "knowledge/reverse_index/table_to_dashboards.md"
       ],
-      "market_channel_case_when_1204.sql": [
+      "market_channel_case_when_1218.sql": [
         "knowledge/dashboards/h_biz_line_department_conversion.md",
         "knowledge/dashboards/lead_assign_plan_actual_valid_count.md",
         "knowledge/dashboards/market_consultant_conversion.md",
@@ -6626,25 +6622,25 @@
     },
     {
       "source_path": "knowledge/dashboards/consultant_sales_ranking_evaluation.md",
-      "sha256": "ac4af6741e228592eec20e2f12ac478c4ce964290954e15d29c5b09cdb165434",
+      "sha256": "7fdc4cd14e9b0d62b46fb059f59aba13e77286eca9d1734a42d2162c9c2e4180",
       "bytes": 14719,
       "category": "dashboards"
     },
     {
       "source_path": "knowledge/dashboards/data_center_market_datasets.md",
-      "sha256": "4e7a13780f5e0d9244b0f8d83b0a3319f1645627e5fa9480ef043b2992fdac1d",
-      "bytes": 15641,
+      "sha256": "70536860b145b9b63472b431136e7f93486228da12bc3b89c8c414d45c721340",
+      "bytes": 15591,
       "category": "dashboards"
     },
     {
       "source_path": "knowledge/dashboards/h_biz_line_department_conversion.md",
-      "sha256": "704477945e3609500f23ea68bf9afe7a287c45674effe20a9de789c3944cda57",
+      "sha256": "165605b8a563369a8c415fc9b3f5fa9adb26d6c885776e23f6f0730142d310e9",
       "bytes": 11129,
       "category": "dashboards"
     },
     {
       "source_path": "knowledge/dashboards/lead_assign_plan_actual_valid_count.md",
-      "sha256": "195b6258b7b760e8a1587b0ad3a038bd8b414f7bdd43c07ec96c0c2781815cdf",
+      "sha256": "4730fa12649313f88955159a6aafea114384d55213c98f7e6c38cd991e118bb6",
       "bytes": 6829,
       "category": "dashboards"
     },
@@ -6674,7 +6670,7 @@
     },
     {
       "source_path": "knowledge/dashboards/market_consultant_conversion.md",
-      "sha256": "79185d5f3724ac84465fd0bb668dad50b8e2096df597bcac591fecae5b51e524",
+      "sha256": "ea7a1692dd22a5c3e05c4c64b77d3b427feaf7f2c1db3d0296e8332ca7662de0",
       "bytes": 13813,
       "category": "dashboards"
     },
@@ -6716,8 +6712,8 @@
     },
     {
       "source_path": "knowledge/dashboards/template_query_market_datasets.md",
-      "sha256": "fe248f40ce496e40827b34956be1a91db3af1554b65858815b402621cc355e62",
-      "bytes": 13014,
+      "sha256": "d14897e5cc0d5d8bc307baa4cb9126119b695bad7cfcd96a856aeaea029843f4",
+      "bytes": 12853,
       "category": "dashboards"
     },
     {
@@ -6728,7 +6724,7 @@
     },
     {
       "source_path": "knowledge/decision_tree.md",
-      "sha256": "5a3d4b8bb266b4cead80e3b63f8d27070f657bbcdef1100d317d622f961c445a",
+      "sha256": "a01409064127790236eb35d1cf476c1942ef8dd15a1ed6a75995dfecb5b06187",
       "bytes": 14761,
       "category": "governance"
     },
@@ -6746,7 +6742,7 @@
     },
     {
       "source_path": "knowledge/joins/table_relationships.md",
-      "sha256": "227e09c20c4b9d3f4f34197ab4b0b54ab206329ebfb6da49247ca3227b8d58a3",
+      "sha256": "87196dbaa050dc378de1784992a20918bc78b387de4995613016ca3da36d13d4",
       "bytes": 42036,
       "category": "joins"
     },
@@ -6806,8 +6802,8 @@
     },
     {
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
-      "sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
-      "bytes": 8557,
+      "sha256": "082493221424a71a3dfed24c3bd7e2e758ac93dc7e060e46bbb169e28b66384e",
+      "bytes": 8566,
       "category": "metrics"
     },
     {
@@ -6836,8 +6832,8 @@
     },
     {
       "source_path": "knowledge/metrics/market_lead_time_conversion_finance_metrics.md",
-      "sha256": "2af85c5313fb8a0c16ab077e91cdf7973c2733e338060588bdd725eac9c01a45",
-      "bytes": 7869,
+      "sha256": "f7cfecb8beba510718e2a3402783b2090b35b6c0a0c1fb93ffee42b5fe8477a3",
+      "bytes": 8152,
       "category": "metrics"
     },
     {
@@ -6884,31 +6880,31 @@
     },
     {
       "source_path": "knowledge/quick_reference.md",
-      "sha256": "4bde143ce7b1f03d606707565c8b61fa1fc1e77e18d775b28371f9525ec82a8f",
+      "sha256": "efd4afbb6747e5bccc61c30a9eaad62fdee224e623ef53e1aa5f388c78fb9b80",
       "bytes": 11236,
       "category": "governance"
     },
     {
       "source_path": "knowledge/reverse_index/field_to_metrics.md",
-      "sha256": "b0f746e9c9d1a738500b1bb9590034fac26eeef78a0a276b59d6dd498c7e1d1c",
+      "sha256": "303a927b7f2dba786a8a8cc02b7af8bae09a6339c6efdbbefc92884aad0d6324",
       "bytes": 167341,
       "category": "reverse_index"
     },
     {
       "source_path": "knowledge/reverse_index/join_risk_index.md",
-      "sha256": "93da3c27c8b4fb3c9a64346bd8a802b30193bcb22c8b2c3039e96dbb4f36ccff",
-      "bytes": 92684,
+      "sha256": "89acc8bcb073e0f1d3650889cb7d14f488520b8e6217b19feb3382f892313595",
+      "bytes": 95178,
       "category": "reverse_index"
     },
     {
       "source_path": "knowledge/reverse_index/metric_to_raw_sql.md",
-      "sha256": "63ca48f07490bbb58bc1741ca4bfca6974731b2aa93643eecbc6eab3f6b56dd4",
+      "sha256": "964b3b12e7db9e9eae89121959ce228d22039391803ff39d85aa419e3a44b7db",
       "bytes": 6151,
       "category": "reverse_index"
     },
     {
       "source_path": "knowledge/reverse_index/table_to_dashboards.md",
-      "sha256": "0ab1b867fd3e7e741f06bf4e333a20aa792efd9e6764aacdad552ddb1618b613",
+      "sha256": "13f836017fe2a5f8914c7463f30ea02eee4ca2ee643ca0c06c26e28810d81efc",
       "bytes": 22095,
       "category": "reverse_index"
     },
@@ -6926,8 +6922,8 @@
     },
     {
       "source_path": "knowledge/sql_patterns/channel_mapping_case_when.md",
-      "sha256": "47c4265e80680a42b5f05f82d59158b9b6edd2b0b9299efb86929e78092dd231",
-      "bytes": 69852,
+      "sha256": "0977c12145b517ac524532ba454c0612f679dff24767d4cf666640d1870da393",
+      "bytes": 75557,
       "category": "sql_patterns"
     },
     {
@@ -6944,7 +6940,7 @@
     },
     {
       "source_path": "knowledge/sql_patterns/dashboard_query_patterns.md",
-      "sha256": "12e7edb9a6091fb333dafb8a4ea44905f2635d91f474bb33a63af7fa0881da1f",
+      "sha256": "d9ed0f1ce00591e109b592d2781dfd458bb742966cb522154ef30fe690dca651",
       "bytes": 23241,
       "category": "sql_patterns"
     },
@@ -6986,8 +6982,8 @@
     },
     {
       "source_path": "knowledge/sql_patterns/market_template_channel_case_bytecode_optimization.md",
-      "sha256": "ffc0979641e6c5c4145455a1caecbdd3773895f017547597cc48c9f74527b945",
-      "bytes": 16316,
+      "sha256": "abc2d78a9b6874e3b854fc5af4203f7ff43737bb56bb21b5ab5840f9063b89c9",
+      "bytes": 17335,
       "category": "sql_patterns"
     },
     {
@@ -7010,8 +7006,8 @@
     },
     {
       "source_path": "knowledge/sql_patterns/template_query_market_wide_reading_guide.md",
-      "sha256": "0768674c69f1231c702747ec2a05f7b816083ef3bafa3c9619b09cc0e2b7f131",
-      "bytes": 10141,
+      "sha256": "e9f8a50d74e8adf45e4a6a480d7bb0bdce618d1136c6a68ea136f1ecb560102c",
+      "bytes": 10137,
       "category": "sql_patterns"
     },
     {
@@ -7052,7 +7048,7 @@
     },
     {
       "source_path": "knowledge/tables/bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df.md",
-      "sha256": "e51a3941e1c79482e471980c49abdc595b73ee3d092c8ac38f60aff05eddc05d",
+      "sha256": "d527319e85e6fbaac02cff1e6458d0ab9358cb32a38a92e0f639a7f2cbcc21b6",
       "bytes": 45379,
       "category": "tables"
     },
@@ -7154,7 +7150,7 @@
     },
     {
       "source_path": "knowledge/tables/gaotu_hl.ods_mkt_h_channel_group_df.md",
-      "sha256": "8a6682ca568cf122aaf54838ee05bac6b5aa6c772756cf5d89da4b6e3777160c",
+      "sha256": "410acebf11c52426479518d287cd7604b24084a28095b955a539cc2bac35d2f0",
       "bytes": 3284,
       "category": "tables"
     },
@@ -7196,7 +7192,7 @@
     },
     {
       "source_path": "knowledge/tables/service_dw.dim_crm_assign_rule_lead_detail_hf.md",
-      "sha256": "ec4af97d220e7f8a2657dde04e8aa420ca577e1ec89200ab21b1fee8c11f9ded",
+      "sha256": "8bb9fa8d258e47fa9a93c3ccc0a66531b107aa3eecf9f0e5ffbb2ecf1db9e931",
       "bytes": 5153,
       "category": "tables"
     },
@@ -7328,8 +7324,8 @@
     },
     {
       "source_path": "knowledge/update_log/changelog.md",
-      "sha256": "7db1809086cddbef4b73dce9ff9c61ead56c7b49213f2130d46c2f53d42972e7",
-      "bytes": 236807,
+      "sha256": "09ded3d76b97b8273ccaa5e3018a21e7f233d0f6f7e6136307cad6fd20dd420f",
+      "bytes": 242518,
       "category": "update_log"
     },
     {
@@ -7370,20 +7366,20 @@
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2132.sql",
-      "sha256": "666cfe739ee7b582198faf8ae1a698a324c904714812f7078bda07047f0c8b2c",
-      "bytes": 62318,
+      "sha256": "8ea20aea6878bc21daa1545d8852ac406a30b2f4c07966a432fe9c9d0e15b203",
+      "bytes": 62700,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2253.sql",
-      "sha256": "0020e38fab78c51c8bd59a29d929bcf44ed138d99eb834690b15658ebe149aa8",
-      "bytes": 61009,
+      "sha256": "0a517af374dd6e57b04a08936c07a2c7b222f599a75c1efb52bdaa5f7d0cc9cc",
+      "bytes": 62178,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2293.sql",
-      "sha256": "90d604f96f76f295f3d17933648a09e374c8c23874964ff85de8c27c67afd4fb",
-      "bytes": 99717,
+      "sha256": "83fa3ed6b3ec1c3e1e6dc8d9d2a9bc1146d3fd49da35f2a5a0f0cb98d89e0f10",
+      "bytes": 102449,
       "category": "raw_sql"
     },
     {
@@ -7394,20 +7390,20 @@
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2310.sql",
-      "sha256": "8f6b15755cd014e2b16fb7c4e0d2d61ef6083d9c16f5395177e9797a909d6640",
-      "bytes": 58974,
+      "sha256": "fbdef66cc0aad96ac632b890295668a108a28b170ed95e39df21e723071e2f52",
+      "bytes": 60143,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2344.sql",
-      "sha256": "549bcb6a172a1aab8dd0eb8decfe7fb40941fe612bd36dac69e2d96eb02c2c8b",
-      "bytes": 153542,
+      "sha256": "140cb9dcc98307d044b235ecfb7b7ad8ec5178e3ced434e8d571b45c5dab2dff",
+      "bytes": 155943,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2345.sql",
-      "sha256": "4737d9b7af013caf4020f035e6fbfda4604067d172716b133464b4430871ed04",
-      "bytes": 75381,
+      "sha256": "ddbd49a7ab8b690c1ce6a353fa2df0c77d7bd4e6c58ea3f4a63f984add50d5cc",
+      "bytes": 77130,
       "category": "raw_sql"
     },
     {
@@ -7442,20 +7438,20 @@
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2424.sql",
-      "sha256": "7d46bfd1121dc7f2e4222540b1ff5da13758399a2c9f717055c26b4e993c823b",
-      "bytes": 77868,
+      "sha256": "71db326280f9d4d045a030a4da4d274172b3be2e2fe83b92b9d7b4aa5a445684",
+      "bytes": 87886,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2461.sql",
-      "sha256": "6ac6ab97ffd02be1b0d1c14ec051425d8cdcbc750bf30b4964544adbf688753b",
-      "bytes": 69755,
+      "sha256": "065ec293983a7e293d111dbedc84a1b0f4f1b7b817edee9871882eb83375b512",
+      "bytes": 70924,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2623.sql",
-      "sha256": "daaea1e409871d45b6f8eac699421d04fd26b6cbd618e41ff3d5eb9b89c3655d",
-      "bytes": 68368,
+      "sha256": "a1dce11055485c6ee9bc62569ce8a3a72ef7ad1a849ff6a5a3ad108aedce4445",
+      "bytes": 69537,
       "category": "raw_sql"
     },
     {
@@ -7466,8 +7462,8 @@
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2634.sql",
-      "sha256": "dbe2f15d8cf39d7a737bb7876f357273de8567721586988ddbf1bae743237111",
-      "bytes": 71267,
+      "sha256": "1e9380af269cf73b80b0fe5bc4a17a4adbc5719f0f2e7c8114cd9d33ed8cd633",
+      "bytes": 72478,
       "category": "raw_sql"
     },
     {
@@ -7484,14 +7480,14 @@
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2683.sql",
-      "sha256": "b33b401664202054395b002f083fae7ed21ebfa8c4e3c559802652224c7f9269",
-      "bytes": 73882,
+      "sha256": "53241b759d11c6b82762280ca786fa1fcdf8b585eac90c9597dd064818594037",
+      "bytes": 75051,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2688.sql",
-      "sha256": "5d864370b35fc6e1e83267c403b2d20944361d70b70d40a3fdc8c105f8e8abb9",
-      "bytes": 72173,
+      "sha256": "07b0ad10e33bcf935daa70fd785e65e73e6501d466c5938679fb89d5b23bebcc",
+      "bytes": 73342,
       "category": "raw_sql"
     },
     {
@@ -7514,26 +7510,26 @@
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2774.sql",
-      "sha256": "b8d66cf11f4ff2f4e1685cec8a3541e36909c7f0ceef0d9b048f21ef7ce4138e",
-      "bytes": 69564,
+      "sha256": "1252c0c97f8c48b7ee0ab442a5bd2079563f616243b955075a8a68937b79c4ce",
+      "bytes": 70733,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2809.sql",
-      "sha256": "ba914452d4447019c1959f849618abc6d7ef6b30a210527fb4acf975d2266acf",
-      "bytes": 68817,
+      "sha256": "422886a6c13963e392345b42a40abce777f4c0b724d7e67153a62466dce75ea0",
+      "bytes": 69986,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2812.sql",
-      "sha256": "8d95751e4b247599e693d6909e24a5074e68e5b6055bf2f5ea61832e74009a8d",
-      "bytes": 55892,
+      "sha256": "2aead5571b38626222019a508e09eb675aea6c9bf8e408ac1b5f7cd8571c0dac",
+      "bytes": 57061,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2836.sql",
-      "sha256": "1c51a86ead997ec072788fe26e6b699b6f5fe599ea7aadec96e79e898e180546",
-      "bytes": 63238,
+      "sha256": "ec5624475f2883474a22c03b3d3f6e116eb7fad06350f06336c2b0b5cd0f4cbc",
+      "bytes": 64407,
       "category": "raw_sql"
     },
     {
@@ -7550,32 +7546,32 @@
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2883.sql",
-      "sha256": "e21cb3a69a045ec7615e26a7fec696484e062b4643db5a68309453e5396a7fc6",
-      "bytes": 70203,
+      "sha256": "287946ae8a482d96386b1bdce0613387eb446fda768b8bf2e8a907ecc359b4dd",
+      "bytes": 71372,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2885.sql",
-      "sha256": "b61a97e25b4b48adcd06d93fc2cbc587237a9287121fb38835f46f48d839f942",
-      "bytes": 64175,
+      "sha256": "bf06f73bfd7026b2a24fc0345f732a3d08352ee567b592c95ca6e813aec61c14",
+      "bytes": 65344,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2886.sql",
-      "sha256": "3b8e50893659027b8ff6d8f71a81e5cb475b3b18b35cd86d3f82b4cc53bb035c",
-      "bytes": 58927,
+      "sha256": "a358cea8412c8705288a8c28aa54deac50451dca5234b53b86ff8878fa5eea86",
+      "bytes": 60096,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_2890.sql",
-      "sha256": "9a06ba27a03bf58e4af0796de0190d71557f8206412c50f00f63ba33a306bcf8",
-      "bytes": 61926,
+      "sha256": "c7e95f680a491258d6245ba39a21514b97f72b09e416726b3583cfe84cd2c1f5",
+      "bytes": 63095,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/data_center_market_3039.sql",
-      "sha256": "7faba10cd386efdc0d1a5bc91f43781021f37ba72fcfb0dde01d80d50c5a89e8",
-      "bytes": 84156,
+      "sha256": "c900443bf8c8215e3f2dfd7fa288fe6a4980d17d8d0cef5b0313f758c0388369",
+      "bytes": 85325,
       "category": "raw_sql"
     },
     {
@@ -7609,9 +7605,9 @@
       "category": "raw_sql"
     },
     {
-      "source_path": "resources/raw_sql/market_channel_case_when_1204.sql",
-      "sha256": "556708e4b567c0662c5fee81d7116b38318d337df3e9268e6b8ddf0f56380e6c",
-      "bytes": 48784,
+      "source_path": "resources/raw_sql/market_channel_case_when_1218.sql",
+      "sha256": "2ed1a7ba64cae9937fd7cc8947ae1b1940c556a608a6bdcb29d2dd1563c7ccef",
+      "bytes": 49954,
       "category": "raw_sql"
     },
     {
@@ -7682,14 +7678,14 @@
     },
     {
       "source_path": "resources/raw_sql/template_query_market_finance_order_detail.sql",
-      "sha256": "e04af9184a11a8b3627214734ae32c1d962d53d03e1daa553fd6d3253403c64f",
-      "bytes": 57096,
+      "sha256": "9509e341ca26e066465a5e5c09b74035adf95e7e3c4cd9a03b4afd9e544cc414",
+      "bytes": 58265,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/template_query_market_mantou_order_detail_trade_time.sql",
-      "sha256": "844cfdb352b242842ff3afecf5e49e36a6f924f5cac43e554d4b1578bfefc333",
-      "bytes": 76460,
+      "sha256": "979f10a42007350e45c9d50dfe6f4d50c9393ae19de862c4d4a79b4b47f62e74",
+      "bytes": 78147,
       "category": "raw_sql"
     },
     {
@@ -7706,14 +7702,14 @@
     },
     {
       "source_path": "resources/raw_sql/template_query_market_wide.sql",
-      "sha256": "dfcaad21fc30d4159d57f6c497021a222490629ccbb732184c0c6e7d05fb91df",
-      "bytes": 56268,
+      "sha256": "b38369975e5fb37cea601619c03002455a295cfbbe4710603386d4b0f1b5631c",
+      "bytes": 55891,
       "category": "raw_sql"
     },
     {
       "source_path": "resources/raw_sql/template_query_market_wide_analysis.sql",
-      "sha256": "67e7e37bd18a4cb996280dff3c83f2d59d11dbd1c9170d61996850d9af13d382",
-      "bytes": 84136,
+      "sha256": "86213a5883ef5620f524dfe50ea237ca6de4742fbf7d694dec6fbf18ee885278",
+      "bytes": 78061,
       "category": "raw_sql"
     }
   ]

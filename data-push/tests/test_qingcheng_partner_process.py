@@ -124,13 +124,11 @@ def test_partner_delivery_uses_fixed_id_after_group_rename(monkeypatch, tmp_path
         "message": "![过程数据](process.png)", "reminder_people": [],
     }
     calls = []
-    monkeypatch.setattr(PROCESS, "probe_revision", lambda *args: 7)
     monkeypatch.setattr(PROCESS, "verify_chat", lambda *args: calls.append(args) or {
         "chat_id": entry["target_chat_id"], "name": "改名后的同一群", "name_changed": True,
     })
     monkeypatch.setattr(PROCESS, "upload_image", lambda *args: "img_test")
     monkeypatch.setattr(PROCESS, "run_lark", lambda *args, **kwargs: json.dumps({"ok": True}))
-    monkeypatch.setattr(PROCESS, "require_process_binding_unchanged", lambda *args: None)
     monkeypatch.setattr(PROCESS, "require_delivery_window", lambda *args: None)
     monkeypatch.setattr(PROCESS, "_data", lambda *args, **kwargs: {"message_id": "om_test"})
     monkeypatch.setattr(PROCESS, "_verify_message", lambda *args: {"ok": True})
@@ -150,7 +148,6 @@ def test_partner_delivery_still_blocks_an_invalid_group_id(monkeypatch, tmp_path
     cfg = PROCESS._config()
     entry = next(item for item in cfg["channels"] if item["id"] == "supervisor_local")
     review = {"period": "20261120期", "reminder_people": []}
-    monkeypatch.setattr(PROCESS, "probe_revision", lambda *args: 7)
     def reject_chat(*args):
         raise ValueError("group identity mismatch")
     monkeypatch.setattr(PROCESS, "verify_chat", reject_chat)

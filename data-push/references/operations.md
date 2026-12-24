@@ -1,6 +1,48 @@
 # 本机定时群播报
 
-## 本机共享平台检查与限流（2026-11-20）
+## 业务规则回归验收
+
+本规则适用于 data-push 全部部门、渠道及执行面，覆盖脚本架构改造、代码重构、调度收敛、取数与缓存共用、并行化、批量读写、重试链路调整及其他性能优化。
+
+1. **改造前核对业务配置。** 从注册表及真实调用链确定直接和间接受影响的全部渠道、目标及报表，逐项读取当前生效的配置、对应部门和渠道知识库、Base 配置台账。记录期次选择、星期与时点、来源及渠道/年级范围、分子分母和聚合口径、展示门槛、字段顺序、排序、汇总、提醒及姓名兜底、群和发送身份、无数据回退、异常隔离、幂等与回执等现行规则。保存改造前的配置和可重复计算的预览或测试基线。任何冲突先依据用户确认的业务规则核实，不能将共用默认规则直接套给有独立配置的渠道。
+2. **改造中保留渠道合同。** 逐渠道检查业务配置经正常入口传递到取数、计算、制图、提醒和投递的全过程。优化共享代码时保留渠道与报表特例，避免出现配置仍有效但执行逻辑忽略配置的情况。性能指标和资源消耗另行比较。业务结果变化必须有用户明确授权。
+3. **改造后逐渠道回归。** 对每个受影响的渠道、目标和报表，使用相同快照或固定测试数据对比前后期次、筛选范围、指标及汇总、排序、图片结构、提醒、目标与调度，以及空数据、边界条件和异常处理。覆盖已有配置中的不同星期、跨期、多期共存、部分渠道无数据、人员无法解析、失败隔离和重复请求等适用场景。共用链路覆盖全部依赖该链路的渠道及部门；测试缺少关键特例时补充相应回归用例。回归使用离线测试、无发送预览和后台无发送探针等适用方式。
+4. **逐渠道验收。** 保存渠道/报表、原规则、前后结果、通过或失败状态及证据，确认所有受影响渠道的原业务行为一致或符合本次授权变更。修复受影响渠道的回归失败后复测，通过前不得认定部署验收完成。获得相应授权的生产部署后，按原有窗口逐渠道回读真实投递结果。
+5. **根本规则双重复核。** 对期次选择、渠道或年级范围、指标公式及聚合粒度、关键门槛、消息路由和调度等根本业务规则的修改，实施前独立核对用户授权、当前生效配置和渠道知识库，明确原规则、拟变更规则与受影响范围；实施后再次从正常入口复算并核对逐渠道实际结果、配置差异和 Base 登记。第二次复核必须有实际回归证据，不能只重复查看改造方案或配置值。发现未经授权的规则差异须恢复已确认规则并复测。
+6. **同步配置中心。** 改造涉及的每项渠道须同步更新 data-push 的受治理配置和对应知识库，以及 Base 中该渠道的运营填写和技术配置记录。按实际生效范围登记业务规则、技术参数、入口、宿主、调度与验收证据；业务规则保持原样时仍核对技术配置和部署状态。通过已授权的回写操作后逐记录读回，确认与实际生效配置一致，保留其他渠道、未授权修改和待评审草稿。单独维护 Base 台账不能使未生效的需求成为生产规则。存在差异或读回未验证时如实记录待核验状态。
+
+2026-12-18 的市场进量期次回归是此规则的具体案例。四路进量配置原本均为 `latest_available`，12 月 16 日改造后的共用入口使用自然周周五期次，单一期次测试未发现错误。后续涉及该入口时必须保留[市场进量期次规则](departments/market_consultant.md#进量期次选择2026-12-18)，同时测试两期共存、各渠道独立选期以及完整快照门禁。
+
+## 五个批次与宿主切换
+
+2026-12-16 的 5A 方案由宿主执行 Apply 并回读后生效。下表的任务名均以 `Codex-Lark-` 开头，入口位于 `scripts/`。时区为北京时间。
+
+| Windows 任务后缀 | 直连入口 | 触发时间 | 子任务 |
+|---|---|---|---|
+| Market-KOC-Volume | run_batch_market_koc_volume.py | 每日 13:20、17:20 | 两个高阳 KOC，17:20 追加 APP、人工外呼进量 |
+| Market-ChannelReports | run_batch_market_channel_reports.py | 每日 14:00、19:00；周六、周日另在 18:00、22:00 | B 站初三顾问和主管、抖音顾问、初三和高中主管、本地化顾问、朱汉祺 IP。周末 18:00、22:00 仅朱汉祺 IP，19:00 排除朱汉祺 IP |
+| Qingcheng-Process | run_batch_qingcheng_process.py | 周二至周四 13:50、17:50、21:50 | 普通、伙伴，专项仅午间 |
+| Qingcheng-SEC | run_batch_qingcheng_sec.py | 周二至周日 12:00、16:00、20:00 | SEC 八报告 |
+| Qingcheng-Transformation | run_batch_qingcheng_transformation.py | 周五至周一 13:50、17:52、21:52 | 午间专项先行，普通最早 13:52。其余仅普通 |
+
+- 由 `D:\anaconda3\pythonw.exe` 隐藏直连，工作目录为 `C:\Users\lvshuai01\.codex`。使用登录用户、最低权限、IgnoreNew 和批次文件锁。旧 PowerShell 包装链、`run_hidden_push.pyw` 和 PT2M 重复触发退出日常路径。配置中的原任务名保留给子任务日志与回滚。11 个市场入口与 5 个青橙脚本继续支持独立诊断，转化的两个受众分开记账。
+- 批次脚本默认只打印本分钟的调度计划。`--dry-run --now 2026-12-18T13:50:00+08:00` 可离线查看两个转化槽位及排他截止时间。13:52 是进程内门限。只有 `--confirm-send` 会运行子任务，不能与模拟时钟合用。各任务沿用原始槽位、输出目录、锁、幂等键和回执。每个子任务执行一次，失败继续下一个，全部处理完立即退出，存在失败时返回非零。批次日志按新任务名归档，子任务日志仍按原身份核对。
+- 在无运行实例且避开触发时点的维护窗口，由宿主用原登录账号执行 [install_converged_push_tasks.ps1](../scripts/install_converged_push_tasks.ps1)。默认 `-Mode Preview` 仅打印静态清单。确认 17 项旧群推送和 3 项历史任务均存在，5 个新名称及备份目录未占用，再执行 `-Mode Apply`。先导出 20 份完整 XML 并校验，保存 SHA-256 清单至 `C:\Users\lvshuai01\.codex\runtime\task-backup-20261216-p2`。禁用原 17 项，注册、核对并启用 5 项，最后归档删除 Codex-Market2lark-Adopt-V35、Adopt-V39、Publish-V39。禁止运行历史任务或调整临时表监听服务。
+- 中断时核实已执行阶段，勿覆盖原备份。用同一脚本 `-Mode Rollback -BackupDir <原目录>` 校验备份和原任务定义，禁用已注册的新任务，按 XML 恢复 17 项原启停状态。历史一次性任务不恢复。切换后检查首个自然窗口的任务结果、逐报告回执和请求计数。
+- 4B 将等待放在共享快照读取层，取消整批重跑。市场截至当小时 :50 结束。青橙过程跨小时截至 :40，SEC 截至 :50，专项转化截至 14:42，普通转化截至下一小时 :44。3A 依赖完整当期快照，公海过程切片确认空时持久化跳过，过程有合格数据而转化为零时保留兜底图。详见[青橙规则](departments/qingcheng.md)。
+
+## 2026-12-16 P1 日常群播报
+
+本节适用于市场 11 个、青橙 6 个原调度身份，优先于下文历史运行记录。天宫发布核验、执行审计及其版本绑定留在独立运维流程。日常群播报按 Base-First 取数，天宫实时请求为 0。过程、转化等业务日历报表按周五期次取数，明确要求下期过程的报表另取下周五。青橙转化在周一回溯上周五。市场四路进量播报遵循独立的 `latest_available` 规则，见[市场进量期次选择](departments/market_consultant.md#进量期次选择2026-12-18)。
+
+- `common/base_snapshot.py` 复用平台文件锁和内容哈希。部门、表、读取身份、期次、字段及筛选范围均参与隔离。跨进程复用上限为 20 分钟，同一批次内使用已锁定的完整快照。市场线索、青橙过程和转化读取当期字段超集，在本地按各报表取列、切分。市场进量读取完整表和各期完成标记，独立选择渠道最新可用期次后验证消费列。青橙过程、转化的分区各自检查，渠道空和整期空分别处理。未启用标记时，稳定分页无法证明生产者已写齐所有行。
+- 可选的 `completion_marker` 对象含 `base_token`、`table_id`、`source_key`。元数据表中每个 source_key 与 period 的组合对应唯一一行，提供 `status`、`period`（含“期”）、`row_count`（该表该期全部行数）。WRITING 等待，FAILED 或未知状态拦截，READY 还要核对期次和记录数。未配置或 `enabled=false` 时不读标记表。市场线索用 `source.completion_marker`，进量用 `volume_report.completion_marker`，进量附用的线索表用 `volume_report.lead_completion_marker`。青橙批次在 `source.completion_marker` 或批次顶层配置，双表按 `process`、`conversion` 分别嵌套上述对象。生产者写标记需另行授权。
+- `common/push_policy.py` 的 RetryBudget 在同一入口内共享。网络错误至多追加两次尝试，等待 3、10 秒。分页版本漂移最多重读两次。整期空、写入中或分区未就绪依次等待 60、180、300 秒，数据等待受 15 分钟与原发送窗口双重限制。青橙利用槽位目录的 `retry_budget.json` 在原槽位和串行发送子进程间续用预算。合法空渠道和未达门槛继续使用 `terminal_status.json`。发送回执优先，有消息 ID 时只回读。
+- 自然窗口按任务和原始槽位查看 result.json 中的 `tiangong_read_calls`、`base_read_calls`、`source_wait_attempts` 和每条消息的回执。天宫读取数预期为零，Base 计数包含分页和可选标记。缓存命中不计为 Base 调用。
+
+## 独立维护工具与历史检查（2026-11-20）
+
+以下为历史审计路径。现行定时播报只复用 Base 读取与缓存能力，天宫核验、逐条版本探测不进入五个批次。
 
 市场顾问部和青橙项目部的本机推送共用 `lark_delivery/integrations/push_platform.py`。相同生产者、身份、发布绑定及命令参数的天宫历史、完整成功执行日志和已发布版本检查使用跨进程单飞锁及已校验工件复用；不同部门、任务、执行、版本和权限范围不合并。历史及发布状态最多复用自操作开始起 90 秒，成功终态日志按精确执行 ID 最多复用 1 小时；工件不存在、Hash 改变、绑定变化、操作耗时已超过有效期或时间异常时不复用。状态结果不是上游写锁，不能证明检查之后没有立即开始的新执行。
 
@@ -18,7 +60,7 @@
 
 ## 当前范围
 
-市场顾问部现行范围登记[8项本地任务](departments/market_consultant.md#现行本地推送设置2026-10-29)，包含两个高阳团队、4项渠道群任务、陈瑞春IP及APP进量播报。Windows用户登录后以隐藏方式运行，各群使用独立台账。旧主管、顾问任务的当前恢复及退役状态以部门清单为准。
+市场顾问部[11 项本地渠道](departments/market_consultant.md#现行本地推送设置2026-10-29)分两批执行，各群使用独立台账。以下为自孵化 KOC 的配置示例。
 
 - 固定群：`oc_b9dc09ba622ca00059bbc472922a803d`。历史显示名为 `【自营koc】&【高阳团队】`；名称改变不影响定位，不按名称重新搜索。
 - 唯一渠道：`自孵化KOC-5元纯课`。
@@ -28,9 +70,7 @@
 
 ## 时间与期次
 
-APP进量为独立的每天17:20任务，每2分钟重试至17:50，绑定进量生产者。期次、指标与配置见[APP进量播报](departments/market_consultant/app_volume.md)。
-
-两个高阳团队继续原13:20、17:20窗口；4项bundle和恢复的陈瑞春IP均每天14:00、19:00独立启动，分别核验13:00、17:00上游SCHEDULE，每2分钟重试至当前槽位:50。已无17:50同期对比任务。陈瑞春保留原顾问图、总计及>5门槛，不套用其他bundle的≥5门槛和紧凑布局；4项bundle于2026-11-01部署原始配色的紧凑图，并为每个渠道模块显示可见人员总计。
+[APP 进量](departments/market_consultant/app_volume.md)和[人工外呼进量](departments/market_consultant/outbound_volume.md)只参加 17:20。七项渠道播报按各自的业务日历、门槛和样式运行。
 
 当前不再有市场旧任务21点播报。原13:21—13:25、17:21—17:25、21:21—21:25等旧主管/顾问轮次已随9项任务退役。任务、群与开关的唯一当前事实源是 `config/channels.json`，只读汇总命令为 `scripts/show_market_push_settings.py`。
 
@@ -51,7 +91,7 @@ V16与V17均使用 `two_period_clear_then_replace_v1`：先校验旧/新两期�
 
 ### 天宫版本与本地配置联动
 
-两部门本地推送以 `task_key` 引用生产者。发布收尾只更新该生产者的一份 `config/release/` 登记，由所有相关本机入口在运行时读取。Windows 任务、消费者 JSON 和幂等键沿用原有配置。
+两部门本地推送以 `task_key` 引用生产者。发布收尾只更新该生产者的一份 `config/release/` 登记，由独立发布和审计工具读取。Windows 任务、消费者 JSON 和幂等键沿用原有配置。
 
 1. 从天宫 2 的当前发布读回、实际执行详情、完整 stage、独立 Base 回读核对精确项目、任务、版本、源码原文 Hash 和实际执行文件。生产者维持各自的调度、目标表、分区、字段、期次、行数与写入顺序合同。
 2. 通过 `scripts/manage_push_upstream.py` 核验并登记已审核的版本、执行文件与新计划执行。源码 Hash 变化时同时审批新原文 Hash。平台目前缺直接版本映射，同 Hash 发布仍需这一次受控登记，时间顺序只用于筛选执行。
@@ -63,7 +103,7 @@ python scripts/manage_push_upstream.py verify <task_key> --version-id <version_i
 python scripts/manage_push_upstream.py adopt <task_key> --version-id <version_id> --exec-file-id <execFileId> --execution-id <execution_id> --review-reference <发布映射与独立Base回读工件>
 ```
 
-使用机器配置的 Python。`verify` 核对线上当前发布、实际生效调度、唯一且最新的计划执行及完整 stage。`adopt` 要求明确的审核回执，并对现行登记复查漂移后原子替换和读回。新源码需追加 `--approve-source-sha256 <发布源码原文SHA-256>`。核验可复用已有上游维护的发布、自然执行与 Base 回读工件，后续定时入口直接使用新登记。若平台上实际替换了任务本身，先审定新任务身份、调度和目标表，再迁移同一稳定键对应的登记。
+使用机器配置的 Python。`verify` 核对线上当前发布、实际生效调度、唯一且最新的计划执行及完整 stage。`adopt` 要求明确的审核回执，并对现行登记复查漂移后原子替换和读回。新源码需追加 `--approve-source-sha256 <发布源码原文SHA-256>`。核验可复用已有上游维护的发布、自然执行与 Base 回读工件，日常群播报不实时核验天宫版本。若平台上实际替换了任务本身，先审定新任务身份、调度和目标表，再迁移同一稳定键对应的登记。
 
 市场线索渠道版本升级同时传入 `--channel-mapping-version <四位版本>`，工具核对当前发布源码中的唯一版本常量及完整成功日志的版本标记，并在同一次登记中写入该字段。
 
@@ -92,7 +132,7 @@ python scripts/manage_push_upstream.py adopt <task_key> --version-id <version_id
 
 ## 运行记录与日志存储规范
 
-状态目录：`C:\Users\lvshuai01\.codex\runtime\channel-broadcast-push\scheduled`（其余七个渠道使用各自配置中的隔离目录）。
+状态目录：`C:\Users\lvshuai01\.codex\runtime\channel-broadcast-push\scheduled`（其他渠道使用各自配置中的隔离目录）。
 
 - `deliveries.sqlite3`：真实message_id、上游证据、清理及读回结果。
 - `channel_events` 表（同一 SQLite 文件内）：每渠道每轮的结论 `at / slot / channel / status / reason`，追加写。它与 `deliveries` **分开**是因为 `deliveries` 是发送认领表，同一 key 存在任何一行都会让该渠道被当作已处理，观测记录绝不能抑制真实发送。
@@ -134,7 +174,7 @@ python scripts/manage_push_upstream.py adopt <task_key> --version-id <version_id
 
 - 重发安全的依据是**幂等键是确定的**：槽位被归一化到固定分钟，所以同一槽位每一轮算出的键逐字节相同（青橙 `_key`，市场 `delivery_ledger.delivery_key`），且市场侧该键已经作为 `--idempotency-key` 传给飞书。若那一条其实已进群，平台按同键去重并**返回原 message_id**，不会重复发；若没进群则补发。这也顺带自愈了"响应丢失"这种真正模糊的情况——拿回原 message_id 后回读通过，槽位收敛。
 - **不能靠错误类型判断。** 令牌可能是缓存的，刷新失败时发送照样可能已经出去，所以"错误发生在交付之前"并不证明消息没发。只有幂等键能定这件事。
-- 重试节奏两部门不同但都只需"不再挡"即可恢复：市场是 `run_slot` 的**进程内循环**，青橙是任务计划程序 `PT2M` 触发的**每轮全新进程**。
+- 两部门统一使用 4B 预算。是否重发仍按原回执判断，有消息 ID 时仅回读。
 - 只回读的一侧绝不调用发送出口（市场 `reverify_unverified_delivery` 自带乐观锁且没有发送能力；青橙 `send_qingcheng_process.py --reverify-only` 同样只读），所以**已在群内的消息不可能被补发成两条**。持续回读失败就是 `readback_failed`，交人工。
 - 重发证据落在收据上（`resend_attempts` / `prior_status`）：青橙每轮重写收据，而运行日志只记最终结论，收据才是唯一能看出"重发了几次、上一轮是什么状态"的地方。
 
@@ -151,7 +191,7 @@ python scripts/manage_push_upstream.py adopt <task_key> --version-id <version_id
 
 该状态下的终态记为 `resend.UNVERIFIABLE`（`sent_unverifiable`），它是**干净状态**（在 `push_log.CLEAN_STATUSES` 里），不再计入 `needs_attention`。回读仍然会尝试，所以群里限制解除后会自动恢复为 `sent_verified`——2026-09-29 该群解除保密模式后已实测恢复：历史消息可读、两个已知 message_id 都能取回。
 
-### 发送前只读探测的传输失败：轮内重试（2026-09-29 起）
+### 历史故障复盘（2026-09-29，旧探测与重试间隔已退役）
 
 2026-09-29 16:20 的 SEC 槽位连续丢掉三轮，原因不是数据问题，而是**发送前的 Base 版本探测**撞上连接重置：
 
@@ -197,25 +237,7 @@ base +record-list ... --limit 1 --as user
 
 ### 定时启停
 
-```powershell
-Get-ScheduledTask -TaskName 'Codex-Lark-Market-KOC-GroupPush'
-Get-ScheduledTaskInfo -TaskName 'Codex-Lark-Market-KOC-GroupPush'
-
-# 仅在相应时段执行只读预检；不会因为enabled=false而打开发送出口
-& 'D:\anaconda3\python.exe' 'C:\Users\lvshuai01\.codex\skills\data-push\scripts\scheduled_push.py' --preflight
-```
-
-恢复需用户另行明确授权，并重新核验当时的上游版本、账号权限、群成员和预览；届时再设置 `enabled=true` 并启用原Windows任务。不要重建/重复注册任务，也不要改动天宫调度。仅启用其中一个开关不足以恢复正常定时发送。
-
-暂停后续触发使用 `Disable-ScheduledTask`。若当时已有运行实例，须先核对任务/发送台账，再停止该精确实例；不能停其他飞书服务。
-
-### 计划任务后台隐藏运行（2026-10-01 起）
-
-用户反馈任务到点弹出前台控制台窗口。全部 14 个群推送任务已改为无窗口形态：5 个青橙 Python 任务的动作改为 `D:\anaconda3\pythonw.exe`（GUI 子系统，不分配控制台）；9 个市场 PowerShell 任务的动作改为 `pythonw.exe scripts/run_hidden_push.pyw "<原 ps1>"`，该包装器以 `CREATE_NO_WINDOW` 启动 powershell.exe（分配不可见控制台，`[Console]` API 仍可用），子进程继承隐藏控制台。退出码原样传播，`LastTaskResult` 语义不变。
-
-配套脚本改动：`lark_delivery/common/runtime.py` 新增 `CREATE_NO_WINDOW` 常量（`run_lark` 的子进程调用已带上）与 `ensure_console_streams()`（pythonw 下 `sys.stdout` 为 `None`，防止 print 崩溃）；5 个青橙执行器 `main()` 入口均调用该保护；`run_qingcheng_process.py`、`run_qingcheng_transformation.py` 内直连 subprocess 调用已加 `creationflags`。注册/安装脚本已同步（install_qingcheng_*、register_*scheduled_push* 均产出 pythonw 形态），重装与生产一致。
-
-注意事项：S4U（不管用户是否登录都运行）曾被用户首选，但本机安全策略层会拦截新任务创建并把 S4U 规范回 InteractiveToken，不可达，退回 pythonw 方案；任务仍保持 InteractiveToken/LeastPrivilege，只在用户登录时运行。`Codex-Governed-TempTables-LarkEvent` 为常驻监听服务、非推送任务，未改动。多群解耦核验：六群、SEC 五报告、专项四渠道、伙伴三渠道、转化、市场调度器均已有逐渠道 try/except 熔断与独立回执（市场按渠道一任务一配置结构性隔离），本次改造不触碰该逻辑。任务定义备份在 `runtime/task-hidden-backup-20261001/`。
+启停按授权限定到对应批次。批次包含多个子任务，暂停前核对影响范围和在途回执。禁止并行启用新旧两套任务。隐藏运行依靠 pythonw 和子进程的 `CREATE_NO_WINDOW`，入口统一调用 `ensure_console_streams()`。原包装脚本仅留作回滚兼容。
 
 ### 计划任务编码与结果恢复
 

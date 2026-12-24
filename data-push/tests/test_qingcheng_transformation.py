@@ -22,6 +22,16 @@ import send_qingcheng_transformation as SEND
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 
 
+def test_local_partner_results_are_disabled_before_manual_sending(monkeypatch, tmp_path):
+    assert MODULE._channel_levels("partner_local", "standard") == ("supervisor",)
+    assert MODULE._channel_levels("partner_local", "dept") == ()
+    monkeypatch.setattr(sys, "argv", ["send_qingcheng_transformation.py", "--channel", "partner_local",
+                                     "--level", "consultant", "--review-dir", str(tmp_path),
+                                     "--idempotency-key", "disabled_local_partner_test", "--send"])
+    with pytest.raises(ValueError, match="Transformation report is disabled: partner_local/consultant"):
+        SEND.main()
+
+
 def test_batch_loads_distinct_process_and_conversion_sources():
     batch = MODULE._batch()
     assert batch["upstream"] == {

@@ -32,6 +32,11 @@ from .commands.sec_columns import cmd_sec_columns
 from .commands.sec_daily_tabs import cmd_sec_daily_tabs
 from .commands.sec_process_display import cmd_sec_process_display
 from .commands.sec_calls import cmd_sec_calls
+from .commands.qingcheng_rates import (
+    cmd_qingcheng_ops_advisor_rate,
+    cmd_qingcheng_sec_3791_call_rate,
+    cmd_qingcheng_order_rate_titles,
+)
 from .commands.sec_process_period import cmd_sec_period
 from .commands.design_dashboard import cmd_design_dashboard
 from .commands.edit_public_filters import cmd_edit_public_filters
@@ -797,6 +802,48 @@ def build_parser() -> argparse.ArgumentParser:
             rate.add_argument("--receipt-sha256", required=True)
             rate.add_argument("--confirm-publish", action="store_true")
             rate.add_argument("--version-description", required=True)
+
+    qingcheng_rate_commands = (
+        ("qingcheng-ops-advisor-rate", cmd_qingcheng_ops_advisor_rate, "Qingcheng operations advisor order rate and nine column titles"),
+        ("qingcheng-sec-3791-call-rate", cmd_qingcheng_sec_3791_call_rate, "Qingcheng SEC 3791 shared call rate"),
+        ("qingcheng-order-rate-titles", cmd_qingcheng_order_rate_titles, "Qingcheng conversion or team completion rate titles"),
+    )
+    for suffix, handler, description in qingcheng_rate_commands:
+        for mode in ("plan", "apply", "publish", "verify"):
+            command = subparsers.add_parser(f"{mode}-{suffix}", help=f"{mode.capitalize()} the exact {description}.")
+            command.set_defaults(func=handler, mode=mode)
+            command.add_argument("--dashboard-id", required=True)
+            command.add_argument("--expected-dashboard-name", required=True)
+            command.add_argument("--domain", choices=["qingcheng"], required=True)
+            command.add_argument("--output", type=Path, required=True)
+            command.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
+            command.add_argument("--artifacts-dir", type=Path, default=DEFAULT_ARTIFACTS)
+            command.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+            command.add_argument("--username", default=None)
+            command.add_argument("--password", default=None)
+            command.add_argument("--headed", action="store_true")
+            command.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL)
+            command.add_argument("--executable-path", default=None)
+            command.add_argument("--wait-ms", type=int, default=3_000)
+            if handler is cmd_qingcheng_order_rate_titles:
+                command.add_argument("--target", choices=["conversion", "team_completion"], required=True)
+            if mode == "plan":
+                command.add_argument("--period", help="Optional explicit qici for native result checks.")
+                command.set_defaults(month=None)
+                if handler is cmd_qingcheng_order_rate_titles:
+                    command.add_argument("--month", help="Optional explicit month for team completion.")
+            else:
+                command.add_argument("--plan", type=Path, required=True)
+                command.add_argument("--plan-sha256", required=True)
+            if mode == "apply":
+                command.add_argument("--confirm-production-write", action="store_true", required=True)
+            if mode in ("publish", "verify"):
+                command.add_argument("--apply-receipt", type=Path, required=True)
+                command.add_argument("--receipt-sha256", required=True)
+                command.add_argument("--release-registry-sha256", required=True)
+            if mode == "publish":
+                command.add_argument("--confirm-publish", action="store_true", required=True)
+                command.add_argument("--version-description", required=True)
 
     for rebind_mode in ("plan", "verify", "apply"):
         rebind_cmd = (

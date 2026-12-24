@@ -3,9 +3,8 @@ from contextlib import closing
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
-import time
 
-from ...common import push_log
+from ...common import push_log, push_policy
 from ...common.push_errors import result_error, sanitized
 from ...core import catalog
 from ...core.locks import runner_lock
@@ -16,6 +15,7 @@ from . import volume_adapter as adapter
 from . import window
 
 
+@push_policy.scoped
 def run(definition, target, *, preflight=False):
     started = datetime.now(window.TZ)
     cfg = adapter.schedule_config(definition, target)
@@ -47,46 +47,44 @@ def run(definition, target, *, preflight=False):
             with closing(connect_ledger(Path(definition['state_dir']))) as db:
                 delivery.init(db)
                 token = slot.isoformat()
-                while datetime.now(window.TZ) < deadline:
-                    try:
-                        staged = db.execute('SELECT * FROM bundle_messages WHERE slot=?', (token,)).fetchall()
-                        if len(staged) > 1:
-                            raise ValueError('Multiple volume message claims for one slot')
-                        if staged and not preflight:
-                            result = delivery.send_staged(db, staged[0], time_guard)
+                push_policy.current().bind(slot or started, deadline)
+                if datetime.now(window.TZ) >= deadline:
+                    log.exit_code = 1
+                    return 1
+                try:
+                    staged = db.execute('SELECT * FROM bundle_messages WHERE slot=?', (token,)).fetchall()
+                    if len(staged) > 1:
+                        raise ValueError('Multiple volume message claims for one slot')
+                    if staged and not preflight:
+                        result = delivery.send_staged(db, staged[0], time_guard)
+                    else:
+                        folder = state/('prepare-'+datetime.now(window.TZ).strftime('%H%M%S-%f'))
+                        context = push_policy.current().run(
+                            lambda: adapter.prepare(definition, target, state_dir=folder, slot=slot))
+                        adapter.write_preview(context)
+                        if preflight:
+                            from .upstream import verify_bot
+                            from ...common import im
+                            verify_bot(cfg)
+                            im.verify_sender_membership(target['chat_id'], definition['sender']['open_id'])
+                            result = {'status':'preflight_ready','context_path':str(folder/'context.json')}
                         else:
-                            folder = state/('prepare-'+datetime.now(window.TZ).strftime('%H%M%S-%f'))
-                            context = adapter.prepare(definition, target, state_dir=folder, slot=slot)
-                            adapter.write_preview(context)
-                            if preflight:
-                                from .upstream import verify_bot
-                                from ...common import im
-                                verify_bot(cfg)
-                                im.verify_sender_membership(target['chat_id'], definition['sender']['open_id'])
-                                result = {'status':'preflight_ready','context_path':str(folder/'context.json')}
-                            else:
-                                result = delivery.stage_and_send(db, context, token, time_guard)
-                    except Exception as exc:
-                        result = {'status':'blocked_source_or_delivery',
-                            'reason':type(exc).__name__+': '+str(exc)[:350]}
-                    log.outcome(component_id, result['status'], result.get('reason',''),
-                        message_id=result.get('message_id'))
-                    record_outcome(db, datetime.now(window.TZ).isoformat(), slot, component_id,
-                        result['status'], result.get('reason',''))
-                    category = result_error(result)
-                    if category:
-                        log.event('retry_stopped', slot=token, category=category)
-                    result = sanitized(result)
-                    save(state/'last-run.json', {'slot':token, **result})
-                    if category or result['status'] in {'sent_verified','preflight_ready'} or preflight:
-                        code = 0 if result['status'] in {'sent_verified','preflight_ready'} else 1
-                        log.exit_code = code
-                        print(json.dumps(result, ensure_ascii=False), flush=True)
-                        return code
-                    next_check = window.next_check(datetime.now(window.TZ), slot, cfg)
-                    if next_check >= deadline:
-                        break
-                    while datetime.now(window.TZ) < next_check:
-                        time.sleep(min(20, max(.01, (next_check-datetime.now(window.TZ)).total_seconds())))
-                log.exit_code = 1
-                return 1
+                            result = delivery.stage_and_send(db, context, token, time_guard)
+                except adapter.market_snapshot.EmptyVolume:
+                    result = {"status": "skipped_no_source_rows"}
+                except Exception as exc:
+                    result = {'status':'blocked_source_or_delivery',
+                        'reason':type(exc).__name__+': '+str(exc)[:350]}
+                log.outcome(component_id, result['status'], result.get('reason',''),
+                    message_id=result.get('message_id'))
+                record_outcome(db, datetime.now(window.TZ).isoformat(), slot, component_id,
+                    result['status'], result.get('reason',''))
+                category = result_error(result)
+                if category:
+                    log.event('retry_stopped', slot=token, category=category)
+                result = sanitized(result)
+                save(state/'last-run.json', {'slot':token, **result})
+                code = 0 if result['status'] in {'sent_verified','preflight_ready','skipped_no_source_rows'} else 1
+                log.exit_code = code
+                print(json.dumps(result, ensure_ascii=False), flush=True)
+                return code

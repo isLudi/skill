@@ -58,7 +58,9 @@ class WorkflowPortTests(unittest.TestCase):
         self.ports.resolve_source.assert_not_called()
 
     def test_member_failure_degrades_to_names_only_without_invite(self):
-        args = report_arguments(self.definition, catalog.select_targets(self.definition)[0])
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        args = report_arguments(self.definition, catalog.select_targets(self.definition)[0], state_dir=folder.name)
         self.ports.missing_members.side_effect = [["负责人A"], ["负责人A"]]
         context = prepare_report(args, self.definition, ports=self.ports)
         # Missing people remain plain names; no automatic invitation is sent.

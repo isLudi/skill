@@ -64,7 +64,7 @@ left join biz_qici_calendar lead_cal
           )
       ) as date
   ) between lead_cal.period_start_date and lead_cal.period_end_date
-where f.dt = format_datetime(NOW() - interval '2' hour, 'YYYYMMdd')
+where f.dt = format_datetime(NOW() - interval '3' hour, 'YYYYMMdd')
   and f.hour = format_datetime(NOW() - interval '3' hour, 'HH')
   and f.lead_model_type = 1
   and f.section_assign_employee_first_level_department_name = 'H业务线'
@@ -105,9 +105,29 @@ join data_lake_fuwu.dwd_crm_leads_rt l
 where l.model_type = 0
   and l.previous_model_id > 0
 )
+-- lead_map 的模型/虚拟组织范围比 merge-only 分支宽，先统一共同分区与四个组织条件。
+,lead_snapshot as (
+    select f.*
+    from bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df f
+    where f.dt = format_datetime(current_timestamp - interval '3' hour, 'YYYYMMdd')
+      and f.hour = format_datetime(current_timestamp - interval '3' hour, 'HH')
+      and f.section_assign_employee_first_level_department_name = 'H业务线'
+      and f.section_assign_employee_second_level_department_name = '青橙项目部'
+      and f.period_mapping_first_level_department_name = 'H业务线'
+      and f.period_mapping_second_level_department_name in ('精品班学部', '菁英班学部', '市场部', '青橙项目部')
+)
+,normal_lead_source as (
+    select lead_id, employee_email_name, lead_model_type, rule_name, section_assign_time,
+           lead_purchase_intention_level2_category_name, virtual_direct_leader_email_name,
+           group_period_year, group_period_term, employee_email_prefix, valid_lead_count,
+           merge_valid_lead_count, virtual_second_department_name
+    from lead_snapshot
+)
 ,lead_map as (
-select lead_id,put_plan_name,employee_email_name,channel_name_1,channel_name_2,channel_name_3,flow_pool_name,get_customer_way_name
+select lead_id,employee_email_name
   ,rule_name,case
+    WHEN lm.lead_model_type = 0 AND (LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙sec后转-%' OR LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙sec-sec后转-%') THEN 'SEC后转'
+    WHEN lm.lead_model_type = 0 AND (LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙私域-表单本地化-%' OR LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙私域-表单本地化') THEN '私域'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '私域'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '付费'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
@@ -162,6 +182,8 @@ when (rule_name like '%进校9元%'
   or rule_name like '%进校%') then '进校9元'
 else '未知' end as channel_map_1
 ,case
+    WHEN lm.lead_model_type = 0 AND (LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙sec后转-%' OR LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙sec-sec后转-%') THEN 'SEC后转'
+    WHEN lm.lead_model_type = 0 AND (LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙私域-表单本地化-%' OR LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙私域-表单本地化') THEN '表单本地化'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '一元表单'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙公域-单词带背-%' THEN '单词带背'
     WHEN LOWER(REPLACE(COALESCE(rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '江苏直播间'
@@ -232,13 +254,8 @@ section_assign_time
 from (
     select
            f.lead_id,
-           f.put_plan_name,
            f.employee_email_name,
-           f.channel_name_1,
-           f.channel_name_2,
-           f.channel_name_3,
-           f.flow_pool_name,
-           f.get_customer_way_name,
+           f.lead_model_type,
            coalesce(t.prelead_rule_name, f.rule_name) as rule_name,
            f.lead_purchase_intention_level2_category_name,
            f.virtual_direct_leader_email_name,
@@ -248,14 +265,9 @@ from (
                order by f.section_assign_time desc,
                         regexp_extract(coalesce(t.prelead_rule_name, f.rule_name), '(\d{4}期)', 1) desc
            ) as rn
-    from bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df f
+    from normal_lead_source f
     left join douyin_refund_transfer t
       on cast(f.lead_id as bigint) = t.transfer_lead_id
-    where f.dt=format_datetime(NOW()-interval '2' hour,'YYYYMMdd') and f.hour=format_datetime(NOW()-interval '3' hour,'HH')
-      and f.section_assign_employee_first_level_department_name = 'H业务线'
-      and f.section_assign_employee_second_level_department_name = '青橙项目部'
-      and f.period_mapping_first_level_department_name = 'H业务线'
-      and f.period_mapping_second_level_department_name in ('精品班学部', '菁英班学部', '市场部', '青橙项目部')
 ) lm
 where lm.rn = 1
 )
@@ -280,10 +292,7 @@ base.service_transfer_out_amount_yuan,
 base.channel_map_1,
 base.rule_name0,
 base.rule_name,
-coalesce(
-    period_cal.short_qici,
-    regexp_extract(base.rule_name, '(\d{4}期)', 1)
-) as qici0,
+regexp_extract(base.rule_name, '(\d{4}期)', 1) as qici0,
 base.grade_0,
 base.qici,
 regexp_extract(base.qici, '\d{4}(\d{4}期)', 1) as period,
@@ -323,26 +332,18 @@ ld.rule_name,
 ld.grade_0,
 ld.virtual_direct_leader_email_name,
 ld.section_assign_time as cycle_section_assign_time,
-coalesce(
-    trade_cal.qici,
-    concat(date_format(date_trunc('week', cast(gmv.trade_timestamp as timestamp)) + interval '4' day, '%Y%m%d'), '期')
-) as qici
+concat(date_format(date_trunc('week', cast(gmv.trade_timestamp as timestamp)) + interval '4' day, '%Y%m%d'), '期') as qici
 from service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf gmv
-left join biz_qici_calendar trade_cal
-  on cast(gmv.trade_timestamp as date) between trade_cal.period_start_date and trade_cal.period_end_date
 left join lead_map ld
   on gmv.lead_id = ld.lead_id
  and ld.employee_email_name = gmv.performance_employee_email_name
-where gmv.dt=format_datetime(NOW()-interval '2' hour,'YYYYMMdd')
+where gmv.dt=format_datetime(NOW()-interval '3' hour,'YYYYMMdd')
   and gmv.hour=format_datetime(NOW()-interval '3' hour,'HH')
   and gmv.performance_second_level_department_name='青橙项目部'
   and gmv.course_first_level_department_name in ('H业务线','LL业务线','TUTU','TT','A业务线','EM业务线','TT业务线','创新中心')
-  and gmv.course_second_level_department_name in ('V项目部','本地化部','私域营销组','青少成长学部','创新技术组','成长中心供应链组','APP运营组','英语产品部','职场服务部','用户平台部','微师产品部','上海中心综合部','CAL技术组','财务核算部','财经项目部','人才发展部','财务信息化部','图书项目部（关闭）','运营部','基础架构组','数学产品部','营销产品部','雅思学部','商品部','磨课组','升学规划部','升学规划中心','郑州中心','组织部','留学申请学部','质检部','架构平台部','师训组','投放商务组','系统班部','编程素养学部','市场运营组','项目运营组','KM技术组','二讲老师部','成都中心综合部','业务设计部','专题课部','微师职教产品部','高校学部','教学服务部','平台产品部','数字化学部','品牌运营组','校长办公室','运营中心财务','视效部','数据与商业分析中心','X项目','教学产品部','XA学部','语言学部','图书产品部','主播部','业务支持部','HL技术组','武汉中心综合部','成人供应链组','途途课堂','信息平台部','HL经营分析组','大数据部','直播运营组','市场部','金刚产品部','教学产品运营中心','平台电商组','企业效能部','品牌与内容部','产品研发部','小学部','技术质量部','财务报告部','税务部','用户产品部','直播二部','招聘部','HR共享中心','清北','增长策略部','督察部','商品运营部','资金管理部','美好家庭学部','设计支持中心','初中部','AIGC创新部','财务部','人力资源部','人才保障部一部','CAL经营分析组','基础技术部','综合素养学部','热线呼入部','品牌部','语文产品部','供应链部','题库','GZ学部','政府关系部','HRBP部','招生运营部','督检组','耀师项目部','产品运营部','营运部','多媒体技术部','跟谁学郑州中心(失效）','人工智能部','体验设计部','狮王项目部','资产服务部','专升本项目部','基础技术部(失效)','郑州中心综合部','考研学部','线上考研学部','内容营销组','公关部','公职学部','客服部','运营平台部','CS学部','财务FP&A部','商学院学部','行政部','直播三部','营销技术部','私域运营组','飞花产品部','星火产品部','客户端技术部','薪酬绩效部','图书项目部','NJ学部','直播一部','法务部','在线服务部','履约部','KML经营分析组','社会保障部','精品班部','教学教研部','医疗项目部','菁英班部','菁英班学部','精品班学部','一对一学部','北京学部','图书学部','河南学部','清北班学部','湖广学部','山西学部','K学部','M学部','大学生学习学部','合肥学校','太原学校','苏州学校','郑州学校','北京学校','上海学校','运营中心','广州学校','市场中心','南京学校','深圳学校','成都学校','财务中心','武汉学校','济南学校','天津学校','学校办公室','重庆学校','西安学校','长沙学校','市场二部','留学学部','国际考试学部','出国语培线下项目','广州学校（IE）','国际竞赛项目','剑桥英语项目','上海学校（IE）','心理学部','创新项目部','创新学部','素质成长学部','国际考试在线学部','毛豆学部','青少学部','市场三部','市场四部','青橙项目部','文旅学部','本地化大班学部','市场营销部','直播市场部','创新增长部','学习规划中心','素养初中学部','素养青藤学部','素养小学学部','用户运营部','经营策略部','校园招聘','直播创新部','战略创新部','产研部','业务研发部','教学质量部','Theta项目部','AI素养学部','文旅项目','Theta智学项目部','Theta产研部','V学部','TT初中学部','TT小学学部','产研部','T学部','专题课部（失效）','初中组','文旅项目（失效）', '语言一对一学部')
+  and gmv.course_second_level_department_name in ('V项目部','本地化部','私域营销组','青少成长学部','创新技术组','成长中心供应链组','APP运营组','英语产品部','职场服务部','用户平台部','微师产品部','上海中心综合部','CAL技术组','财务核算部','财经项目部','人才发展部','财务信息化部','运营部','基础架构组','数学产品部','营销产品部','雅思学部','商品部','磨课组','升学规划部','升学规划中心','郑州中心','组织部','留学申请学部','质检部','架构平台部','师训组','投放商务组','系统班部','编程素养学部','市场运营组','项目运营组','KM技术组','二讲老师部','成都中心综合部','业务设计部','专题课部','微师职教产品部','高校学部','教学服务部','平台产品部','数字化学部','品牌运营组','校长办公室','运营中心财务','视效部','数据与商业分析中心','X项目','教学产品部','XA学部','语言学部','图书产品部','主播部','业务支持部','HL技术组','武汉中心综合部','成人供应链组','途途课堂','信息平台部','HL经营分析组','大数据部','直播运营组','市场部','金刚产品部','教学产品运营中心','平台电商组','企业效能部','品牌与内容部','产品研发部','小学部','技术质量部','财务报告部','税务部','用户产品部','直播二部','招聘部','HR共享中心','清北','增长策略部','督察部','商品运营部','资金管理部','美好家庭学部','设计支持中心','初中部','AIGC创新部','财务部','人力资源部','人才保障部一部','CAL经营分析组','基础技术部','综合素养学部','热线呼入部','品牌部','语文产品部','供应链部','题库','GZ学部','政府关系部','HRBP部','招生运营部','督检组','耀师项目部','产品运营部','营运部','多媒体技术部','人工智能部','体验设计部','狮王项目部','资产服务部','专升本项目部','郑州中心综合部','考研学部','线上考研学部','内容营销组','公关部','公职学部','客服部','运营平台部','CS学部','财务FP&A部','商学院学部','行政部','直播三部','营销技术部','私域运营组','飞花产品部','星火产品部','客户端技术部','薪酬绩效部','图书项目部','NJ学部','直播一部','法务部','在线服务部','履约部','KML经营分析组','社会保障部','精品班部','教学教研部','医疗项目部','菁英班部','菁英班学部','精品班学部','一对一学部','北京学部','图书学部','河南学部','清北班学部','湖广学部','山西学部','K学部','M学部','大学生学习学部','合肥学校','太原学校','苏州学校','郑州学校','北京学校','上海学校','运营中心','广州学校','市场中心','南京学校','深圳学校','成都学校','财务中心','武汉学校','济南学校','天津学校','学校办公室','重庆学校','西安学校','长沙学校','市场二部','留学学部','国际考试学部','出国语培线下项目','广州学校（IE）','国际竞赛项目','剑桥英语项目','上海学校（IE）','心理学部','创新项目部','创新学部','素质成长学部','国际考试在线学部','毛豆学部','青少学部','市场三部','市场四部','青橙项目部','文旅学部','本地化大班学部','市场营销部','直播市场部','创新增长部','学习规划中心','素养初中学部','素养青藤学部','素养小学学部','用户运营部','经营策略部','校园招聘','直播创新部','战略创新部','产研部','业务研发部','教学质量部','Theta项目部','AI素养学部','文旅项目','Theta智学项目部','Theta产研部','V学部','TT初中学部','TT小学学部','产研部','T学部','初中组','语言一对一学部')
   and (gmv.income_amount <>0 or gmv.refund_amount <> 0)
 ) base
-left join biz_qici_calendar period_cal
-  on base.qici = period_cal.qici
- and regexp_extract(base.rule_name, '(\d{4}期)', 1) = period_cal.legacy_short_qici
 where base.qici >= '20260925期'
 )
 ,course_transfer_order_rows as (
@@ -398,7 +399,7 @@ select
 from finance_dw.app_finance_performance_extend_details_hf f
 inner join course_transfer_order o
   on f.order_number = o.order_number
-where f.dt = format_datetime(now() - interval '2' hour, 'YYYYMMdd')
+where f.dt = format_datetime(now() - interval '3' hour, 'YYYYMMdd')
   and f.hour = format_datetime(now() - interval '3' hour, 'HH')
   and f.employee_first_level_department_name = 'H业务线'
   and f.employee_second_level_department_name = '青橙项目部'
@@ -451,7 +452,7 @@ from course_transfer_finance f
 inner join service_dw.dwd_crm_assign_private_detail_hf p
   on cast(p.user_number as varchar) = cast(f.target_user_number as varchar)
  and p.employee_email_name = f.employee_email_name
-where p.dt = format_datetime(now() - interval '2' hour, 'YYYYMMdd')
+where p.dt = format_datetime(now() - interval '3' hour, 'YYYYMMdd')
   and p.hour = format_datetime(now() - interval '3' hour, 'HH')
   and p.model_type = 0
   and p.is_del = 0
@@ -502,16 +503,11 @@ select
     ld.grade_0,
     ld.virtual_direct_leader_email_name,
     f.section_assign_time as protected_section_assign_time,
-    coalesce(
-        trade_cal.qici,
-        concat(date_format(date_trunc('week', f.trade_time) + interval '4' day, '%Y%m%d'), '期')
-    ) as qici
+    concat(date_format(date_trunc('week', f.trade_time) + interval '4' day, '%Y%m%d'), '期') as qici
 from course_transfer_protected_finance f
 inner join lead_map ld
   on f.lead_id = ld.lead_id
  and f.employee_email_name = ld.employee_email_name
-left join biz_qici_calendar trade_cal
-  on cast(f.trade_time as date) between trade_cal.period_start_date and trade_cal.period_end_date
 where f.protection_rank = 1
 )
 ,course_transfer_dd as (
@@ -535,75 +531,20 @@ select
     base.channel_map_1,
     base.rule_name0,
     base.rule_name,
-    coalesce(
-        period_cal.short_qici,
-        regexp_extract(base.rule_name, '(\d{4}期)', 1)
-    ) as qici0,
+    regexp_extract(base.rule_name, '(\d{4}期)', 1) as qici0,
     base.grade_0,
     base.qici,
     regexp_extract(base.qici, '\d{4}(\d{4}期)', 1) as period,
     base.virtual_direct_leader_email_name,
     base.protected_section_assign_time
 from course_transfer_base base
-left join biz_qici_calendar period_cal
-  on base.qici = period_cal.qici
- and regexp_extract(base.rule_name, '(\d{4}期)', 1) = period_cal.legacy_short_qici
 where base.qici >= '20260925期'
 )
 -- lead期次+分配时间
 ,dd_order_scope as (
-select distinct qici, order_number
+select distinct order_number
 from dd
 where order_number is not null
-)
-,order_change_raw as (
-select
-    order_number,
-    parent_order_number,
-    original_order_number,
-    latest_child_order_number,
-    case
-        when order_change_type = 0 then '调课调班'
-        when order_change_type = 1 then '课程转移'
-        else cast(order_change_type as varchar)
-    end as refund_type,
-    case when cast(is_orginal_order as varchar) = '1' then 1 else 0 end as is_original_order,
-    case when cast(is_orginal_order as varchar) = '0' then 1 else 0 end as is_child_order,
-    cast(coalesce(transfer_in_amount, 0) as double) / 100.0 as transfer_in_amount_yuan,
-    cast(coalesce(transfer_out_amount, 0) as double) / 100.0 as transfer_out_amount_yuan
-from finance_dw.dim_finance_order_change_df
-where dt = format_datetime(now() - interval '24' hour, 'YYYYMMdd')
-  and latest_child_order_status in (2, 6, 7)
-  and biz_type in (2, 7)
-)
-,order_change_order_map as (
-select order_number as join_order_number, refund_type, is_original_order, is_child_order, transfer_in_amount_yuan, transfer_out_amount_yuan
-from order_change_raw
-where order_number is not null
-union all
-select parent_order_number as join_order_number, refund_type, is_original_order, is_child_order, transfer_in_amount_yuan, transfer_out_amount_yuan
-from order_change_raw
-where parent_order_number is not null
-union all
-select original_order_number as join_order_number, refund_type, is_original_order, is_child_order, transfer_in_amount_yuan, transfer_out_amount_yuan
-from order_change_raw
-where original_order_number is not null
-union all
-select latest_child_order_number as join_order_number, refund_type, is_original_order, is_child_order, transfer_in_amount_yuan, transfer_out_amount_yuan
-from order_change_raw
-where latest_child_order_number is not null
-)
-,order_change as (
-select
-    join_order_number as order_number,
-    max(1) as has_order_change,
-    max(is_original_order) as is_original_order,
-    max(is_child_order) as is_child_order,
-    max(transfer_in_amount_yuan) as transfer_in_amount_yuan,
-    max(transfer_out_amount_yuan) as transfer_out_amount_yuan,
-    array_join(array_distinct(array_agg(coalesce(refund_type, '未知'))), ',') as refund_type
-from order_change_order_map
-group by join_order_number
 )
 ,ord as (
 select
@@ -617,7 +558,7 @@ inner join (
     on a.order_number = scope_ord.order_number
 where a.dt = format_datetime(now() - interval '24' hour, 'YYYYMMdd')
   and a.course_first_level_department_name in ('H业务线','TT')
-  and a.course_second_level_department_name in ('V项目部','本地化部','私域营销组','青少成长学部','创新技术组','成长中心供应链组','APP运营组','英语产品部','职场服务部','用户平台部','微师产品部','上海中心综合部','CAL技术组','财务核算部','财经项目部','人才发展部','财务信息化部','图书项目部（关闭）','运营部','基础架构组','数学产品部','营销产品部','雅思学部','商品部','磨课组','升学规划部','升学规划中心','郑州中心','组织部','留学申请学部','质检部','架构平台部','师训组','投放商务组','系统班部','编程素养学部','市场运营组','项目运营组','KM技术组','二讲老师部','成都中心综合部','业务设计部','专题课部','微师职教产品部','高校学部','教学服务部','平台产品部','数字化学部','品牌运营组','校长办公室','运营中心财务','视效部','数据与商业分析中心','X项目','教学产品部','XA学部','语言学部','图书产品部','主播部','业务支持部','HL技术组','武汉中心综合部','成人供应链组','途途课堂','信息平台部','HL经营分析组','大数据部','直播运营组','市场部','金刚产品部','教学产品运营中心','平台电商组','企业效能部','品牌与内容部','产品研发部','小学部','技术质量部','财务报告部','税务部','用户产品部','直播二部','招聘部','HR共享中心','清北','增长策略部','督察部','商品运营部','资金管理部','美好家庭学部','设计支持中心','初中部','AIGC创新部','财务部','人力资源部','人才保障部一部','CAL经营分析组','基础技术部','综合素养学部','热线呼入部','品牌部','语文产品部','供应链部','题库','GZ学部','政府关系部','HRBP部','招生运营部','督检组','耀师项目部','产品运营部','营运部','多媒体技术部','跟谁学郑州中心(失效）','人工智能部','体验设计部','狮王项目部','资产服务部','专升本项目部','基础技术部(失效)','郑州中心综合部','考研学部','线上考研学部','内容营销组','公关部','公职学部','客服部','运营平台部','CS学部','财务FP&A部','商学院学部','行政部','直播三部','营销技术部','私域运营组','飞花产品部','星火产品部','客户端技术部','薪酬绩效部','图书项目部','NJ学部','直播一部','法务部','在线服务部','履约部','KML经营分析组','社会保障部','精品班部','教学教研部','医疗项目部','菁英班部','菁英班学部','精品班学部','一对一学部','北京学部','图书学部','河南学部','清北班学部','湖广学部','山西学部','K学部','M学部','大学生学习学部','合肥学校','太原学校','苏州学校','郑州学校','北京学校','上海学校','运营中心','广州学校','市场中心','南京学校','深圳学校','成都学校','财务中心','武汉学校','济南学校','天津学校','学校办公室','重庆学校','西安学校','长沙学校','市场二部','留学学部','国际考试学部','出国语培线下项目','广州学校（IE）','国际竞赛项目','剑桥英语项目','上海学校（IE）','心理学部','创新项目部','创新学部','素质成长学部','国际考试在线学部','毛豆学部','青少学部','市场三部','市场四部','青橙项目部','文旅学部','本地化大班学部','市场营销部','直播市场部','创新增长部','学习规划中心','素养初中学部','素养青藤学部','素养小学学部','用户运营部','经营策略部','校园招聘','直播创新部','战略创新部','产研部','业务研发部','教学质量部','Theta项目部','AI素养学部','文旅项目','Theta智学项目部','Theta产研部','V学部','TT初中学部','TT小学学部','产研部','T学部','专题课部（失效）','初中组','文旅项目（失效）', '语言一对一学部')
+  and a.course_second_level_department_name in ('V项目部','本地化部','私域营销组','青少成长学部','创新技术组','成长中心供应链组','APP运营组','英语产品部','职场服务部','用户平台部','微师产品部','上海中心综合部','CAL技术组','财务核算部','财经项目部','人才发展部','财务信息化部','运营部','基础架构组','数学产品部','营销产品部','雅思学部','商品部','磨课组','升学规划部','升学规划中心','郑州中心','组织部','留学申请学部','质检部','架构平台部','师训组','投放商务组','系统班部','编程素养学部','市场运营组','项目运营组','KM技术组','二讲老师部','成都中心综合部','业务设计部','专题课部','微师职教产品部','高校学部','教学服务部','平台产品部','数字化学部','品牌运营组','校长办公室','运营中心财务','视效部','数据与商业分析中心','X项目','教学产品部','XA学部','语言学部','图书产品部','主播部','业务支持部','HL技术组','武汉中心综合部','成人供应链组','途途课堂','信息平台部','HL经营分析组','大数据部','直播运营组','市场部','金刚产品部','教学产品运营中心','平台电商组','企业效能部','品牌与内容部','产品研发部','小学部','技术质量部','财务报告部','税务部','用户产品部','直播二部','招聘部','HR共享中心','清北','增长策略部','督察部','商品运营部','资金管理部','美好家庭学部','设计支持中心','初中部','AIGC创新部','财务部','人力资源部','人才保障部一部','CAL经营分析组','基础技术部','综合素养学部','热线呼入部','品牌部','语文产品部','供应链部','题库','GZ学部','政府关系部','HRBP部','招生运营部','督检组','耀师项目部','产品运营部','营运部','多媒体技术部','人工智能部','体验设计部','狮王项目部','资产服务部','专升本项目部','郑州中心综合部','考研学部','线上考研学部','内容营销组','公关部','公职学部','客服部','运营平台部','CS学部','财务FP&A部','商学院学部','行政部','直播三部','营销技术部','私域运营组','飞花产品部','星火产品部','客户端技术部','薪酬绩效部','图书项目部','NJ学部','直播一部','法务部','在线服务部','履约部','KML经营分析组','社会保障部','精品班部','教学教研部','医疗项目部','菁英班部','菁英班学部','精品班学部','一对一学部','北京学部','图书学部','河南学部','清北班学部','湖广学部','山西学部','K学部','M学部','大学生学习学部','合肥学校','太原学校','苏州学校','郑州学校','北京学校','上海学校','运营中心','广州学校','市场中心','南京学校','深圳学校','成都学校','财务中心','武汉学校','济南学校','天津学校','学校办公室','重庆学校','西安学校','长沙学校','市场二部','留学学部','国际考试学部','出国语培线下项目','广州学校（IE）','国际竞赛项目','剑桥英语项目','上海学校（IE）','心理学部','创新项目部','创新学部','素质成长学部','国际考试在线学部','毛豆学部','青少学部','市场三部','市场四部','青橙项目部','文旅学部','本地化大班学部','市场营销部','直播市场部','创新增长部','学习规划中心','素养初中学部','素养青藤学部','素养小学学部','用户运营部','经营策略部','校园招聘','直播创新部','战略创新部','产研部','业务研发部','教学质量部','Theta项目部','AI素养学部','文旅项目','Theta智学项目部','Theta产研部','V学部','TT初中学部','TT小学学部','产研部','T学部','初中组','语言一对一学部')
   and a.is_full_refund_order = 1
   and a.total_refund_amount is not null
   and a.total_refund_amount <> 0
@@ -645,9 +586,6 @@ dd.filled_course_first_level_department_name as course_first_level_department_na
 dd.filled_course_second_level_department_name as course_second_level_department_name,
 dd.clazz_name,
 coalesce(re_ke.full_refund_chain_finish_lesson_count, 0) as re_lc,
-coalesce(order_change.has_order_change, 0) as main_has_order_change,
-coalesce(order_change.transfer_in_amount_yuan, 0) as main_transfer_in_amount_yuan,
-coalesce(order_change.transfer_out_amount_yuan, 0) as main_transfer_out_amount_yuan,
 dd.service_transfer_in_amount_yuan,
 dd.service_transfer_out_amount_yuan,
 case
@@ -681,8 +619,6 @@ case when nullif(trim(dd.rule_name), '') is not null then dd.rule_name end as ru
 from dd
 left join re_ke
   on re_ke.order_number = dd.order_number
-left join order_change
-  on dd.order_number = order_change.order_number
 )
 ,course_transfer_gmv as (
 select
@@ -705,9 +641,6 @@ select
     c.filled_course_second_level_department_name as course_second_level_department_name,
     c.clazz_name,
     cast(0 as bigint) as re_lc,
-    cast(1 as bigint) as main_has_order_change,
-    c.service_transfer_in_amount_yuan as main_transfer_in_amount_yuan,
-    c.service_transfer_out_amount_yuan as main_transfer_out_amount_yuan,
     c.service_transfer_in_amount_yuan,
     c.service_transfer_out_amount_yuan,
     cast(0 as bigint) as is_internal_order_change_amount,
@@ -880,60 +813,91 @@ normal_lead_merge_keys as (
     where stats_rn = 1
 ),
 
--- 本地化merge-only按本次分配唯一校验；普通有效、财务及抖音私信口径保持。
-local_merge_allocation_keys AS (
-SELECT DISTINCT
-  f.group_period_year AS source_period_year,
-  f.group_period_term AS source_period_term,
-  f.lead_id,
-  f.employee_email_prefix,
-  f.section_assign_time
-FROM bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df AS f
-WHERE
-  f.dt = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '2' HOUR, 'YYYYMMdd')
-  AND f.hour = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '3' HOUR, 'HH')
-  AND f.section_assign_employee_first_level_department_name = 'H业务线'
-  AND f.section_assign_employee_second_level_department_name = '青橙项目部'
-  AND f.period_mapping_first_level_department_name = 'H业务线'
-  AND f.period_mapping_second_level_department_name IN ('精品班学部', '菁英班学部', '市场部', '青橙项目部')
-  AND (
-    COALESCE(TRY_CAST(f.valid_lead_count AS BIGINT), 0) = 0
-    AND COALESCE(TRY_CAST(f.merge_valid_lead_count AS BIGINT), 0) > 0
-    AND (
-      (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
-      OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
-      OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
-    )
-  )
+assignment_rules as (
+    select r.lead_id, r.account_domain, r.rule_name, r.create_time, r.update_time
+    from service_dw.dim_crm_assign_rule_lead_detail_hf r
+    where r.dt = format_datetime(current_timestamp - interval '3' hour, 'YYYYMMdd')
+      and r.hour = format_datetime(current_timestamp - interval '3' hour, 'HH')
+      and r.state in (1, 3)
+      and r.fail_reason = 0
 ),
-local_merge_allocation_resolved AS (
-SELECT
-  k.source_period_year,
-  k.source_period_term,
-  k.lead_id,
-  k.employee_email_prefix,
-  k.section_assign_time,
-  COUNT(r.lead_id) AS assignment_match_count,
-  MAX(r.rule_name) AS actual_assignment_rule
-FROM local_merge_allocation_keys AS k
-LEFT JOIN service_dw.dim_crm_assign_rule_lead_detail_hf AS r
-  ON r.lead_id = k.lead_id
-  AND r.account_domain = k.employee_email_prefix
-  AND r.create_time BETWEEN TRY_CAST(k.section_assign_time AS TIMESTAMP) - INTERVAL '1' SECOND AND TRY_CAST(k.section_assign_time AS TIMESTAMP) + INTERVAL '1' SECOND
-  AND r.dt = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '2' HOUR, 'YYYYMMdd')
-  AND r.hour = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '3' HOUR, 'HH')
-  AND r.state IN (1, 3)
-  AND r.fail_reason = 0
-GROUP BY
-  k.source_period_year,
-  k.source_period_term,
-  k.lead_id,
-  k.employee_email_prefix,
-  k.section_assign_time
+-- 同一分区的 merge-only 键只聚合一次，按键保留两套来源资格。
+merge_allocation_keys as (
+    select
+        f.group_period_year as source_period_year,
+        f.group_period_term as source_period_term,
+        f.lead_id,
+        f.employee_email_prefix,
+        f.section_assign_time,
+        max(case when
+            replace(coalesce(f.rule_name, ''), ' ', '') like '%青橙本地化%'
+            or lower(replace(coalesce(f.rule_name, ''), ' ', '')) like '%青橙app-%'
+            or replace(coalesce(f.rule_name, ''), ' ', '') like '%河南本地化%'
+            or replace(coalesce(f.rule_name, ''), ' ', '') like '%私域本地化%'
+            then 1 else 0 end) as has_local_key,
+        max(case when f.virtual_second_department_name = '青橙项目部' then 1 else 0 end) as has_jiangsu_key
+    from normal_lead_source f
+    where coalesce(try_cast(f.valid_lead_count as bigint), 0) = 0
+      and coalesce(try_cast(f.merge_valid_lead_count as bigint), 0) > 0
+    group by 1, 2, 3, 4, 5
+),
+-- 本地化按创建时间匹配；江苏另有同一期规则及更新时间保护条件。
+-- 左连接使用两套条件的时间范围并集；条件聚合分别统计原始命中多重集。
+merge_allocation_events as (
+    select
+        k.*,
+        r.lead_id as matched_lead_id,
+        r.rule_name as matched_rule,
+        case when k.has_local_key = 1
+            and r.create_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                                  and try_cast(k.section_assign_time as timestamp) + interval '1' second
+            then 1 else 0 end as local_match,
+        case when k.has_jiangsu_key = 1
+            and replace(coalesce(r.rule_name, ''), ' ', '') like '%青橙付费-江苏直播间-%'
+            and regexp_extract(replace(coalesce(r.rule_name, ''), ' ', ''), '^([0-9]{4})?([0-9]{4}期)', 2)
+                = regexp_extract(k.source_period_term, '([0-9]{4}期)', 1)
+            and (
+                r.create_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                                      and try_cast(k.section_assign_time as timestamp) + interval '1' second
+                or (r.update_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                                         and try_cast(k.section_assign_time as timestamp) + interval '1' second
+                    and r.create_time <= try_cast(k.section_assign_time as timestamp) + interval '1' second)
+            ) then 1 else 0 end as jiangsu_match
+    from merge_allocation_keys k
+    left join assignment_rules r
+      on r.lead_id = k.lead_id
+     and r.account_domain = k.employee_email_prefix
+     and (
+         r.create_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                               and try_cast(k.section_assign_time as timestamp) + interval '1' second
+         or (r.update_time between try_cast(k.section_assign_time as timestamp) - interval '1' second
+                                  and try_cast(k.section_assign_time as timestamp) + interval '1' second
+             and r.create_time <= try_cast(k.section_assign_time as timestamp) + interval '1' second)
+     )
+    where k.has_local_key = 1 or k.has_jiangsu_key = 1
+),
+merge_allocation_matches as (
+    select source_period_year, source_period_term, lead_id, employee_email_prefix, section_assign_time,
+        case when max(has_local_key) = 1 then count(case when local_match = 1 then matched_lead_id end) end as local_match_count,
+        max(case when local_match = 1 then matched_rule end) as local_actual_rule,
+        case when max(has_jiangsu_key) = 1 then count(case when jiangsu_match = 1 then matched_lead_id end) end as jiangsu_match_count,
+        max(case when jiangsu_match = 1 then matched_rule end) as jiangsu_matched_rule
+    from merge_allocation_events
+    group by source_period_year, source_period_term, lead_id, employee_email_prefix, section_assign_time
+),
+merge_allocation_resolved as (
+    select source_period_year, source_period_term, lead_id, employee_email_prefix, section_assign_time,
+        local_match_count, local_actual_rule, jiangsu_match_count,
+        case when jiangsu_match_count = 1 then jiangsu_matched_rule
+             when jiangsu_match_count > 1 then cast(cast('AMBIGUOUS_JIANGSU_MERGE_ALLOCATION' as bigint) as varchar)
+             else cast(null as varchar) end as jiangsu_actual_rule
+    from merge_allocation_matches
 ),
 normal_lead_state_raw as (
 SELECT
-  f.*,
+  f.lead_id, f.employee_email_name, f.virtual_direct_leader_email_name,
+  f.lead_model_type, f.rule_name, f.section_assign_time, f.lead_purchase_intention_level2_category_name,
+  alloc.jiangsu_actual_rule AS jiangsu_assignment_rule,
   COALESCE(
     lead_cal.qici,
     CONCAT(
@@ -950,29 +914,23 @@ SELECT
   COALESCE(TRY_CAST(f.valid_lead_count AS BIGINT), 0) AS source_valid_lead_count,
   COALESCE(TRY_CAST(f.merge_valid_lead_count AS BIGINT), 0) AS source_merge_valid_lead_count,
   mk.merge_root_lead_id,
-  ma.assignment_match_count AS local_merge_assignment_match_count,
-  ma.actual_assignment_rule AS local_merge_actual_assignment_rule
-FROM bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df AS f
+  CASE WHEN alloc.jiangsu_match_count = 1 THEN 1 ELSE alloc.local_match_count END AS local_merge_assignment_match_count,
+  COALESCE(alloc.jiangsu_actual_rule, alloc.local_actual_rule) AS local_merge_actual_assignment_rule
+FROM normal_lead_source AS f
 LEFT JOIN biz_qici_calendar AS lead_cal
   ON CAST(DATE_PARSE(REPLACE(CONCAT(group_period_year, group_period_term), '期', ''), '%Y%m%d') AS DATE) BETWEEN lead_cal.period_start_date AND lead_cal.period_end_date
 LEFT JOIN douyin_refund_transfer AS t
   ON CAST(f.lead_id AS BIGINT) = t.transfer_lead_id
 LEFT JOIN normal_lead_merge_keys AS mk
   ON CAST(f.lead_id AS BIGINT) = mk.lead_id
-LEFT JOIN local_merge_allocation_resolved AS ma
-  ON ma.source_period_year = f.group_period_year
-  AND ma.source_period_term = f.group_period_term
-  AND ma.lead_id = f.lead_id
-  AND ma.employee_email_prefix = f.employee_email_prefix
-  AND ma.section_assign_time = f.section_assign_time
+LEFT JOIN merge_allocation_resolved AS alloc
+  ON alloc.source_period_year = f.group_period_year
+  AND alloc.source_period_term = f.group_period_term
+  AND alloc.lead_id = f.lead_id
+  AND alloc.employee_email_prefix = f.employee_email_prefix
+  AND alloc.section_assign_time = f.section_assign_time
 WHERE
-  f.dt = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '2' HOUR, 'YYYYMMdd')
-  AND f.hour = FORMAT_DATETIME(CURRENT_TIMESTAMP - INTERVAL '3' HOUR, 'HH')
-  AND f.section_assign_employee_first_level_department_name = 'H业务线'
-  AND f.section_assign_employee_second_level_department_name = '青橙项目部'
-  AND f.period_mapping_first_level_department_name = 'H业务线'
-  AND f.period_mapping_second_level_department_name IN ('精品班学部', '菁英班学部', '市场部', '青橙项目部')
-  AND (
+  (
     COALESCE(TRY_CAST(f.valid_lead_count AS BIGINT), 0) = 1
     OR (
       COALESCE(TRY_CAST(f.merge_valid_lead_count AS BIGINT), 0) > 0
@@ -981,6 +939,7 @@ WHERE
         (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
         OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
+        OR COALESCE(alloc.jiangsu_match_count, 0) = 1
       )
     )
   )
@@ -1033,205 +992,210 @@ SELECT
     ),
     ','
   ) AS merge_root_lead_ids,
-  case when nullif(trim(rule_name), '') is not null then rule_name end as rule_name
+  case when nullif(trim(effective_rule_name), '') is not null then effective_rule_name end as rule_name
 FROM (
   SELECT DISTINCT
     f.*,
+    COALESCE(f.jiangsu_assignment_rule, f.rule_name) AS effective_rule_name,
     f.derived_qici AS qici,
     CASE
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '私域'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '付费'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '付费'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
-    WHEN (f.rule_name LIKE '%SEC内部未加好友%' OR f.rule_name LIKE '%SEC内部复用%') THEN '公海'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '公海'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '公海'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN 'APP'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN 'APP'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN 'APP'
-      WHEN f.rule_name LIKE '%青橙私域-表单浙江-%' OR f.rule_name = '表单浙江'
+    WHEN f.lead_model_type = 0 AND (LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙sec后转-%' OR LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙sec-sec后转-%') THEN 'SEC后转'
+    WHEN f.lead_model_type = 0 AND (LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙私域-表单本地化-%' OR LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙私域-表单本地化') THEN '私域'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '私域'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '付费'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%app%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '付费'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
+    WHEN (COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC内部未加好友%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC内部复用%') THEN '公海'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '公海'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '公海'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN 'APP'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙私域-表单浙江-%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) = '表单浙江'
       THEN '私域'
-      WHEN f.rule_name LIKE '%青橙私域-表单江苏-%' OR f.rule_name = '表单江苏'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙私域-表单江苏-%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) = '表单江苏'
       THEN '私域'
-      WHEN f.rule_name LIKE '%私域裂变%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域裂变%'
       THEN '私域'
-      WHEN f.rule_name LIKE '%公域自然流%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%公域自然流%'
       THEN '公域'
-      WHEN f.rule_name LIKE '%公域-自然流%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%公域-自然流%'
       THEN '公域'
-      WHEN f.rule_name LIKE '%内部图书%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%内部图书%'
       THEN '图书'
-      WHEN f.rule_name LIKE '%SEC内部未加好友%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC内部未加好友%'
       THEN '公海'
       WHEN (
-        REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙IP-招生退费-春春%'
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙IP-招生退费-朱博士%'
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙IP-招生退费-郭艺%'
+        REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙IP-招生退费-春春%'
+        OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙IP-招生退费-朱博士%'
+        OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙IP-招生退费-郭艺%'
       )
       THEN 'IP退费'
-      WHEN f.rule_name LIKE '%抖音正价退费%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%抖音正价退费%'
       THEN '抖音复用'
       WHEN (
-        f.rule_name LIKE '%赠失-星义%'
-        OR f.rule_name LIKE '%赠失-朱博士%'
-        OR f.rule_name LIKE '%赠失-春春%'
-        OR f.rule_name LIKE '%赠失-郭艺%'
-        OR f.rule_name LIKE '%赠失-亚飞%'
-        OR f.rule_name LIKE '%青橙IP%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-星义%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-朱博士%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-春春%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-郭艺%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-亚飞%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙IP%'
       )
       THEN CONCAT('IP', CHR(  36192), CHR(  35838), CHR(  22833), CHR(  36133))
       WHEN (
-        f.rule_name LIKE '%私域本地化%'
-        OR f.rule_name LIKE '%河南本地化%'
-        OR f.rule_name LIKE '%青橙本地化%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域本地化%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%河南本地化%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙本地化%'
       )
       THEN 'APP'
       WHEN (
-        f.rule_name LIKE '%私域会话%'
-        OR f.rule_name LIKE '%私域表单%'
-        OR f.rule_name LIKE '%私域品效%'
-        OR f.rule_name LIKE '%私域图书%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域会话%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域表单%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域品效%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域图书%'
       )
       THEN '私域'
       WHEN (
-        f.rule_name LIKE '%公域学霸%' OR f.rule_name LIKE '%青橙公域%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%公域学霸%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙公域%'
       )
       THEN '公域'
       WHEN (
-        f.rule_name LIKE '%武汉图书%' OR f.rule_name LIKE '%西安图书%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%武汉图书%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%西安图书%'
       )
       THEN '图书'
-      WHEN f.rule_name LIKE '%亚飞IP%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%亚飞IP%'
       THEN '主讲IP'
       WHEN (
-        f.rule_name LIKE '%SEC未加好友%'
-        OR f.rule_name LIKE '%SEC首期掉海%'
-        OR f.rule_name LIKE '%SEC招生退费%'
-        OR f.rule_name LIKE '%招生退费%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC未加好友%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC首期掉海%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC招生退费%'
+        OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%招生退费%'
       )
       THEN '公海'
       WHEN (
-        f.rule_name LIKE '%顾问未加好友%' OR f.rule_name LIKE '%公海%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%顾问未加好友%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%公海%'
       )
       THEN '公海'
-      WHEN f.rule_name LIKE '%抖音私信%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%抖音私信%'
       THEN '抖音私信'
       WHEN (
-        f.rule_name LIKE '%进校9元%' OR f.rule_name LIKE '%进校%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%进校9元%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%进校%'
       )
       THEN '进校9元'
       ELSE '未知'
     END AS channel_map_1,
     CASE
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '一元表单'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公域-单词带背-%' THEN '单词带背'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '江苏直播间'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-sec一对一复用-%' THEN 'SEC一对一复用'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-secai提效复用-%' THEN 'SECAI提效复用'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-sec进校复用-%' THEN 'SEC进校复用'
-    WHEN (LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-河南-%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%河南app%') THEN '河南'
-    WHEN (LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-安徽-%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%安徽app%') THEN '安徽'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%app%' THEN 'APP'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '山东直播间'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
-    WHEN (f.rule_name LIKE '%SEC内部未加好友%' OR f.rule_name LIKE '%SEC内部复用%') THEN 'SEC内部复用'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '0元信息流'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '顾问未加好友'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN '河南未加好友'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN '河南私域'
-    WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN 'APP'
-      WHEN f.rule_name LIKE '%青橙私域-表单浙江-%' OR f.rule_name = '表单浙江'
+    WHEN f.lead_model_type = 0 AND (LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙sec后转-%' OR LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙sec-sec后转-%') THEN 'SEC后转'
+    WHEN f.lead_model_type = 0 AND (LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙私域-表单本地化-%' OR LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙私域-表单本地化') THEN '表单本地化'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙私域-一元表单-%' THEN '一元表单'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙公域-单词带背-%' THEN '单词带背'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙付费-江苏直播间-%' THEN '江苏直播间'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙公海-sec一对一复用-%' THEN 'SEC一对一复用'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙公海-secai提效复用-%' THEN 'SECAI提效复用'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙公海-sec进校复用-%' THEN 'SEC进校复用'
+    WHEN (LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙app-河南-%' OR LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%河南app%') THEN '河南'
+    WHEN (LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙app-安徽-%' OR LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%安徽app%') THEN '安徽'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%app%' THEN 'APP'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙付费-山东直播间-%' THEN '山东直播间'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙本地化-安徽app-%' THEN 'APP'
+    WHEN (COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC内部未加好友%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC内部复用%') THEN 'SEC内部复用'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙公海-0元信息流-%' THEN '0元信息流'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙公海-顾问未加好友-%' THEN '顾问未加好友'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙本地化-河南未加好友-%' THEN '河南未加好友'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙本地化-河南私域-%' THEN '河南私域'
+    WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙本地化-河南app-%' THEN 'APP'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙私域-表单浙江-%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) = '表单浙江'
       THEN '表单浙江'
-      WHEN f.rule_name LIKE '%青橙私域-表单江苏-%' OR f.rule_name = '表单江苏'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙私域-表单江苏-%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) = '表单江苏'
       THEN '表单江苏'
-      WHEN f.rule_name LIKE '%私域裂变%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域裂变%'
       THEN '私域裂变'
-      WHEN f.rule_name LIKE '%公域自然流%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%公域自然流%'
       THEN '公域自然流'
-      WHEN f.rule_name LIKE '%公域-自然流%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%公域-自然流%'
       THEN '公域自然流'
-      WHEN f.rule_name LIKE '%内部图书%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%内部图书%'
       THEN '内部图书'
-      WHEN f.rule_name LIKE '%SEC内部未加好友%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC内部未加好友%'
       THEN 'SEC内部复用'
-      WHEN REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙IP-招生退费-春春%'
+      WHEN REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙IP-招生退费-春春%'
       THEN '春春'
-      WHEN REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙IP-招生退费-朱博士%'
+      WHEN REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙IP-招生退费-朱博士%'
       THEN '朱博士'
-      WHEN REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙IP-招生退费-郭艺%'
+      WHEN REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙IP-招生退费-郭艺%'
       THEN '郭艺'
-      WHEN f.rule_name LIKE '%抖音正价退费%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%抖音正价退费%'
       THEN '抖音正价退费'
-      WHEN f.rule_name LIKE '%赠失-星义%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-星义%'
       THEN '星义IP'
-      WHEN f.rule_name LIKE '%赠失-朱博士%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-朱博士%'
       THEN '朱博士IP'
-      WHEN f.rule_name LIKE '%赠失-春春%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-春春%'
       THEN '春春IP'
-      WHEN f.rule_name LIKE '%赠失-郭艺%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-郭艺%'
       THEN '郭艺IP'
-      WHEN f.rule_name LIKE '%赠失-亚飞%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%赠失-亚飞%'
       THEN '亚飞IP'
-      WHEN f.rule_name LIKE '%青橙IP%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙IP%'
       THEN '亚飞IP'
-      WHEN f.rule_name LIKE '%私域会话%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域会话%'
       THEN '私域会话'
-      WHEN f.rule_name LIKE '%私域表单%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域表单%'
       THEN '私域表单'
-      WHEN f.rule_name LIKE '%私域图书%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域图书%'
       THEN '私域图书'
-      WHEN f.rule_name LIKE '%私域品效%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域品效%'
       THEN '私域品效'
-      WHEN f.rule_name LIKE '%私域本地化%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%私域本地化%'
       THEN '河南私域'
-      WHEN LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%河南本地化%' THEN '河南'
+      WHEN LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%河南本地化%' THEN '河南'
     WHEN (
-        f.rule_name LIKE '%河南本地化%' OR f.rule_name LIKE '%青橙本地化%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%河南本地化%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙本地化%'
       )
       THEN 'APP'
-      WHEN f.rule_name LIKE '%亚飞IP%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%亚飞IP%'
       THEN '亚飞IP'
-      WHEN f.rule_name LIKE '%SEC未加好友%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC未加好友%'
       THEN 'SEC未加好友'
-      WHEN f.rule_name LIKE '%SEC首期掉海%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC首期掉海%'
       THEN 'SEC首期掉海'
       WHEN (
-        f.rule_name LIKE '%SEC招生退费%' OR f.rule_name LIKE '%招生退费%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%SEC招生退费%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%招生退费%'
       )
       THEN 'SEC招生退费'
       WHEN (
-        f.rule_name LIKE '%顾问未加好友%' OR f.rule_name LIKE '%公海%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%顾问未加好友%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%公海%'
       )
       THEN '顾问未加好友'
-      WHEN f.rule_name LIKE '%武汉图书%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%武汉图书%'
       THEN '武汉图书'
-      WHEN f.rule_name LIKE '%西安图书%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%西安图书%'
       THEN '西安图书'
       WHEN (
-        f.rule_name LIKE '%公域学霸%' OR f.rule_name LIKE '%青橙公域%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%公域学霸%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%青橙公域%'
       )
       THEN '公域学霸'
-      WHEN f.rule_name LIKE '%抖音私信%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%抖音私信%'
       THEN '抖音私信'
       WHEN (
-        f.rule_name LIKE '%进校9元%' OR f.rule_name LIKE '%进校%'
+        COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%进校9元%' OR COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%进校%'
       )
       THEN '进校9元'
       ELSE '未知'
     END AS channel_map_2,
     CASE
-      WHEN f.rule_name LIKE '%高一%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%高一%'
       THEN '高一'
-      WHEN f.rule_name LIKE '%高二%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%高二%'
       THEN '高二'
-      WHEN f.rule_name LIKE '%高三%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%高三%'
       THEN '高三'
-      WHEN f.rule_name LIKE '%初一%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%初一%'
       THEN '初一'
-      WHEN f.rule_name LIKE '%初二%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%初二%'
       THEN '初二'
-      WHEN f.rule_name LIKE '%初三%'
+      WHEN COALESCE(f.jiangsu_assignment_rule, f.rule_name) LIKE '%初三%'
       THEN '初三'
       ELSE f.lead_purchase_intention_level2_category_name
     END AS grade_1,
@@ -1241,9 +1205,10 @@ FROM (
       WHEN f.canonical_source_merge_valid_lead_count > 0
       AND NOT f.merge_root_lead_id IS NULL
       AND (
-        (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
+        (REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙app-%')
+        OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%河南本地化%'
+        OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%私域本地化%'
+          OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙付费-江苏直播间-%'
       )
       THEN 1
       ELSE 0
@@ -1254,9 +1219,10 @@ FROM (
       WHEN f.canonical_source_merge_valid_lead_count > 0
       AND NOT f.merge_root_lead_id IS NULL
       AND (
-        (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
+        (REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙app-%')
+        OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%河南本地化%'
+        OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%私域本地化%'
+          OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙付费-江苏直播间-%'
       )
       THEN f.canonical_source_merge_valid_lead_count
       ELSE 0
@@ -1270,9 +1236,10 @@ FROM (
       WHEN f.canonical_source_merge_valid_lead_count > 0
       AND NOT f.merge_root_lead_id IS NULL
       AND (
-        (REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.rule_name, ''), ' ', '')) LIKE '%青橙app-%')
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%河南本地化%'
-        OR REPLACE(COALESCE(f.rule_name, ''), ' ', '') LIKE '%私域本地化%'
+        (REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '')) LIKE '%青橙app-%')
+        OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%河南本地化%'
+        OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%私域本地化%'
+          OR REPLACE(COALESCE(COALESCE(f.jiangsu_assignment_rule, f.rule_name), ''), ' ', '') LIKE '%青橙付费-江苏直播间-%'
       )
       THEN CAST(CASE
         WHEN COALESCE(f.local_merge_assignment_match_count, 0) = 1
@@ -1281,6 +1248,7 @@ FROM (
             (REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%青橙本地化%' OR LOWER(REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '')) LIKE '%青橙app-%')
             OR REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%河南本地化%'
             OR REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%私域本地化%'
+          OR REPLACE(COALESCE(f.local_merge_actual_assignment_rule, ''), ' ', '') LIKE '%青橙付费-江苏直播间-%'
           )
           THEN '1'
           ELSE '0'
@@ -1299,7 +1267,7 @@ GROUP BY
   grade_1,
   virtual_direct_leader_email_name,
   employee_email_name,
-  case when nullif(trim(rule_name), '') is not null then rule_name end
+  case when nullif(trim(effective_rule_name), '') is not null then effective_rule_name end
 )
 ,prelead_bb as (
 select
@@ -1394,11 +1362,7 @@ group by
 -- 保留年级维度的对齐层
 ,bb_dedup as (
     select *,
-    sum(v_lead) over (partition by qici, channel_map_1, channel_map_2, grade_1, virtual_direct_leader_email_name, employee_email_name) as old_v_lead,
-    row_number() over(
-        partition by employee_email_name, qici, channel_map_1, channel_map_2, grade_1, virtual_direct_leader_email_name, rule_name
-        order by v_lead desc
-    ) as rn
+    sum(v_lead) over (partition by qici, channel_map_1, channel_map_2, grade_1, virtual_direct_leader_email_name, employee_email_name) as old_v_lead
     from bb
 )
 -- 合并
@@ -1452,10 +1416,54 @@ left join legacy_lead_totals ll
    and ud.qudao = ll.channel_map_2
    and ud.grade_0 = ll.grade_1
    and ud.zhuguan = ll.virtual_direct_leader_email_name
-where bb1.rn = 1 or bb1.rn is null
 )
+,team_jg_source as (
+    select qici, employee_email_name, xuebu, leader_employee_email_name, dazu, jingli
+    from temp_table.lvshuai01_qing_team_jg
+)
+
 -- 例子成本
-select *
+select
+    channel_map_2,
+    xiaozu,
+    qici,
+    grade_1,
+    employee_email_name,
+    virtual_direct_leader_email_name,
+    channel_1,
+    dept_2,
+    dazu,
+    jingli,
+    jieliang,
+    merge_root_lead_ids,
+    rule_name,
+    legacy_receiving_key,
+    advisor_identity_key,
+    advisor_positive_revenue_key,
+    receiving_advisor_period_key,
+    v_lead,
+    pay_user,
+    p_pay_user,
+    pay_sub,
+    p_pay_sub,
+    income,
+    refund,
+    promit,
+    p_income,
+    refund_user,
+    podan,
+    sc,
+    cost_lead,
+    merge_valid_lead_count,
+    merge_root_lead_count,
+    advisor_negative_income_rows,
+    class_income,
+    class_refund,
+    class_promit,
+    one_on_one_income,
+    one_on_one_refund,
+    one_on_one_promit,
+    one_on_one_pay_user
 from(
 select distinct
 mm.qici,
@@ -1510,7 +1518,7 @@ left join (
     from (
         select qici, employee_email_name, xuebu, leader_employee_email_name, dazu, jingli,
                count(*) over (partition by qici, employee_email_name) as key_rows
-        from temp_table.lvshuai01_qing_team_jg
+        from team_jg_source
     ) jg_scoped
     where key_rows = 1
 ) jg on mm.employee_email_name = jg.employee_email_name and mm.qici = jg.qici
@@ -1518,7 +1526,7 @@ cross join (
     select cast(case when count(*) = 0 then '1' else 'DUPLICATE_QING_TEAM_JG_KEY' end as integer) as valid_key
     from (
         select qici, employee_email_name
-        from temp_table.lvshuai01_qing_team_jg
+        from team_jg_source
         group by qici, employee_email_name having count(*) > 1
     ) duplicates
 ) jg_quality
