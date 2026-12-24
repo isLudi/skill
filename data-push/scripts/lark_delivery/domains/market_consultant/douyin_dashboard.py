@@ -10,13 +10,7 @@ from ...paths import SKILLS_ROOT
 from ...integrations.push_platform import platform_operation
 
 TZ = timezone(timedelta(hours=8))
-# Name, physical field and local filter identity are all checked before fetching.
-FILTERS = {
-    "322466": ("期次", "period_name", "filter_3793251133345611776"),
-    "322468": ("年级", "lead_purchase_intention_level2_category_name", "filter_3793251480052948992"),
-    "322467": ("渠道", "channel_map", "filter_3793251693137190913"),
-}
-DIMENSIONS = [("322466", "期次"), ("322470", "学部"), ("322468", "年级"), ("322471", "部门")]
+DIMENSIONS = ("期次", "学部", "年级", "部门")
 
 
 class ReportError(ValueError):
@@ -43,8 +37,8 @@ def current_period():
 def render(config, period, values):
     names = config["report"]["departments"]
     require(set(values) == set(names), "三个学部的数据不完整")
-    return "\n".join([f"【{config['channel']}】{period}退后单效",
-                       *(f"{name}  {values[name]}" for name in names)])
+    return "\n".join([f"【{config['channel']}】{period}",
+                       *(f"{name}\u3000{values[name]}" for name in names)])
 
 
 def filters(detail, source, channel):
@@ -52,50 +46,68 @@ def filters(detail, source, channel):
             and detail.get("modelId") == source["model_id"] and detail.get("unitType") == "u_pivot",
             "看板模块或模型已变化")
     fields = detail.get("unitFilterList") or []
-    require(len(fields) == len(FILTERS) and {f["fieldId"] for f in fields} == FILTERS.keys(),
-            "期次、年级或渠道筛选器有变化")
-    selections = {"322466": [], "322468": [], "322467": [channel]}
+    selections = {"期次": [], "年级": [], "渠道": [channel]}
+    labels = [f["format"].get("displayFilterName") for f in fields]
+    require(len(labels) == len(selections) and set(labels) == selections.keys(),
+            "期次、年级或渠道筛选器缺失或重复")
+    for key in ("fieldId", "filterUnitId"):
+        ids = [f.get(key) for f in fields]
+        require(all(ids) and len(set(ids)) == len(fields), "看板筛选器标识缺失或重复")
     result = []
-    for f in fields:
-        key = f["fieldId"]
+    for f, label in zip(fields, labels):
         fmt = f["format"]
-        require((fmt.get("displayFilterName"), f.get("showName"), f.get("filterUnitId")) == FILTERS[key]
-                and fmt.get("condition") == "in" and fmt.get("orgParamType") == 2,
-                "看板筛选字段或筛选方式有变化")
-        values = selections[key]
-        result.append(dict(paramId=key, filterUnitId=f["filterUnitId"], filterValue=values,
+        require(fmt.get("condition") == "in" and fmt.get("orgParamType") == 2,
+                "看板筛选方式有变化")
+        values = selections[label]
+        result.append(dict(paramId=f["fieldId"], filterUnitId=f["filterUnitId"], filterValue=values,
                            orgParamType=2, isSelectAll=int(not values)))
+    return result
+
+
+def columns(pivot, *names):
+    """Resolve exact display labels against this response only. Never cache BI row keys."""
+    result = {}
+    for field in pivot["title"]:
+        name = field.get("name")
+        if name in names:
+            require(name not in result and field.get("paramId"), f"表头{name}重复或无法读取")
+            result[name] = str(field["paramId"])
+    for name in names:
+        require(name in result, f"缺少表头{name}")
+    require(len(set(result.values())) == len(names), "多个表头指向同一列")
     return result
 
 
 def parse_pivot(v, config, period):
     source = config["source"]
-    key, label = source["metric_id"], source["metric"]
+    label = source["metric"]
     require(v.get("unitId") == source["unit_id"] and v.get("unitName") == source["unit_name"],
             "取值结果所属模块不符")
     rows, page = v.get("data") or [], v.get("page") or {}
     require(rows and v.get("hasMore") is False and page.get("pageNo") == page.get("pageTotal") == 1
             and page.get("totalSize") == len(rows), "本周期次为空或学部行未完整返回")
-    title = [(col.get("paramId"), col.get("name")) for col in v["title"]]
-    require(title[:4] == DIMENSIONS and [pair for pair in title if pair[0] == key or pair[1] == label]
-            == [(key, label)] and v["formatMap"][label]["decimalPlaces"] == 1,
-            "学部、退后单效的字段绑定或显示精度有变化")
-    require(v.get("pivotFilterValue") == [[dict(paramId="322466", orgParamType=2, checkValue=[period])]],
+    keys = columns(v, *DIMENSIONS, label)
+    require(v["formatMap"][label]["decimalPlaces"] == 1, "退后单效显示精度有变化")
+    expanded = v.get("pivotFilterValue") or []
+    require(len(expanded) == 1 and len(expanded[0]) == 1
+            and str(expanded[0][0].get("paramId")) == keys["期次"]
+            and expanded[0][0].get("orgParamType") == 2
+            and expanded[0][0].get("checkValue") == [period],
             "未正确展开本周期次")
     selected = config["report"]["departments"]
     seen, values = set(), {}
     for row in rows:
-        if row.get("322466") != period:
+        if row.get(keys["期次"]) != period:
             continue
-        name = row.get("322470")
+        name = row.get(keys["学部"])
         require(name and name not in seen
-                and row.get("322468") == row.get("322471") == "",
+                and row.get(keys["年级"]) == row.get(keys["部门"]) == "",
                 "出现错期、重复、汇总或下钻明细行")
         seen.add(name)
         if name not in selected:
             continue
         try:
-            value = Decimal(str(row.get(key)))
+            value = Decimal(str(row.get(keys[label])))
             require(value.is_finite(), f"{name}退后单效无效")
             values[name] = str(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
         except InvalidOperation:
@@ -138,8 +150,10 @@ def capture(page, config, period, selected, value_api):
     with page.expect_response(matches, timeout=20000) as initial:
         menu.locator(f'[title="{config["channel"]}"]').click(timeout=8000)
         unit.locator("header").first.click(timeout=4000)
-    summary = initial.value.json()["data"][uid]["data"]
-    indices = [i for i, row in enumerate(summary) if row["322466"] == period and not row["322470"]]
+    summary = initial.value.json()["data"][uid]
+    keys = columns(summary, "期次", "学部")
+    indices = [i for i, row in enumerate(summary["data"])
+               if row[keys["期次"]] == period and not row[keys["学部"]]]
     require(len(indices) == 1, "渠道内未找到唯一的当期期次")
     row_index = indices[0]
 
@@ -254,8 +268,9 @@ def read_live(config, period):
     except ReportError as exc:
         raise TemporaryError("截图暂时无法完整识别") from exc
     require(values == checked, "OCR 与同次看板返回的退后单效不一致，停止投递")
+    period_column = columns(pivot, "期次")["期次"]
     return {"period": period, "values": values, "read_at": read_at, "ocr_verified": True,
             "timings_s": {"open": round(loaded-start, 2), "binding": round(bound-loaded, 2),
                           "pivot": round(captured-bound, 2), "ocr_and_close": round(perf_counter()-captured, 2)},
             "url": url, "task_ids": pivot.get("taskIds"),
-            "row_count": sum(row["322466"] == period for row in pivot["data"])}
+            "row_count": sum(row[period_column] == period for row in pivot["data"])}

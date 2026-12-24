@@ -9,6 +9,35 @@ description: Resolve 精品班学部 business semantics and build governed Query
 
 本 Skill 只负责 `domain_id=jingpin_department`。课程范围至少包含 `course_first_level_department_name='H业务线'` 和 `course_second_level_department_name='精品班学部'`。精品班课程覆盖多个业绩部门，不得追加市场顾问部、青橙项目部或单一业绩二级部门过滤，除非用户明确要求该子群。不得从其他领域补齐精品班的期次、产品、渠道、组织或 Join 定义。
 
+## 全局 SQL 书写规范
+
+新写、修改或修复 SQL 时，必须统一整理最终稿全文。临时查询、Skill 中维护的 SQL 和模板、线上生产候选稿与提交稿均适用。只在授权范围内修改工作副本，原始快照和线上基线保持原样。
+
+- **空白与缩进** 每层缩进 4 个半角空格。全文不留空行、纯空白行或行尾空格，CTE 之间和 `UNION ALL` 前后也不例外。不用 Tab 或连续空格对齐列名。
+- **命名与缩写** SQL 关键字大写，内置函数名小写。新建 CTE 和别名用含义明确的 `lower_snake_case`，表和列的别名显式写 `AS`。同一概念统一缩写，计数用 `_cnt`，金额用 `_amt`，避免 `a`、`b`、`t1` 等无意义别名。
+- **子句与列表** 同层子句、各个 `JOIN` 和 `UNION ALL` 分行对齐。`SELECT`、`GROUP BY`、`ORDER BY` 的列表另起一行，缩进一级，每项一行，逗号放在前一项末尾。同行逗号后和二元运算符两侧各留一个空格。
+- **条件与分支** `ON` 在对应的 `JOIN` 下缩进一级。`WHERE` 和 `ON` 后接首个条件，后续逻辑连接词 `AND`、`OR` 换行放在行首并缩进一级，混用时按原逻辑加括号分组。`CASE` 与 `END` 对齐，每个 `WHEN … THEN …` 和 `ELSE` 分行缩进一级。
+- **括号** 函数名紧接左括号，如 `count(*)`。`AS (`、`IN (`、`OVER (` 等关键字与左括号之间留一个空格，括号内侧不留空格。跨行时左括号放在起始行末尾，内容缩进一级，右括号另起一行与起始行对齐。
+
+```sql
+WITH orders (user_id, status, order_amt) AS (
+    VALUES
+        (1, 'paid', 100),
+        (1, 'pending', 50)
+)
+SELECT
+    ord.user_id,
+    count(*) AS order_cnt,
+    sum(ord.order_amt) AS total_amt
+FROM orders AS ord
+WHERE ord.status IN ('paid', 'pending')
+    AND ord.order_amt > 0
+GROUP BY
+    ord.user_id
+```
+
+在交付、保存或生成 SQL 哈希和执行计划前检查排版。纯排版须保留已有标识符、输出列顺序、字符串、注释和模板占位符，用同一方言对比修改前后的语法树，确认语义不变。
+
 ## 工作方式
 
 1. 将需求整理为 QuerySpec，显式记录指标、维度、过滤、业务范围、时间、计算粒度、输出粒度、候选表、Join、证据和未决项。

@@ -2,15 +2,15 @@
 
 ## 1. 来源
 
-原始 SQL：`resources/raw_sql/outbound_call_process_dashboard.sql`
+2026-12-19 更新了「(内部渠道)外呼过程数据」的服务阶段口径。以[数据集 2054 的 SQL](../../resources/raw_sql/data_center_market_2054.sql)和[五项指标定义](../metrics/outbound_call_process_metrics.md#2054-外呼服务阶段累计漏斗)为准。看板 `dashboard_3730722176629411841` 的总体、主管、个人三张表均按有效线索数计算这五项比例。
 
-入库时间：2026-05-01
+按学生最新私海阶段累计，690 和 700 均为到课，950 和 1050 同时计入全部五层，955 不计入。相同筛选且分母大于零时，深沟率 ≥ 双沟率 ≥ 到课率 ≥ 铺课率 ≥ 关单率。首节到课率另看行课记录。
 
-最近更新：2026-05-22
+2026-05-01 入库的 `resources/raw_sql/outbound_call_process_dashboard.sql` 保留作历史参考。第 3 至 6 节及第 10 至 12 节记录历史实现，2054 的分区、期次与部门范围见上方五项指标定义。
 
 ## 2. 查询目标
 
-按期次、规则、渠道、年级、架构、经理、小组、顾问和数据小时聚合外呼过程指标，用于观察市场顾问外呼跟进链路中的线索量、有效线索、首呼及时性、首呼接通及时性、外呼次数、接通次数、通话时长、长通话、加好友、APP 登录、深沟、双沟、已双沟方式、双表回收、异常流量、首 call 任务和首节到课表现。
+按期次、规则、渠道、年级、架构、经理、小组、顾问和数据小时聚合外呼过程指标，用于观察市场顾问外呼跟进链路中的线索量、有效线索、首呼及时性、首呼接通及时性、外呼次数、接通次数、通话时长、长通话、加好友、APP 登录、深沟、双沟、到课、铺课、关单、已双沟方式、双表回收、异常流量、首 call 任务和首节到课表现。
 
 ## 3. 使用表
 
@@ -177,8 +177,11 @@ and data.channel_map_1 not in ('未知', '线索复用', '训练营', '进校0�
 | `is_long_call` | `sum(is_long_call)` | 有效线索中是否存在 300 秒以上通话的标记求和 | 来自看板 SQL |
 | `is_friend_lead` | `sum(is_friend_lead)` | 有效线索加好友数 | 来自看板 SQL |
 | `is_app_denglu` | `sum(is_app_denglu)` | APP/PC 登录人数标记求和 | 来自看板 SQL |
-| `is_shengou` | `sum(is_shengou)` | 阶段为深沟或已双沟的线索数 | 来自看板 SQL |
-| `is_shuanggou` | `sum(is_shuanggou)` | 阶段为已双沟的线索数 | 来自看板 SQL |
+| `is_shengou` | `sum(is_shengou)` | 深沟率分子，阶段码 450、470、690、700、850、950、1050 | 2054 |
+| `is_shuanggou` | `sum(is_shuanggou)` | 双沟率分子，阶段码 470、690、700、850、950、1050 | 2054 |
+| `is_stage_daoke` | `sum(is_stage_daoke)` | 到课率分子，阶段码 690、700、850、950、1050 | 2054 |
+| `is_stage_puke` | `sum(is_stage_puke)` | 铺课率分子，阶段码 850、950、1050 | 2054 |
+| `is_stage_guandan` | `sum(is_stage_guandan)` | 关单率分子，阶段码 950、1050 | 2054 |
 | `yi_shuanggou` | `sum(yi_shuanggou)` | 主表 `deep_communicate_method` 非空且有效线索的已双沟方式标记 | 新版新增，待业务确认命名 |
 | `yi_huishou` | `sum(yi_huishou)` | `sbb.send_double_table = '是'` 且有效线索的双表发送/回收标记 | 新版新增，待业务确认命名 |
 | `is_yichang` | `sum(is_yichang)` | 新线索、已建联、未成交阶段且存在异常流量标签的线索数 | 来自看板 SQL |
@@ -188,7 +191,7 @@ and data.channel_map_1 not in ('未知', '线索复用', '训练营', '进校0�
 
 ## 9. 前端展示派生公式
 
-以下公式为 2026-05-28 根据看板截图和 `D:\Feishu\task_1370400195_1779954508285.xlsx` 数据集校验后维护的展示口径。生成 SQL 或配置看板指标时应使用聚合后的 `sum(...)` 口径。
+五项服务阶段公式已按 2026-12-19 展示页核对。其他公式为 2026-05-28 根据看板截图和 `D:\Feishu\task_1370400195_1779954508285.xlsx` 数据集校验后维护的展示口径。生成 SQL 或配置看板指标时应使用聚合后的 `sum(...)` 口径。
 
 | 展示指标 | 公式 | 说明 |
 |---|---|---|
@@ -198,8 +201,11 @@ and data.channel_map_1 not in ('未知', '线索复用', '训练营', '进校0�
 | 外呼频次 | `ifnull(sum(${zong_call_ci}) / sum(${valid_lead_count}), 0)` | 总外呼次数 / 有效线索数 |
 | 首call率 | `ifnull(sum(${is_f_call}) / sum(${valid_lead_count}), 0)` | CRM 首call任务数 / 有效线索数 |
 | 5min比例 | `ifnull(sum(${is_long_call}) / sum(${valid_lead_count}), 0)` | 300秒以上长通话线索数 / 有效线索数；不要使用 `first_call_in_5min` |
-| 深沟率 | `ifnull(sum(${is_shengou}) / sum(${valid_lead_count}), 0)` | 深沟或已双沟线索数 / 有效线索数 |
-| 双沟率 | `ifnull(sum(${is_shuanggou}) / sum(${valid_lead_count}), 0)` | 已双沟线索数 / 有效线索数 |
+| 深沟率 | `sum(${is_shengou})/sum(${valid_lead_count})` | 2054 服务阶段，450、470、690、700、850、950、1050 |
+| 双沟率 | `sum(${is_shuanggou})/sum(${valid_lead_count})` | 2054 服务阶段，470、690、700、850、950、1050 |
+| 到课率 | `sum(${is_stage_daoke})/sum(${valid_lead_count})` | 2054 服务阶段，690、700、850、950、1050 |
+| 铺课率 | `sum(${is_stage_puke})/sum(${valid_lead_count})` | 2054 服务阶段，850、950、1050 |
+| 关单率 | `sum(${is_stage_guandan})/sum(${valid_lead_count})` | 2054 服务阶段，950、1050 |
 | 好友率 | `ifnull(sum(${is_friend_lead}) / sum(${valid_lead_count}), 0)` | 加好友线索数 / 有效线索数 |
 | 40min占比 | `ifnull(sum(${is_40m_call}) / sum(${can_renew_ds_count_a}), 0)` | 40min 档位线索数 / 退后线索；字段需从转化数据侧补充 |
 | 40min转化率 | `ifnull(sum(${call_40m_z}) / sum(${is_40m_call}), 0)` | 40min 档位转化数 / 40min 档位线索数；字段需从转化数据侧补充 |
@@ -238,4 +244,4 @@ and data.channel_map_1 not in ('未知', '线索复用', '训练营', '进校0�
 - `temp_table.lvshuai01_jiagou_db` 按 `qici + employee_email_prefix` join，需确认该键在临时表中唯一，避免行放大。
 - 若业务要求提前展示已维护但事实主表未产出的未来期次架构人员，需要改为架构表驱动 left join 指标，并调整最终 `valid_lead_count > 0` 过滤；该变更属于展示口径调整，需人工确认。
 - 渠道 CASE 为历史看板内嵌规则，完整规则以原始 SQL 为准；后续可拆成独立渠道映射知识或维护表。
-- 所有指标口径来自历史看板 SQL，尚未经过业务口径文档确认。
+- 历史 SQL 的待确认项不适用于第 1 节已核对的 2054 服务阶段漏斗。

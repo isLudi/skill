@@ -5,7 +5,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from .douyin_dashboard import require
+from .douyin_dashboard import ReportError, require
 
 
 @lru_cache(maxsize=1)
@@ -91,8 +91,16 @@ def read_png(png, config, period, *, live=False):
                 "截图未能确认同渠道转化数据对比、抖音私信和全部年级")
         require(cell(left[0], top, bottom) == "期次" and cell(left[1], top, bottom) == "学部",
                 "期次或学部表头不可辨认")
-    metric = right[-2]
-    require(cell(metric, top, bottom) == config["source"]["metric"], "截图中未能定位退后单效列")
+    matches = []
+    for span in right:
+        try:
+            title = cell(span, top, bottom)
+        except ReportError:
+            continue
+        if title == config["source"]["metric"]:
+            matches.append(span)
+    require(len(matches) == 1, "截图中退后单效列缺失或重复")
+    metric = matches[0]
     x1, x2 = left[0]
     region = img[bottom:bottom+10*h if live else None, x1:x2]
     dates = [(s, bottom + cy) for s, cy in blocks(region) if re.fullmatch(r"\d{8}期", s)]

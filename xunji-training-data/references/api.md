@@ -29,7 +29,7 @@ The bundled client reads the key from `XUNJI_API_KEY`. Set `XUNJI_AUTH_HEADER=x-
 Endpoint:
 
 ```http
-POST https://trains.xunjiapp.cn/api_trains_for_llm_v2
+POST https://trains.xunjiapp.cn/open/v3/train/query
 Content-Type: application/json
 ```
 
@@ -37,7 +37,6 @@ Lightweight request:
 
 ```json
 {
-  "schema_version": "train_open_api_v2",
   "datestr": "2026-04-02",
   "include_full_data": false
 }
@@ -54,9 +53,17 @@ Use `include_full_data: false` for normal reading. Use `true` when the task requ
 - any heart-rate data;
 - preparation of an update to an existing training.
 
-Training rows are under `res.trains`. Existing rows must retain `localid`, `start`, and `end` unless the user explicitly requests a time change.
+Training rows are under `res.trains`. A day returns at most six sessions. Check `truncated` on the response, training and movement. Missing or malformed rows cannot be counted as a rest day. The v3 guide's six-month write window is not a training read limit. Existing rows must retain `localid`, `start`, and `end` unless the user explicitly requests a time change.
 
 Cache training reads by `datestr`. Reuse an existing cache instead of requesting the same date again. A full cache may satisfy a light read. A light cache cannot satisfy a request for full-only fields. Replace affected cache entries with the normalized server response after writeback.
+
+### Local history
+
+`history` scans daily files without network access unless `--fetch-missing` is supplied with both inclusive dates. It prefers the most recently saved suitable file. With `--full`, days available only in lightweight mode count as missing. An interrupted fetch retains successful dates.
+
+- Check `missing_dates`, `truncated_dates`, `unknown_truncation_dates`, `cached_before_day_end` and `modes`. `empty_days` counts returned days without any session, independent of movement filters.
+- `--movement` selects a case-insensitive substring. `training_days` counts matching dates, `sessions` counts matching training rows once each and `monthly_sessions` groups these rows by calendar month.
+- `--records` includes `days` with snapshot times, `empty_dates` and `trains` with original set details. Filtered rows include only matching movements. Save an analysis snapshot with `--output` inside the private cache's `history/` directory. Do not treat a filtered or lightweight record as an update baseline.
 
 ## Heart-rate and recorded movement data
 
@@ -211,6 +218,8 @@ The bundled `prepare-upsert` command requires a full cached or explicitly suppli
 
 ## Rate limits and errors
 
+The v3 guide specifies a shared per-account budget of 60 requests per minute across services. Use one sequential reader. The history reader spaces requests and retries throttled reads at most twice after the server's specified wait. Never retry a write automatically.
+
 Per user and training date:
 
 - lightweight read: once every 15 seconds;
@@ -230,10 +239,13 @@ On `too frequent`, read `retry_after_ms`, report the wait, wait the requested in
 
 `scripts/xunji_open_api.py` provides:
 
-- `read-training`: cached light or full training reads;
+- `read-training`: cached light or full v3 training reads;
+- `history`: offline period and movement analysis, with explicit missing-day retrieval;
 - `list-plans`: cached official-plan list reads;
 - `get-plan`: cached official-plan detail reads with range validation;
 - `prepare-upsert`: offline input validation, full-baseline comparison, removal guard, change summary, and hash-bound plan creation;
 - `apply-upsert`: exact-hash verification, explicit write flag, one-time receipt guard, remote write, and cache replacement.
+
+Only training reads were migrated to v3. The plan and guarded writeback sections above describe the existing legacy clients. Do not send a legacy write payload to a v3 endpoint or infer write access from a successful read.
 
 The client never accepts an API key argument. It emits JSON as UTF-8 and redacts the in-memory key from HTTP error text before reporting it.

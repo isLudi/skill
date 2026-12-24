@@ -1,6 +1,6 @@
 ---
 name: xunji-training-data
-description: Read, cache, interpret, summarize, and safely write back Xunji (训记) training records through its Open API, and read official PlatformPlan or UniversalPlan schedules. Use only when the user explicitly asks to read, organize, analyze, edit, or write back 训记/Xunji training data, heart-rate, RPE, difficulty, history-card color, or official plan data. Do not use for general fitness advice or when no training-data operation was requested.
+description: Read and analyze 训记 (Xunji) training history by date or movement from the private local library or Open API, perform confirmed training writeback, and read official plans. Use for explicit requests about 训记 records, training trends, heart rate, RPE, difficulty, history-card color, or official plans. Exclude general fitness advice.
 ---
 
 # Xunji Training Data
@@ -22,7 +22,7 @@ Before designing a request or interpreting a response, read [references/api.md](
 
 Use `D:\anaconda3\python.exe` in this workspace.
 
-The user must configure `XUNJI_API_KEY` outside the conversation and repository. If it is absent, stop and ask the user to configure or regenerate the key in the app; do not ask them to paste it into a command or committed file. Set `XUNJI_AUTH_HEADER=x-api-key` only when the alternative header is required; otherwise use the default Bearer authorization.
+Offline history needs no key. For an authorized online request, use `XUNJI_API_KEY` from the environment. If this Windows process predates configuration, import the current user's environment variable into this process without printing it. If absent, ask the user to configure or regenerate the key privately in the app. Use the default Bearer header unless the alternative is required.
 
 The client stores private runtime artifacts under `~/.codex/runtime/xunji-training-data/` by default. Override only with `XUNJI_CACHE_DIR` pointing to another non-repository runtime directory.
 
@@ -36,8 +36,21 @@ $xunjiClient = 'C:\Users\Ludim\.codex\skills\xunji-training-data\scripts\xunji_o
 - For an ordinary training read, use lightweight mode.
 - For unfinished sets, RPE, notes, completion feelings, left/right weights, actual duration, per-set rest, any heart-rate request, or any planned update, use full mode.
 - For official plans, list first, then get one exact `plan_ref` and bounded date range.
-- For organizing data already present in cache, read the cache; do not call the API again.
+- For history or trend analysis start with `history` offline. Reuse the private library across sessions.
 - For writeback, follow the guarded workflow below. Never call the endpoint manually.
+
+## Analyze the private training library
+
+The Skill reads its library directly from `~/.codex/runtime/xunji-training-data/cache/training/YYYY-MM-DD/{light,full}.json` (or the configured cache root). Keep these files on this machine. Saved period snapshots under `cache/history/` are for analysis only. Prefer the daily files for current results.
+
+```powershell
+& 'D:\anaconda3\python.exe' $xunjiClient history
+& 'D:\anaconda3\python.exe' $xunjiClient history --start-date 2026-04-01 --end-date 2026-04-30 --movement '卧推' --records
+```
+
+- The default window is 365 local calendar days including today. Pass both inclusive dates for a specific period. Use `--records` for dates, movements and sets. With `--movement`, only matching movements survive. Never use a history export as a write baseline.
+- Distinguish missing, empty, truncated and still-open days. Check `cached_before_day_end` for days captured before they ended. A missing day is unknown. To obtain current results for such a partial day, refresh that day when the requested time range now extends past its snapshot.
+- For an authorized remote read, supply both dates and `--fetch-missing` to fill gaps only. Use `--full` only for full-only fields. Do not refresh the whole library for a new day. A failed run can resume from saved dates.
 
 ## Read training records
 
@@ -48,7 +61,7 @@ $xunjiClient = 'C:\Users\Ludim\.codex\skills\xunji-training-data\scripts\xunji_o
 
 The client caches by `datestr` and mode. Reuse the cache for the same date. A full cache may satisfy a lightweight read. Use `--refresh` only when the user explicitly requests a live refresh or there is concrete evidence that the cache is stale.
 
-Read training rows from `res.trains`. Preserve `localid`, `start`, and `end` when preparing an update to an existing training.
+Training reads use the v3 query endpoint. Read rows from `res.trains`. Check truncation at day, training and movement levels before reporting coverage. Preserve `localid`, `start`, and `end` when preparing an update to an existing training.
 
 For heart rate:
 

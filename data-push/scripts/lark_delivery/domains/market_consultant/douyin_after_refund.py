@@ -22,9 +22,9 @@ from .douyin_ocr import ocr_engine
 from .douyin_retry import Budget, diagnosis
 
 KEY = "market_consultant/douyin_after_refund"
-# Canonical channel, destination, sender, dashboard, fields, windows and local state.
+# Pin the destination, sender, dashboard, metric label, windows and local state.
 # Windows activation and the separate enabled switch are both required to deliver.
-BINDING = "a1162b479c9591508bb02ddfef699eea2e5ce904670aed23c68a575990f0201a"
+BINDING = "bcef0de49231951e52b79c4768296f3fcd53ff9eaea7bd356b30235f4785fc53"
 
 
 def validate_definition(definition):

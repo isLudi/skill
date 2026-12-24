@@ -7,6 +7,35 @@ description: Resolve 青橙项目部 metrics and contracts; generate governed SQ
 
 本 Skill 负责 `qingcheng` 业务语义、QuerySpec / QueryPlan、SQL 和看板设计。执行、下载、平台修改交给 `usql-web-query-operator`；本 Skill 不操作浏览器或 Excel。“顾问”可能指线索分配顾问或业绩归属顾问；上下文不能唯一确定时必须消歧。
 
+## 全局 SQL 书写规范
+
+新写、修改或修复 SQL 时，必须统一整理最终稿全文。临时查询、Skill 中维护的 SQL 和模板、线上生产候选稿与提交稿均适用。只在授权范围内修改工作副本，原始快照和线上基线保持原样。
+
+- **空白与缩进** 每层缩进 4 个半角空格。全文不留空行、纯空白行或行尾空格，CTE 之间和 `UNION ALL` 前后也不例外。不用 Tab 或连续空格对齐列名。
+- **命名与缩写** SQL 关键字大写，内置函数名小写。新建 CTE 和别名用含义明确的 `lower_snake_case`，表和列的别名显式写 `AS`。同一概念统一缩写，计数用 `_cnt`，金额用 `_amt`，避免 `a`、`b`、`t1` 等无意义别名。
+- **子句与列表** 同层子句、各个 `JOIN` 和 `UNION ALL` 分行对齐。`SELECT`、`GROUP BY`、`ORDER BY` 的列表另起一行，缩进一级，每项一行，逗号放在前一项末尾。同行逗号后和二元运算符两侧各留一个空格。
+- **条件与分支** `ON` 在对应的 `JOIN` 下缩进一级。`WHERE` 和 `ON` 后接首个条件，后续逻辑连接词 `AND`、`OR` 换行放在行首并缩进一级，混用时按原逻辑加括号分组。`CASE` 与 `END` 对齐，每个 `WHEN … THEN …` 和 `ELSE` 分行缩进一级。
+- **括号** 函数名紧接左括号，如 `count(*)`。`AS (`、`IN (`、`OVER (` 等关键字与左括号之间留一个空格，括号内侧不留空格。跨行时左括号放在起始行末尾，内容缩进一级，右括号另起一行与起始行对齐。
+
+```sql
+WITH orders (user_id, status, order_amt) AS (
+    VALUES
+        (1, 'paid', 100),
+        (1, 'pending', 50)
+)
+SELECT
+    ord.user_id,
+    count(*) AS order_cnt,
+    sum(ord.order_amt) AS total_amt
+FROM orders AS ord
+WHERE ord.status IN ('paid', 'pending')
+    AND ord.order_amt > 0
+GROUP BY
+    ord.user_id
+```
+
+在交付、保存或生成 SQL 哈希和执行计划前检查排版。纯排版须保留已有标识符、输出列顺序、字符串、注释和模板占位符，用同一方言对比修改前后的语法树，确认语义不变。
+
 ## 内置能力：月度订单流水与 TT 补充
 
 “青橙月度流水”“按申老师表拉流水”“TT/V/T 补数”直接进入[月度流水流程](knowledge/sql_patterns/qingcheng_monthly_cashflow_excel_replication.md)，复用 28 列映射、参数 SQL 和本地组装校验脚本。已知 `bdg_ba.dwd_crm_crm_order_income_refund_info_hf` 缺失 TT 业务线订单（用户于 2026-10-09 明确确认）；每次此类取数均需查询 `service_dw.dws_crm_order_lead_attribute_income_refund_stats_detail_hf` 补充 TT，不得把 DWD 成功或空结果当作 TT 已完整覆盖。

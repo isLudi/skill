@@ -292,6 +292,25 @@ class P2SemanticCompilerTest(unittest.TestCase):
         self.assertEqual("blocked", conflict_plan.status)
         self.assertIn("PLAN_SCOPE_FILTER_CONFLICT", {item.code for item in conflict_plan.diagnostics})
 
+    def test_model_specific_scope_requires_matching_metrics(self) -> None:
+        domain = "market_consultant"
+        scope = "market_consultant:scope:outbound_dashboard"
+        roots = {"skill_root": REPO_ROOT / DOMAIN_CASES[domain]["skill"], "core_root": CORE_ROOT}
+        spec = self._spec(domain, scopes=[scope])
+        wrong = build_query_plan(spec, **roots)
+        self.assertEqual("blocked", wrong.status)
+        self.assertIn("PLAN_SCOPE_MODEL_MISMATCH", {item.code for item in wrong.diagnostics})
+        self.assertEqual([], wrong.scopes)
+
+        metric = self._registry(domain).by_id("market_consultant:metric:outbound_deep_contact_rate")
+        assert metric
+        spec.metrics = [{name: metric[name] for name in ("id", "name", "source_path")}]
+        spec.scopes = []
+        matched = build_query_plan(spec, **roots)
+        self.assertEqual([scope], [item["id"] for item in matched.scopes])
+        self.assertFalse(matched.executable)
+        self.assertNotIn("PLAN_SCOPE_AMBIGUOUS", {item.code for item in matched.diagnostics})
+
     def test_pending_metric_disallowed_dimension_and_grain_mismatch_are_gated(self) -> None:
         registry = self._registry("market_consultant")
         pending_contract = registry.by_id("market_consultant:metric:valid_lead_count")

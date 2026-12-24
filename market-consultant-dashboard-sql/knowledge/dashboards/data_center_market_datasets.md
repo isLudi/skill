@@ -2,7 +2,7 @@
 
 ## 1. 来源与范围
 
-- 最近同步计划日期：2026-12-01
+- 最近同步计划日期：2026-12-19
 - 来源页面：https://uanalysis.baijia.com/data-center/data-set
 - 同步范围：市场顾问部目录下从 `(内部渠道)外呼过程数据` 开始到末尾的 SQL 数据集。
 - canonical SQL 使用稳定文件名；更新时间与 SHA-256 由 `semantic/current_model_bindings.json` 记录。
@@ -12,7 +12,7 @@
 
 | 序号 | 数据集名称 | 数据集 ID | model_id | subjectId | 数据源 ID | 所属路径 | canonical SQL | SQL SHA-256 | 行数 |
 |---:|---|---|---|---|---|---|---|---|---:|
-| 1 | `(内部渠道)外呼过程数据` | `menu_set_3730730014856388608` | `2054` | `2044` | `menu_source_817034371567951872` | 通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/(内部渠道)外呼过程数据 | [data_center_market_2054.sql](../../resources/raw_sql/data_center_market_2054.sql) | `9a3bb7c88ffeadbd853ab1b1b3fd931941fff4232e9f74581c47fe8f74c2ada9` | 2229 |
+| 1 | `(内部渠道)外呼过程数据` | `menu_set_3730730014856388608` | `2054` | `2044` | `menu_source_817034371567951872` | 通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/(内部渠道)外呼过程数据 | [data_center_market_2054.sql](../../resources/raw_sql/data_center_market_2054.sql) | `c286466307498b0b34614f478df0191c3e277eb894211abec63b9ddc21ca12d5` | 2241 |
 | 2 | `(内部)到课衰减情况` | `menu_set_3748378950886789121` | `2132` | `2121` | `menu_source_817034371567951872` | 通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/(内部)到课衰减情况 | [data_center_market_2132.sql](../../resources/raw_sql/data_center_market_2132.sql) | `666cfe739ee7b582198faf8ae1a698a324c904714812f7078bda07047f0c8b2c` | 1902 |
 | 3 | `转化数据_市场顾问` | `menu_set_3767103007846227968` | `2253` | `2242` | `menu_source_817034371567951872` | 通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/转化数据_市场顾问 | [data_center_market_2253.sql](../../resources/raw_sql/data_center_market_2253.sql) | `0020e38fab78c51c8bd59a29d929bcf44ed138d99eb834690b15658ebe149aa8` | 1921 |
 | 4 | `运营侧个人数据` | `menu_set_3790459879440003073` | `2293` | `2282` | `menu_source_817034371567951872` | 通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/运营侧个人数据 | [data_center_market_2293.sql](../../resources/raw_sql/data_center_market_2293.sql) | `90d604f96f76f295f3d17933648a09e374c8c23874964ff85de8c27c67afd4fb` | 2836 |
@@ -56,7 +56,6 @@
 - 同一 model_id 只能覆盖稳定 canonical 文件，不能创建日期后缀副本。
 - 模型替换涉及业务用途变化时，先更新 `semantic_slots` 的 current model 和看板证据，再 Apply。
 - 青橙与市场顾问 current-model registry 相互隔离，不得跨域引用。
-
 
 ## 1204当前生产消费者观察（2026-12-01）
 

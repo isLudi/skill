@@ -64,6 +64,7 @@
     },
     {
       "id": "market_consultant:scope:outbound_dashboard",
+      "model_id": "2054",
       "name": "市场顾问外呼看板范围",
       "aliases": [
         "外呼过程范围",
@@ -72,8 +73,8 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
-      "source_sha256": "cc8bc1f3f9a9fc916f8b7a73c9e4347a54f59722ca5cbb4798b6dc23f92bf457",
-      "description": "外呼过程看板主线索的分区、截面部门、虚拟架构和期次归属范围。",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "description": "模型 2054 外呼看板主线索的分区、截面分配部门和期次归属范围。",
       "candidate_tables": [
         "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df"
       ],
@@ -99,7 +100,7 @@
           "value": "市场部"
         },
         {
-          "field": "virtual_third_department_name",
+          "field": "section_assign_employee_third_level_department_name",
           "operator": "=",
           "value": "市场顾问部"
         },
@@ -113,11 +114,14 @@
           "operator": "in",
           "value": [
             "市场部",
-            "精品班学部"
+            "精品班学部",
+            "菁英班学部",
+            "本地化大班学部",
+            "一对一学部"
           ]
         }
       ],
-      "notes": "外呼看板明确允许期次映射二级部门为精品班学部，不能把该值误判为跨域并自动剔除。"
+      "notes": "仅限 2054：主表日期取当前时间前 2 小时、小时取前 3 小时，源期次日期不早于 2026-09-21，归并后的 qici 从 20260925期 起；保留在职架构关联和部门非空条件。不加虚拟三级部门过滤，也不按期次映射学部剔除截面分配归属内的线索。"
     },
     {
       "id": "market_consultant:scope:finance_performance",

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import gzip
 import hashlib
 import json
@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import time
 from typing import Any, Iterable
 import urllib.error
 import urllib.request
@@ -22,7 +23,7 @@ import uuid
 
 TRAIN_BASE_URL = "https://trains.xunjiapp.cn"
 PLAN_BASE_URL = "https://api.xunjiapp.cn"
-TRAIN_READ_PATH = "/api_trains_for_llm_v2"
+TRAIN_READ_PATH = "/open/v3/train/query"
 TRAIN_UPSERT_PATH = "/api_upsert_trains_for_llm_v2"
 PLAN_QUERY_PATH = "/open/plan/query_gzip"
 TRAIN_SCHEMA = "train_open_api_v2"
@@ -121,6 +122,8 @@ def _cache_dir(argument: str | None) -> Path:
     anchor = Path(path.anchor).resolve()
     if path == anchor:
         raise UserError("Refusing to use a filesystem root as the cache directory.")
+    if any((parent / ".git").exists() for parent in (path, *path.parents)):
+        raise UserError("Choose a private cache outside Git repositories.")
     return path
 
 
@@ -670,29 +673,137 @@ def _plan_hash(plan: dict[str, Any]) -> str:
     return _sha256(material)
 
 
+def _validate_day(response: Any, day: str, full: bool) -> list[dict[str, Any]]:
+    res = response.get("res") if isinstance(response, dict) else None
+    if not isinstance(res, dict) or not isinstance(res.get("trains"), list):
+        raise UserError(f"{day}: expected res.trains. Cannot classify this day as empty.")
+    if full and res.get("include_full_data", res.get("includeFullData")) is False:
+        raise UserError(f"{day}: expected a full response.")
+    rows = _extract_trains(res)
+    if res.get("datestr", day) != day or any(row.get("datestr", day) != day for row in rows):
+        raise UserError(f"{day}: unexpected training date in response.")
+    return rows
+
+
+def _has_truncation(value: Any) -> bool:
+    if isinstance(value, dict):
+        return value.get("truncated") in (True, "true", 1) or any(
+            _has_truncation(child) for child in value.values() if isinstance(child, (dict, list))
+        )
+    if isinstance(value, list):
+        return any(_has_truncation(item) for item in value)
+    return False
+
+
+def _cached_day(root: Path, day: str, full: bool) -> Path | None:
+    paths = [_training_cache_path(root, day, mode) for mode in ((True,) if full else (True, False))]
+    return max((p for p in paths if p.is_file()), key=lambda p: p.stat().st_mtime_ns, default=None)
+
+
+def _fetch_day(root: Path, day: str, full: bool) -> Path:
+    path = _training_cache_path(root, day, full)
+    payload = {"datestr": day, "include_full_data": full}
+    for attempt in range(3):
+        try:
+            response = _post_json(TRAIN_BASE_URL + TRAIN_READ_PATH, payload)
+            break
+        except UserError as exc:
+            delay = re.search(r"retry_after_ms=(\d+)", str(exc))
+            if not delay or attempt == 2 or not any(
+                token in str(exc).lower() for token in ("429", "too frequent")
+            ):
+                raise
+            ms = int(delay[1])
+            print(f"{day}: rate limited, waiting {ms} ms", file=sys.stderr, flush=True)
+            time.sleep(ms / 1000)
+    _validate_day(response, day, full)
+    _save_cache(path, response, payload, "read-training-v3")
+    return path
+
+
 def _cmd_read_training(args: argparse.Namespace) -> int:
-    _parse_date(args.datestr, "datestr")
-    cache_dir = _cache_dir(args.cache_dir)
-    requested_path = _training_cache_path(cache_dir, args.datestr, args.full)
-    if not args.refresh:
-        candidates = [requested_path]
-        if not args.full:
-            candidates.append(_training_cache_path(cache_dir, args.datestr, full=True))
-        for candidate in candidates:
-            cached = _load_cache(candidate)
-            if cached is not None:
-                print(f"cache_hit={candidate}", file=sys.stderr)
-                _emit(cached, args.output)
-                return 0
-    payload = {
-        "schema_version": TRAIN_SCHEMA,
-        "datestr": args.datestr,
-        "include_full_data": bool(args.full),
-    }
-    response = _post_json(TRAIN_BASE_URL + TRAIN_READ_PATH, payload)
-    _save_cache(requested_path, response, payload, "read-training")
-    print(f"cache_updated={requested_path}", file=sys.stderr)
+    root = _cache_dir(args.cache_dir)
+    path = None if args.refresh else _cached_day(root, args.datestr, args.full)
+    cached = path is not None
+    if not path:
+        path = _fetch_day(root, args.datestr, args.full)
+    response = _load_cache(path)
+    _validate_day(response, args.datestr, args.full)
+    print(f"cache_{'hit' if cached else 'updated'}={path}", file=sys.stderr)
+    if _has_truncation(response):
+        print(f"{args.datestr}: truncated training data", file=sys.stderr)
     _emit(response, args.output)
+    return 0
+
+
+def _cmd_history(args: argparse.Namespace) -> int:
+    root = _cache_dir(args.cache_dir)
+    if bool(args.start_date) != bool(args.end_date) or (args.fetch_missing and not args.start_date):
+        raise UserError("Provide both --start-date and --end-date for a range or --fetch-missing.")
+    end = _parse_date(args.end_date, "end_date") if args.end_date else date.today()
+    start = _parse_date(args.start_date, "start_date") if args.start_date else end - timedelta(days=364)
+    if start > end:
+        raise UserError("end_date must not be before start_date.")
+    if args.output:
+        target = Path(args.output).expanduser().resolve()
+        _assert_child_path(target, root / "history")
+        _assert_child_path(target, root)
+        if target.suffix.lower() != ".json":
+            raise UserError("Save history as a private JSON file.")
+    missing, truncated, empty, early, unverified = [], [], [], [], []
+    records, days = [], []
+    modes, monthly = Counter(), Counter()
+    active = sessions = 0
+    needle = (args.movement or "").strip().casefold()
+    next_request = 0.0
+    for offset in range((end - start).days + 1):
+        day = (start + timedelta(days=offset)).isoformat()
+        path = _cached_day(root, day, args.full)
+        if not path and args.fetch_missing:
+            time.sleep(max(0, next_request - time.monotonic()))
+            path = _fetch_day(root, day, args.full)
+            next_request = time.monotonic() + 1.05
+        if not path:
+            missing.append(day)
+            continue
+        entry = _read_json(path)
+        data = _unwrap_cache(entry)
+        rows = _validate_day(data, day, path.stem == "full")
+        modes[path.stem] += 1
+        if _has_truncation(data):
+            truncated.append(day)
+        elif "truncated" not in data["res"] and "truncated" not in data:
+            unverified.append(day)
+        stamp = entry.get("cached_at")
+        if stamp and datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone().date().isoformat() <= day:
+            early.append(day)
+        if not rows:
+            empty.append(day)
+        matched = []
+        for row in rows:
+            if needle:
+                moves = [m for m in row.get("movements", []) if needle in m.get("name", "").casefold()]
+                if not moves:
+                    continue
+                row = {**row, "movements": moves}
+            matched.append({"datestr": day, **row})
+        if matched:
+            active += 1
+            sessions += len(matched)
+            monthly[day[:7]] += len(matched)
+        if args.records:
+            records.extend(matched)
+            days.append({"date": day, "mode": path.stem, "cached_at": stamp, "sessions": len(matched)})
+    result = {
+        "start_date": start.isoformat(), "end_date": end.isoformat(), "movement": args.movement,
+        "cached_days": sum(modes.values()), "modes": dict(modes), "missing_dates": missing,
+        "empty_days": len(empty), "truncated_dates": truncated, "unknown_truncation_dates": unverified,
+        "cached_before_day_end": early, "training_days": active, "sessions": sessions,
+        "monthly_sessions": dict(monthly),
+    }
+    if args.records:
+        result.update(days=days, trains=records, empty_dates=empty)
+    _emit(result, args.output)
     return 0
 
 
@@ -908,7 +1019,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Guarded Xunji training-data and official-plan Open API client."
     )
-    parser.add_argument("--version", action="version", version="xunji_open_api.py 1.0")
+    parser.add_argument("--version", action="version", version="xunji_open_api.py 1.1 (training reads v3)")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     read = subparsers.add_parser("read-training", help="Read and cache one training date")
@@ -916,6 +1027,17 @@ def _build_parser() -> argparse.ArgumentParser:
     read.add_argument("--full", action="store_true", help="Request full training data")
     _add_cache_output_options(read)
     read.set_defaults(func=_cmd_read_training)
+
+    history = subparsers.add_parser("history", help="Query cached training history offline (default: last 365 days)")
+    history.add_argument("--start-date", help="Inclusive YYYY-MM-DD")
+    history.add_argument("--end-date", help="Inclusive YYYY-MM-DD")
+    history.add_argument("--movement", help="Filter by a movement name substring")
+    history.add_argument("--records", action="store_true", help="Include dated rows and cache timestamps")
+    history.add_argument("--full", action="store_true", help="Require full data for each day")
+    history.add_argument("--fetch-missing", action="store_true", help="Read only uncached dates from Xunji")
+    history.add_argument("--cache-dir", help="Private non-repository cache directory")
+    history.add_argument("--output", help="Save JSON under the cache history directory")
+    history.set_defaults(func=_cmd_history)
 
     list_plans = subparsers.add_parser("list-plans", help="List official plans")
     _add_cache_output_options(list_plans)

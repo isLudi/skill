@@ -157,6 +157,46 @@
       "expected_ids": [],
       "expected_status": "unknown",
       "category": "unknown_contract"
+    },
+    {
+      "id": "market_consultant:eval:outbound_deep_contact_rate",
+      "query": "外呼过程数据看板深沟率",
+      "expected_ids": [
+        "market_consultant:metric:outbound_deep_contact_rate"
+      ],
+      "expected_status": "resolved"
+    },
+    {
+      "id": "market_consultant:eval:outbound_double_contact_rate",
+      "query": "外呼过程数据看板双沟率",
+      "expected_ids": [
+        "market_consultant:metric:outbound_double_contact_rate"
+      ],
+      "expected_status": "resolved"
+    },
+    {
+      "id": "market_consultant:eval:outbound_stage_attendance_rate",
+      "query": "外呼过程数据看板到课率",
+      "expected_ids": [
+        "market_consultant:metric:outbound_stage_attendance_rate"
+      ],
+      "expected_status": "resolved"
+    },
+    {
+      "id": "market_consultant:eval:outbound_course_presentation_rate",
+      "query": "外呼过程数据看板铺课率",
+      "expected_ids": [
+        "market_consultant:metric:outbound_course_presentation_rate"
+      ],
+      "expected_status": "resolved"
+    },
+    {
+      "id": "market_consultant:eval:outbound_closing_rate",
+      "query": "外呼过程数据看板关单率",
+      "expected_ids": [
+        "market_consultant:metric:outbound_closing_rate"
+      ],
+      "expected_status": "resolved"
     }
   ]
 }

@@ -268,7 +268,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
-      "source_sha256": "cc8bc1f3f9a9fc916f8b7a73c9e4347a54f59722ca5cbb4798b6dc23f92bf457",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
       "description": "24 小时内完成首呼的有效线索数除以有效线索数。",
       "sql_expression": "coalesce(sum({base}.first_call_in_24h) / nullif(sum({base}.valid_lead_count), 0), 0)",
       "output_alias": "first_call_24h_rate",
@@ -313,7 +313,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
-      "source_sha256": "cc8bc1f3f9a9fc916f8b7a73c9e4347a54f59722ca5cbb4798b6dc23f92bf457",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
       "description": "已完成 CRM 首 call 任务的有效线索数除以有效线索数。",
       "sql_expression": "coalesce(sum({base}.is_f_call) / nullif(sum({base}.valid_lead_count), 0), 0)",
       "output_alias": "first_call_task_rate",
@@ -590,6 +590,314 @@
         "employee_third_level_department_name"
       ],
       "notes": "金额单位元，不除以100。只适用2344，正负号、交易类型、交易期次及唯一归因门禁见source_path；本指标不授权自动编译复杂分桶或替换其他退费模型。"
+    },
+    {
+      "id": "market_consultant:metric:outbound_deep_contact_rate",
+      "name": "深沟率",
+      "aliases": [
+        "2054深沟率",
+        "外呼深沟率",
+        "外呼过程深沟率",
+        "外呼过程数据看板深沟率",
+        "服务阶段深沟率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "description": "仅限「(内部渠道)外呼过程数据」2054。深沟率按学员最新私海阶段统计，阶段码为 450、470、690、700、850、950、1050 的线索记录数除以退后线索数。",
+      "sql_expression": "cast(sum({base}.is_shengou) as double) / nullif(sum({base}.valid_lead_count), 0)",
+      "output_alias": "outbound_deep_contact_rate",
+      "aggregation": "ratio_of_sums",
+      "automatic_compile": false,
+      "candidate_tables": [
+        "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
+        "service_dw.dwd_crm_assign_private_detail_hf",
+        "temp_table.lvshuai01_jiagou_db"
+      ],
+      "calculation_grain": [
+        "qici",
+        "rule_name",
+        "channel_map_1",
+        "grade_1",
+        "department",
+        "jingli",
+        "xiaozu",
+        "employee_email_name",
+        "datt"
+      ],
+      "allowed_dimensions": [
+        "market_consultant:dimension:period_name",
+        "market_consultant:dimension:channel_map",
+        "market_consultant:dimension:stats_grade_name",
+        "market_consultant:dimension:employee_email_name"
+      ],
+      "required_scope_fields": [
+        "dt",
+        "hour",
+        "section_assign_employee_first_level_department_name",
+        "section_assign_employee_second_level_department_name",
+        "section_assign_employee_third_level_department_name",
+        "period_mapping_first_level_department_name",
+        "period_mapping_second_level_department_name"
+      ],
+      "model_id": "2054",
+      "numerator_field": "is_shengou",
+      "denominator_field": "valid_lead_count",
+      "stage_codes": [
+        450,
+        470,
+        690,
+        700,
+        850,
+        950,
+        1050
+      ],
+      "notes": "以 resources/raw_sql/data_center_market_2054.sql 的输出为输入，保留私海最新行、在职架构、原有去重、分区及五部门期次映射。按展示维度重算比率，955 追单不计入。"
+    },
+    {
+      "id": "market_consultant:metric:outbound_double_contact_rate",
+      "name": "双沟率",
+      "aliases": [
+        "2054双沟率",
+        "外呼双沟率",
+        "外呼过程双沟率",
+        "外呼过程数据看板双沟率",
+        "服务阶段双沟率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "description": "仅限「(内部渠道)外呼过程数据」2054。双沟率按学员最新私海阶段统计，阶段码为 470、690、700、850、950、1050 的线索记录数除以退后线索数。",
+      "sql_expression": "cast(sum({base}.is_shuanggou) as double) / nullif(sum({base}.valid_lead_count), 0)",
+      "output_alias": "outbound_double_contact_rate",
+      "aggregation": "ratio_of_sums",
+      "automatic_compile": false,
+      "candidate_tables": [
+        "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
+        "service_dw.dwd_crm_assign_private_detail_hf",
+        "temp_table.lvshuai01_jiagou_db"
+      ],
+      "calculation_grain": [
+        "qici",
+        "rule_name",
+        "channel_map_1",
+        "grade_1",
+        "department",
+        "jingli",
+        "xiaozu",
+        "employee_email_name",
+        "datt"
+      ],
+      "allowed_dimensions": [
+        "market_consultant:dimension:period_name",
+        "market_consultant:dimension:channel_map",
+        "market_consultant:dimension:stats_grade_name",
+        "market_consultant:dimension:employee_email_name"
+      ],
+      "required_scope_fields": [
+        "dt",
+        "hour",
+        "section_assign_employee_first_level_department_name",
+        "section_assign_employee_second_level_department_name",
+        "section_assign_employee_third_level_department_name",
+        "period_mapping_first_level_department_name",
+        "period_mapping_second_level_department_name"
+      ],
+      "model_id": "2054",
+      "numerator_field": "is_shuanggou",
+      "denominator_field": "valid_lead_count",
+      "stage_codes": [
+        470,
+        690,
+        700,
+        850,
+        950,
+        1050
+      ],
+      "notes": "以 resources/raw_sql/data_center_market_2054.sql 的输出为输入，保留私海最新行、在职架构、原有去重、分区及五部门期次映射。按展示维度重算比率，955 追单不计入。"
+    },
+    {
+      "id": "market_consultant:metric:outbound_stage_attendance_rate",
+      "name": "服务阶段到课率",
+      "aliases": [
+        "2054到课率",
+        "外呼到课率",
+        "外呼过程到课率",
+        "外呼过程数据看板到课率",
+        "到课率（服务阶段）",
+        "外呼看板到课率",
+        "外呼过程数据到课率",
+        "外呼过程数据 到课率",
+        "2054 到课率",
+        "阶段到课率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "description": "仅限「(内部渠道)外呼过程数据」2054。到课率按学员最新私海阶段统计，阶段码为 690、700、850、950、1050 的线索记录数除以退后线索数。",
+      "sql_expression": "cast(sum({base}.is_stage_daoke) as double) / nullif(sum({base}.valid_lead_count), 0)",
+      "output_alias": "outbound_stage_attendance_rate",
+      "aggregation": "ratio_of_sums",
+      "automatic_compile": false,
+      "candidate_tables": [
+        "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
+        "service_dw.dwd_crm_assign_private_detail_hf",
+        "temp_table.lvshuai01_jiagou_db"
+      ],
+      "calculation_grain": [
+        "qici",
+        "rule_name",
+        "channel_map_1",
+        "grade_1",
+        "department",
+        "jingli",
+        "xiaozu",
+        "employee_email_name",
+        "datt"
+      ],
+      "allowed_dimensions": [
+        "market_consultant:dimension:period_name",
+        "market_consultant:dimension:channel_map",
+        "market_consultant:dimension:stats_grade_name",
+        "market_consultant:dimension:employee_email_name"
+      ],
+      "required_scope_fields": [
+        "dt",
+        "hour",
+        "section_assign_employee_first_level_department_name",
+        "section_assign_employee_second_level_department_name",
+        "section_assign_employee_third_level_department_name",
+        "period_mapping_first_level_department_name",
+        "period_mapping_second_level_department_name"
+      ],
+      "model_id": "2054",
+      "numerator_field": "is_stage_daoke",
+      "denominator_field": "valid_lead_count",
+      "stage_codes": [
+        690,
+        700,
+        850,
+        950,
+        1050
+      ],
+      "notes": "以 resources/raw_sql/data_center_market_2054.sql 的输出为输入，保留私海最新行、在职架构、原有去重、分区及五部门期次映射。按展示维度重算比率，955 追单不计入。仅统计服务阶段，首节到课另用 daoke1。"
+    },
+    {
+      "id": "market_consultant:metric:outbound_course_presentation_rate",
+      "name": "铺课率",
+      "aliases": [
+        "2054铺课率",
+        "外呼铺课率",
+        "外呼过程铺课率",
+        "外呼过程数据看板铺课率",
+        "服务阶段铺课率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "description": "仅限「(内部渠道)外呼过程数据」2054。铺课率按学员最新私海阶段统计，阶段码为 850、950、1050 的线索记录数除以退后线索数。",
+      "sql_expression": "cast(sum({base}.is_stage_puke) as double) / nullif(sum({base}.valid_lead_count), 0)",
+      "output_alias": "outbound_course_presentation_rate",
+      "aggregation": "ratio_of_sums",
+      "automatic_compile": false,
+      "candidate_tables": [
+        "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
+        "service_dw.dwd_crm_assign_private_detail_hf",
+        "temp_table.lvshuai01_jiagou_db"
+      ],
+      "calculation_grain": [
+        "qici",
+        "rule_name",
+        "channel_map_1",
+        "grade_1",
+        "department",
+        "jingli",
+        "xiaozu",
+        "employee_email_name",
+        "datt"
+      ],
+      "allowed_dimensions": [
+        "market_consultant:dimension:period_name",
+        "market_consultant:dimension:channel_map",
+        "market_consultant:dimension:stats_grade_name",
+        "market_consultant:dimension:employee_email_name"
+      ],
+      "required_scope_fields": [
+        "dt",
+        "hour",
+        "section_assign_employee_first_level_department_name",
+        "section_assign_employee_second_level_department_name",
+        "section_assign_employee_third_level_department_name",
+        "period_mapping_first_level_department_name",
+        "period_mapping_second_level_department_name"
+      ],
+      "model_id": "2054",
+      "numerator_field": "is_stage_puke",
+      "denominator_field": "valid_lead_count",
+      "stage_codes": [
+        850,
+        950,
+        1050
+      ],
+      "notes": "以 resources/raw_sql/data_center_market_2054.sql 的输出为输入，保留私海最新行、在职架构、原有去重、分区及五部门期次映射。按展示维度重算比率，955 追单不计入。"
+    },
+    {
+      "id": "market_consultant:metric:outbound_closing_rate",
+      "name": "关单率",
+      "aliases": [
+        "2054关单率",
+        "外呼关单率",
+        "外呼过程关单率",
+        "外呼过程数据看板关单率",
+        "服务阶段关单率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "description": "仅限「(内部渠道)外呼过程数据」2054。关单率按学员最新私海阶段统计，阶段码为 950、1050 的线索记录数除以退后线索数。",
+      "sql_expression": "cast(sum({base}.is_stage_guandan) as double) / nullif(sum({base}.valid_lead_count), 0)",
+      "output_alias": "outbound_closing_rate",
+      "aggregation": "ratio_of_sums",
+      "automatic_compile": false,
+      "candidate_tables": [
+        "bdg_ba.dm_crm_lead_cost_gmv_communication_learn_full_link_df",
+        "service_dw.dwd_crm_assign_private_detail_hf",
+        "temp_table.lvshuai01_jiagou_db"
+      ],
+      "calculation_grain": [
+        "qici",
+        "rule_name",
+        "channel_map_1",
+        "grade_1",
+        "department",
+        "jingli",
+        "xiaozu",
+        "employee_email_name",
+        "datt"
+      ],
+      "allowed_dimensions": [
+        "market_consultant:dimension:period_name",
+        "market_consultant:dimension:channel_map",
+        "market_consultant:dimension:stats_grade_name",
+        "market_consultant:dimension:employee_email_name"
+      ],
+      "required_scope_fields": [
+        "dt",
+        "hour",
+        "section_assign_employee_first_level_department_name",
+        "section_assign_employee_second_level_department_name",
+        "section_assign_employee_third_level_department_name",
+        "period_mapping_first_level_department_name",
+        "period_mapping_second_level_department_name"
+      ],
+      "model_id": "2054",
+      "numerator_field": "is_stage_guandan",
+      "denominator_field": "valid_lead_count",
+      "stage_codes": [
+        950,
+        1050
+      ],
+      "notes": "以 resources/raw_sql/data_center_market_2054.sql 的输出为输入，保留私海最新行、在职架构、原有去重、分区及五部门期次映射。按展示维度重算比率，955 追单不计入。"
     }
   ]
 }

@@ -460,6 +460,8 @@ def build_query_plan(
             )
             unresolved.append("time_field")
 
+    # A physical source can serve several dashboards with identical filter fields.
+    metric_models = {item.get("model_id") for item in metric_contracts}
     selected_scopes: list[dict[str, Any]] = []
     for index, requested in enumerate(spec.scopes):
         contract = registry.resolve_identifier("scope", requested)
@@ -485,6 +487,17 @@ def build_query_plan(
             )
             unresolved.append(f"scope_confirmation:{contract['id']}")
             continue
+        if contract.get("model_id") is not None and metric_models != {contract["model_id"]}:
+            diagnostics.append(
+                Diagnostic(
+                    "PLAN_SCOPE_MODEL_MISMATCH",
+                    "error",
+                    f"scope {contract['id']} requires all metrics to belong to model {contract['model_id']}",
+                    path=f"scopes[{index}]",
+                )
+            )
+            unresolved.append(f"scope_model:{contract['id']}")
+            continue
         selected_scopes.append(contract)
 
     if not spec.scopes and base_table and required_scope_fields:
@@ -492,6 +505,7 @@ def build_query_plan(
             item
             for item in registry.values("scope")
             if item.get("status") == "confirmed"
+            and metric_models == {item.get("model_id")}
             and base_table in _scope_tables(item)
             and required_scope_fields <= _scope_coverage(item)
         ]

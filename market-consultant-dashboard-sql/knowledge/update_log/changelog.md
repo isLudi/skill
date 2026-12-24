@@ -1949,3 +1949,13 @@
 - 本域新增 `bdg_ba.app_crm_trace_lead_full_link_data_hf`、`bdg_ba.dim_crm_lead_info_hf` 物理表文档，分别依据数据地图表ID `38017`、`36956` 登记255、173个字段（含分区），并更新表索引。
 - 记录留痕粒度、三类期次、三个分配角色、查询范围要求与新线索表缺少截面通信字段的迁移限制；保留本域独立的消费场景。
 - 字段、索引、manifest和共享中性物理catalog按受治理流程生成与验证。业务样本、指标对账结果和账号权限回执留在本次runtime，不作为永久业务等价契约。
+
+## 2026-12-19 数据中心 stable canonical SQL 同步
+
+- 按已审阅同步计划原子更新 model_id：`2054`；每个 model_id 只保留稳定 canonical 路径。
+- 写入后已强制重建反向索引和目录，并运行唯一版本审计、域内 integrity 与完整 Text2SQL 栈验证。
+
+## 2026-12-19 外呼过程数据看板服务阶段漏斗
+
+- [数据集 2054](../../resources/raw_sql/data_center_market_2054.sql) 按最新私海阶段累计。690 与 700 计入深沟、双沟和到课，950 与 1050 计入所有五层，955 不计入。五层共用有效线索数作分母。
+- [五项口径](../metrics/outbound_call_process_metrics.md#2054-外呼服务阶段累计漏斗)与[飞书说明](https://gaotuedu.feishu.cn/wiki/SrwRwdncuieawjkt1IMckqcfnpd)同步。新增本模型五项指标的语义契约和检索用例，区分服务阶段到课与首节行课到课。

@@ -19,6 +19,7 @@
           "aliases": {"type": "array", "items": {"type": "string", "minLength": 1}},
           "status": {"enum": ["confirmed", "pending_confirmation"]},
           "automatic_compile": {"type": "boolean"},
+          "model_id": {"type": "string", "minLength": 1},
           "source_path": {"type": "string", "minLength": 1},
           "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
         }

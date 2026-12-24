@@ -11,10 +11,10 @@
       "model_id": "2054",
       "ordinal": 1,
       "path": "通用/SQL数据集/H业务线/市场部/市场顾问部/市场顾问部/(内部渠道)外呼过程数据",
-      "source_observed_on": "2026-12-01",
-      "sql_bytes": 76398,
-      "sql_lines": 2229,
-      "sql_sha256": "9a3bb7c88ffeadbd853ab1b1b3fd931941fff4232e9f74581c47fe8f74c2ada9",
+      "source_observed_on": "2026-12-19",
+      "sql_bytes": 77651,
+      "sql_lines": 2241,
+      "sql_sha256": "c286466307498b0b34614f478df0191c3e277eb894211abec63b9ddc21ca12d5",
       "subject_id": "2044"
     },
     {

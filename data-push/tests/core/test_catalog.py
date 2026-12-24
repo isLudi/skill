@@ -31,7 +31,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_registered_market_configs_follow_one_approved_producer_binding(self):
         channels = [ref for ref in catalog.registry()["channels"] if ref.startswith("market_consultant/")]
-        self.assertEqual(len(channels), 9)
+        self.assertEqual(len(channels), 12)
         active = catalog.market_lead_binding(self.definition)
         revised = {**active, "exec_file_id": active["exec_file_id"] + 1}
         load_binding = catalog.load_binding
@@ -43,6 +43,11 @@ class CatalogTests(unittest.TestCase):
             for ref in channels:
                 with self.subTest(ref=ref):
                     definition = catalog.load_channel(ref)
+                    if ref == "market_consultant/douyin_after_refund":
+                        self.assertEqual(definition["adapter"], "market-dashboard-text-v1")
+                        self.assertNotIn("upstream", definition)
+                        adapter_for(definition)
+                        continue
                     volume_only = definition['adapter'] == 'market-volume-v1'
                     producer = catalog.MARKET_VOLUME if volume_only else catalog.MARKET_LEADS
                     self.assertEqual(definition["upstream"], {"task_key": producer})

@@ -57,7 +57,7 @@ def test_draw_survives_restart_and_no_catch_up(config, tmp_path):
 
 
 def pivot(config):
-    key = config["source"]["metric_id"]
+    key = "temporary_measure"
     rows = [{"322466": "20261225期", "322470": "", key: "0"}]
     for name, value in [("青橙项目部", "87.011"), ("菁英班学部", "0"),
                         ("精品班学部", "45.22"), ("市场部", "76.67")]:
@@ -66,7 +66,8 @@ def pivot(config):
     return {"unitId": config["source"]["unit_id"], "unitName": config["source"]["unit_name"],
             "hasMore": False, "page": {"pageNo": 1, "pageTotal": 1, "totalSize": len(rows)},
             "title": [{"paramId": k, "name": v} for k, v in
-                      dashboard.DIMENSIONS + [("else", "单效(当期)"), (key, "退后单效")]],
+                      [("322466", "期次"), ("322470", "学部"), ("322468", "年级"), ("322471", "部门"),
+                       ("else", "单效(当期)"), (key, "退后单效")]],
             "formatMap": {"退后单效": {"decimalPlaces": 1}},
             "pivotFilterValue": [[{"paramId": "322466", "orgParamType": 2, "checkValue": ["20261218期"]}]],
             "data": rows}
@@ -77,12 +78,59 @@ def test_exact_grain_and_metric(config):
     assert list(values.items()) == [("市场部", "76.7"), ("精品班学部", "45.2"), ("青橙项目部", "87.0")]
 
 
-@pytest.mark.parametrize("fault", ["null", "wrong_week", "duplicate", "grade", "title", "more", "missing"])
+def test_renumbered_pivot_with_reordered_measures(config):
+    data = pivot(config)
+    new_keys = {f["paramId"]: f"published_{i}" for i, f in enumerate(data["title"])}
+    for f in data["title"]:
+        f["paramId"] = new_keys[f["paramId"]]
+    data["title"][-2:] = data["title"][-2:][::-1]
+    data["data"] = [{new_keys[k]: val for k, val in row.items()} for row in data["data"]]
+    data["pivotFilterValue"][0][0]["paramId"] = new_keys["322466"]
+    assert dashboard.parse_pivot(data, config, "20261218期") == {
+        "市场部": "76.7", "精品班学部": "45.2", "青橙项目部": "87.0"}
+    data["title"][-1]["name"] = "退后单效"
+    with pytest.raises(dashboard.ReportError, match="重复"):
+        dashboard.parse_pivot(data, config, "20261218期")
+
+
+def test_filters_resolve_names_after_republish(config):
+    src = config["source"]
+    fields = [dict(fieldId=f"new_{i}", filterUnitId=f"unit_{i}",
+                   format=dict(displayFilterName=label, condition="in", orgParamType=2))
+              for i, label in enumerate(["渠道", "年级", "期次"])]
+    detail = dict(unitId=src["unit_id"], unitName=src["unit_name"], modelId=src["model_id"],
+                  unitType="u_pivot", unitFilterList=fields)
+    result = dashboard.filters(detail, src, config["channel"])
+    assert [f["filterValue"] for f in result] == [["抖音私信"], [], []]
+    assert result[0]["paramId"] == "new_0"
+    fields[-1]["fieldId"] = fields[0]["fieldId"]
+    with pytest.raises(dashboard.ReportError, match="标识缺失或重复"):
+        dashboard.filters(detail, src, config["channel"])
+    fields[-1]["fieldId"] = "new_2"
+    fields[-1]["format"]["displayFilterName"] = "渠道"
+    with pytest.raises(dashboard.ReportError):
+        dashboard.filters(detail, src, config["channel"])
+
+
+def test_message_uses_live_period_and_values(config):
+    values = {"青橙项目部": "87.0", "市场部": "76.7", "精品班学部": "45.2"}
+    assert dashboard.render(config, "20261218期", values) == (
+        "【抖音私信】20261218期\n市场部　76.7\n精品班学部　45.2\n青橙项目部　87.0")
+    values["市场部"] = "81.0"
+    assert dashboard.render(config, "20261225期", values).splitlines()[:2] == [
+        "【抖音私信】20261225期", "市场部　81.0"]
+
+
+@pytest.mark.parametrize("fault", [
+    "null", "wrong_week", "duplicate", "grade", "title", "more", "missing", "wrong_expansion",
+])
 def test_bad_pivots_stop(config, fault):
     data = pivot(config)
     row = data["data"][-1]
     if fault == "null":
-        row[config["source"]["metric_id"]] = None
+        row["temporary_measure"] = None
+    elif fault == "wrong_expansion":
+        data["pivotFilterValue"][0][0]["paramId"] = "322470"
     elif fault == "wrong_week":
         row["322466"] = "20261225期"
     elif fault == "duplicate":

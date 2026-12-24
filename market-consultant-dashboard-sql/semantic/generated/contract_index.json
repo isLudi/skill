@@ -4,7 +4,7 @@
   "counts": {
     "dimension": 9,
     "join": 5,
-    "metric": 17,
+    "metric": 22,
     "scope": 4
   },
   "entries": [
@@ -344,7 +344,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
-      "source_sha256": "cc8bc1f3f9a9fc916f8b7a73c9e4347a54f59722ca5cbb4798b6dc23f92bf457",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
       "automatic_compile": false
     },
     {
@@ -359,7 +359,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
-      "source_sha256": "cc8bc1f3f9a9fc916f8b7a73c9e4347a54f59722ca5cbb4798b6dc23f92bf457",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
       "automatic_compile": false
     },
     {
@@ -374,6 +374,91 @@
       "status": "pending_confirmation",
       "source_path": "knowledge/metrics/market_consultant_conversion_metrics.md",
       "source_sha256": "b808c6eabac1af9811ff95484b63bbff339caa8a3dcb10a60c0da1e13e84a672",
+      "automatic_compile": false
+    },
+    {
+      "id": "market_consultant:metric:outbound_closing_rate",
+      "kind": "metric",
+      "name": "关单率",
+      "aliases": [
+        "2054关单率",
+        "外呼关单率",
+        "外呼过程关单率",
+        "外呼过程数据看板关单率",
+        "服务阶段关单率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "automatic_compile": false
+    },
+    {
+      "id": "market_consultant:metric:outbound_course_presentation_rate",
+      "kind": "metric",
+      "name": "铺课率",
+      "aliases": [
+        "2054铺课率",
+        "外呼铺课率",
+        "外呼过程铺课率",
+        "外呼过程数据看板铺课率",
+        "服务阶段铺课率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "automatic_compile": false
+    },
+    {
+      "id": "market_consultant:metric:outbound_deep_contact_rate",
+      "kind": "metric",
+      "name": "深沟率",
+      "aliases": [
+        "2054深沟率",
+        "外呼深沟率",
+        "外呼过程深沟率",
+        "外呼过程数据看板深沟率",
+        "服务阶段深沟率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "automatic_compile": false
+    },
+    {
+      "id": "market_consultant:metric:outbound_double_contact_rate",
+      "kind": "metric",
+      "name": "双沟率",
+      "aliases": [
+        "2054双沟率",
+        "外呼双沟率",
+        "外呼过程双沟率",
+        "外呼过程数据看板双沟率",
+        "服务阶段双沟率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
+      "automatic_compile": false
+    },
+    {
+      "id": "market_consultant:metric:outbound_stage_attendance_rate",
+      "kind": "metric",
+      "name": "服务阶段到课率",
+      "aliases": [
+        "2054到课率",
+        "外呼到课率",
+        "外呼过程到课率",
+        "外呼过程数据看板到课率",
+        "到课率（服务阶段）",
+        "外呼看板到课率",
+        "外呼过程数据到课率",
+        "外呼过程数据 到课率",
+        "2054 到课率",
+        "阶段到课率"
+      ],
+      "status": "confirmed",
+      "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07",
       "automatic_compile": false
     },
     {
@@ -488,7 +573,7 @@
       ],
       "status": "confirmed",
       "source_path": "knowledge/metrics/outbound_call_process_metrics.md",
-      "source_sha256": "cc8bc1f3f9a9fc916f8b7a73c9e4347a54f59722ca5cbb4798b6dc23f92bf457"
+      "source_sha256": "47dbe0ad16cc054f6e0537a50330322de792503567cb89958b2697914c858b07"
     },
     {
       "id": "market_consultant:scope:period_half_open_range",
