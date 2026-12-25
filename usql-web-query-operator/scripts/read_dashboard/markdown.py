@@ -21,6 +21,8 @@ README_HEADER = """# Web BI 看板结构快照
 
 ## 已入库快照
 
+下表的状态仅表示结构采集结果。页面渲染和刷新以各快照为准；刷新为 `unknown` 时，行数 0 不代表业务数据为空。
+
 | 文件夹 | 看板 | 文件 | dashboard_id | 状态 |
 |---|---|---|---|---|
 """
@@ -164,7 +166,7 @@ def render_profile_markdown(profile: dict[str, Any], source_profile_path: Path) 
     if not profile.get("ok", True):
         lines.extend(
             [
-                f"- 采集结果：失败",
+                "- 采集结果：失败",
                 "",
                 "## 2. 失败信息",
                 "",

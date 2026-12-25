@@ -20,6 +20,12 @@ def diagnosis(exc):
     code = re.search(r'"code"\s*:\s*(\d+)', raw)
     http = re.search(r'\bHTTP(?: status)?[ :]+([45]\d\d)\b', raw, re.I)
     info = {"error_type": type(exc).__name__}
+    if hasattr(exc, "dashboard_step"):
+        info.update(dashboard_step=exc.dashboard_step, step_elapsed_s=exc.step_elapsed_s,
+                    steps_s=exc.steps_s)
+        limit = re.search(r"\bTimeout (\d+)ms\b", raw, re.I)
+        if limit:
+            info["timeout_ms"] = int(limit.group(1))
     if code:
         info["api_code"] = int(code.group(1))
     if http:

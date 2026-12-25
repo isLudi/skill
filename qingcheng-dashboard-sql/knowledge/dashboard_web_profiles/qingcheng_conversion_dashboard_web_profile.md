@@ -8,9 +8,9 @@
 - 文件夹：`青橙项目部`
 - dashboard_id：`dashboard_3885764906392891392`
 - 打开入口：`https://uanalysis.baijia.com/dashboard-market?id=dashboard_3885764906392891392&sourceType=1`
-- profile 时间：2026-12-06 14:18:59
-- 原始结构 profile：`..\runtime\usql-web-query-operator\qingcheng-profile-sync-20261206\dashboard_3885764906392891392_profile.json`
-- 页面渲染：成功
+- profile 时间：2026-12-24 18:54:03
+- 原始结构 profile：`C:\Users\Ludim\.codex\runtime\usql-web-query-operator\qingcheng_labels_20261224_1849\register_02\青橙项目部\转化数据看板\profile.json`
+- 页面渲染：失败
 
 ## 2. 刷新验证
 

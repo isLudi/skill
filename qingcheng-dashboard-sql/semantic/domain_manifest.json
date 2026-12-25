@@ -162,10 +162,10 @@
     "cross_department_comparison_requires_two_specs": true
   },
   "counts": {
-    "knowledge_files": 194,
+    "knowledge_files": 197,
     "raw_sql_files": 29,
     "by_category": {
-      "dashboard_web_profiles": 65,
+      "dashboard_web_profiles": 68,
       "dashboards": 15,
       "governance": 8,
       "joins": 3,
@@ -196,7 +196,7 @@
     "source_files": [
       {
         "source_path": "semantic/contracts/metric_contracts.json",
-        "sha256": "1c8f5def0db173a395453208c1d1d4f18652c8474c2c2112dca27ec9dc71cf80"
+        "sha256": "045e19d30c2880fba7360e2340aa7ce8d2df060cb0748c48170cf9e2b0287e1e"
       },
       {
         "source_path": "semantic/contracts/dimension_contracts.json",
@@ -223,7 +223,7 @@
   "dashboard_registry": {
     "source": "knowledge/dashboard_web_profiles",
     "policy": "unregistered_or_cross_domain_dashboard_blocks_design_and_mutation",
-    "count": 33,
+    "count": 36,
     "registered": [
       {
         "dashboard_id": "dashboard_3733927793301065728",
@@ -231,11 +231,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3733927793301065728_edit_metrics.md",
@@ -243,7 +243,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/qingcheng_process_data_report_web_profile.md",
-            "source_sha256": "598b3f9012caf83e45802c369a4fff422c18ed84857cd3916225bdc9103fd20d"
+            "source_sha256": "b9cf239cc0db94fc62251eb2ba179c48e9bfe5215b0e6f1ed551589a2da213b0"
           }
         ]
       },
@@ -257,7 +257,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3758260036978020353_edit_metrics.md",
@@ -271,11 +271,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3765824192103694336_edit_metrics.md",
@@ -283,7 +283,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/qingcheng_attendance_report_web_profile.md",
-            "source_sha256": "68f1b04fc8087bbffcc2d32352fefcd897ddd95a23543eda51985f5d5e0adae0"
+            "source_sha256": "37723d7f944988643fa0d80f5c5b59635f2a4e5504bd224d8e06d2b862dc28d4"
           }
         ]
       },
@@ -297,7 +297,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3823635046956941312_edit_metrics.md",
@@ -315,7 +315,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3823651951319777281_edit_metrics.md",
@@ -333,7 +333,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3823668064977854464_edit_metrics.md",
@@ -347,11 +347,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3852445620602875904_edit_metrics.md",
@@ -359,7 +359,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/qingcheng_all_product_dashboard_web_profile.md",
-            "source_sha256": "a1f86d68b5ab3dac9531b299064711426b7a491b01b4e4af26f421c7d806b720"
+            "source_sha256": "05c05978afe952a767bc3b6a1040d1ff4f2eb7fd27e1fd9ac7c61274c3d70a8a"
           }
         ]
       },
@@ -369,11 +369,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3865509979877412864_edit_metrics.md",
@@ -381,7 +381,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/qingcheng_full_grade_revenue_dashboard_web_profile.md",
-            "source_sha256": "30ea527f57a5edd45f3da67a49e176c590a44b4c13379edf538a18ec2838a887"
+            "source_sha256": "cdef63e4d59c3ea78e1aad8c66182fc9d248ea858f4b5b7b917a42585863b515"
           }
         ]
       },
@@ -391,11 +391,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3872626876332130305_edit_metrics.md",
@@ -403,7 +403,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/qingcheng_team_conversion_completion_web_profile.md",
-            "source_sha256": "2907bd6d24a2e75cacdf5af66dfc6002d2b26815616e135ecb1510833c6c5242"
+            "source_sha256": "3d75b7c6a629279a99e64eeea83959466909246b9a66aef58930ee5ebe849fbe"
           }
         ]
       },
@@ -413,11 +413,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3873038327756636161_edit_metrics.md",
@@ -425,7 +425,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/qingcheng_personal_conversion_web_profile.md",
-            "source_sha256": "86129c3f9b62a152789ce008880d911527c1acad0c7386f37380ea66ccb74a2c"
+            "source_sha256": "aa9b39c8ad5279e088775a490703089311117924c818c158da16cdf0d78647cc"
           }
         ]
       },
@@ -439,7 +439,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3878349316925460480_edit_metrics.md",
@@ -453,11 +453,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3884629814875697153_edit_metrics.md",
@@ -465,7 +465,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/qingcheng_dousi_conversion_web_profile.md",
-            "source_sha256": "aaa4bdb15208fe95c390f6ca5df7f999a411d1765379cab867efff0a92e41279"
+            "source_sha256": "8ff5e4840ed6ded752a80d15d4f8666660743745f9ac5fd5043c6a5abf3a82d6"
           }
         ]
       },
@@ -475,11 +475,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3885764906392891392_edit_metrics.md",
@@ -487,7 +487,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/qingcheng_conversion_dashboard_web_profile.md",
-            "source_sha256": "aaaf517b2e1675d6bb9c50113e008982555107b810dddbf3f5a0c7dbcfffa9f8"
+            "source_sha256": "efc1abe0ffdb548d3a2e522c2278008aded91e793396e78986e8f0951a0a8691"
           }
         ]
       },
@@ -497,11 +497,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3893277592797257728_edit_metrics.md",
@@ -519,11 +519,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3910621974690701312_edit_metrics.md",
@@ -531,7 +531,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/qingcheng_channel_process_daily_web_profile.md",
-            "source_sha256": "6154d1eb19f9b16cda638a6dcc5c8c72bfb9360fa5115fb48c93d7eaedae0b9f"
+            "source_sha256": "5c2eee8114ac7351ef4af95ce114d453a45381c253bdeec6963c214fb63129d6"
           }
         ]
       },
@@ -541,7 +541,7 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/dashboard_3916483456733192193_web_profile.md",
@@ -549,7 +549,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3916483456733192193_edit_metrics.md",
@@ -563,7 +563,7 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/dashboard_3916517219847778305_web_profile.md",
@@ -571,7 +571,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3916517219847778305_edit_metrics.md",
@@ -585,7 +585,7 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/dashboard_3916532003721617409_web_profile.md",
@@ -593,7 +593,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3916532003721617409_edit_metrics.md",
@@ -607,7 +607,7 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/dashboard_3916532959832903681_web_profile.md",
@@ -615,7 +615,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3916532959832903681_edit_metrics.md",
@@ -633,7 +633,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3946300999239598080_edit_metrics.md",
@@ -651,7 +651,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3946302758716309505_edit_metrics.md",
@@ -669,7 +669,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3946590011857625088_edit_metrics.md",
@@ -687,7 +687,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3949837513553666049_edit_metrics.md",
@@ -705,7 +705,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3955664128397336577_edit_metrics.md",
@@ -723,7 +723,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3955668042437943296_edit_metrics.md",
@@ -741,7 +741,7 @@
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_3974056495059804161_edit_metrics.md",
@@ -775,19 +775,19 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/dashboard_4007415299481022465_web_profile.md",
-            "source_sha256": "4dab272ec3c7a9729f89bdb1ac470bd799c19b0660fd4481e6d74cb0b82e62ce"
+            "source_sha256": "56471f791a97934c981f02108d24048275cb33ac161c34e5f2f6cbdd95fe8418"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_4007415299481022465_edit_metrics.md",
-            "source_sha256": "e0374d4dee92a40e64f596ac4c35677ad67bf8a8e42a0ea65677c64b548748d7"
+            "source_sha256": "ef492ccf370238d739032ea1f2b891dfb975fe5c0f362881e25643f4fdef76fa"
           }
         ]
       },
@@ -797,7 +797,7 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/dashboard_4018019033706541056_web_profile.md",
@@ -811,15 +811,15 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/dashboard_4019042032853901313_web_profile.md",
-            "source_sha256": "c0f2637be269e4ef26d5fecafe88d8db3f487cd56391ea78881e1f03d22947a0"
+            "source_sha256": "986aa91dd4a1e54e502a160d0c817b00d752be3bcadb1078f8146df6a01c2023"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-            "source_sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053"
+            "source_sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_4019042032853901313_edit_metrics.md",
@@ -833,11 +833,11 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/dashboard_4020796953570476033_web_profile.md",
-            "source_sha256": "595624dba65c7e1a5380947fc62467c3746076891499641c2b6c537582ffb4f7"
+            "source_sha256": "7f3e4b717c114df2ac47ef29dcef08d914e360155f7a4d513fc4ed1a5d54e16d"
           }
         ]
       },
@@ -847,11 +847,53 @@
         "evidence": [
           {
             "source_path": "knowledge/dashboard_web_profiles/README.md",
-            "source_sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f"
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
           },
           {
             "source_path": "knowledge/dashboard_web_profiles/dashboard_4093073387444727808_web_profile.md",
             "source_sha256": "c6de367bf743a295bc2930c085f026bd6b3596dc74a319db6e88302c66aea783"
+          }
+        ]
+      },
+      {
+        "dashboard_id": "dashboard_4198763863865757697",
+        "status": "registered",
+        "evidence": [
+          {
+            "source_path": "knowledge/dashboard_web_profiles/README.md",
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
+          },
+          {
+            "source_path": "knowledge/dashboard_web_profiles/dashboard_4198763863865757697_web_profile.md",
+            "source_sha256": "fd38c41527ece37a102280611a796db5a0e39c85eff750c3d48d77d8ca376bb6"
+          }
+        ]
+      },
+      {
+        "dashboard_id": "dashboard_4198885347401601024",
+        "status": "registered",
+        "evidence": [
+          {
+            "source_path": "knowledge/dashboard_web_profiles/README.md",
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
+          },
+          {
+            "source_path": "knowledge/dashboard_web_profiles/dashboard_4198885347401601024_web_profile.md",
+            "source_sha256": "c0f711c7dae40e1b35fcbc21fee72e394602a2897a2baf37b0b6bfc02d0c19ba"
+          }
+        ]
+      },
+      {
+        "dashboard_id": "home_4205085454915649536",
+        "status": "registered",
+        "evidence": [
+          {
+            "source_path": "knowledge/dashboard_web_profiles/README.md",
+            "source_sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b"
+          },
+          {
+            "source_path": "knowledge/dashboard_web_profiles/home_4205085454915649536_web_profile.md",
+            "source_sha256": "fa3d1c243dd8346782de72926d568dc8289774ae1b9ba584e5bbb9259dc51e3f"
           }
         ]
       }
@@ -863,8 +905,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:README",
         "source_path": "knowledge/dashboard_web_profiles/README.md",
-        "sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f",
-        "bytes": 3484,
+        "sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b",
+        "bytes": 3996,
         "title": "Web BI 看板结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1157,8 +1199,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:dashboard_4007415299481022465_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/dashboard_4007415299481022465_web_profile.md",
-        "sha256": "4dab272ec3c7a9729f89bdb1ac470bd799c19b0660fd4481e6d74cb0b82e62ce",
-        "bytes": 4000,
+        "sha256": "56471f791a97934c981f02108d24048275cb33ac161c34e5f2f6cbdd95fe8418",
+        "bytes": 5302,
         "title": "SEC线索析出及转化结果 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1185,8 +1227,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:dashboard_4019042032853901313_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/dashboard_4019042032853901313_web_profile.md",
-        "sha256": "c0f2637be269e4ef26d5fecafe88d8db3f487cd56391ea78881e1f03d22947a0",
-        "bytes": 8284,
+        "sha256": "986aa91dd4a1e54e502a160d0c817b00d752be3bcadb1078f8146df6a01c2023",
+        "bytes": 8150,
         "title": "青橙运营侧看板 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1199,8 +1241,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:dashboard_4020796953570476033_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/dashboard_4020796953570476033_web_profile.md",
-        "sha256": "595624dba65c7e1a5380947fc62467c3746076891499641c2b6c537582ffb4f7",
-        "bytes": 4234,
+        "sha256": "7f3e4b717c114df2ac47ef29dcef08d914e360155f7a4d513fc4ed1a5d54e16d",
+        "bytes": 4250,
         "title": "青橙用户退费画像 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1225,10 +1267,38 @@
         ]
       },
       {
+        "id": "qingcheng:dashboard_web_profiles:dashboard_4198763863865757697_web_profile",
+        "source_path": "knowledge/dashboard_web_profiles/dashboard_4198763863865757697_web_profile.md",
+        "sha256": "fd38c41527ece37a102280611a796db5a0e39c85eff750c3d48d77d8ca376bb6",
+        "bytes": 4217,
+        "title": "过程数据 Web BI 结构快照",
+        "table_refs": [],
+        "raw_sql_refs": [],
+        "status": "documented",
+        "aliases": [
+          "dashboard_4198763863865757697_web_profile",
+          "过程数据 Web BI 结构快照"
+        ]
+      },
+      {
+        "id": "qingcheng:dashboard_web_profiles:dashboard_4198885347401601024_web_profile",
+        "source_path": "knowledge/dashboard_web_profiles/dashboard_4198885347401601024_web_profile.md",
+        "sha256": "c0f711c7dae40e1b35fcbc21fee72e394602a2897a2baf37b0b6bfc02d0c19ba",
+        "bytes": 4663,
+        "title": "转化看板 Web BI 结构快照",
+        "table_refs": [],
+        "raw_sql_refs": [],
+        "status": "documented",
+        "aliases": [
+          "dashboard_4198885347401601024_web_profile",
+          "转化看板 Web BI 结构快照"
+        ]
+      },
+      {
         "id": "qingcheng:dashboard_web_profiles:README",
         "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-        "sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053",
-        "bytes": 8165,
+        "sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7",
+        "bytes": 8129,
         "title": "Qingcheng dashboard editor profiles",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1605,8 +1675,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:dashboard_4007415299481022465_edit_metrics",
         "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_4007415299481022465_edit_metrics.md",
-        "sha256": "e0374d4dee92a40e64f596ac4c35677ad67bf8a8e42a0ea65677c64b548748d7",
-        "bytes": 10730,
+        "sha256": "ef492ccf370238d739032ea1f2b891dfb975fe5c0f362881e25643f4fdef76fa",
+        "bytes": 10604,
         "title": "SEC线索析出及转化结果 编辑器组件与字段快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1631,10 +1701,24 @@
         ]
       },
       {
+        "id": "qingcheng:dashboard_web_profiles:home_4205085454915649536_web_profile",
+        "source_path": "knowledge/dashboard_web_profiles/home_4205085454915649536_web_profile.md",
+        "sha256": "fa3d1c243dd8346782de72926d568dc8289774ae1b9ba584e5bbb9259dc51e3f",
+        "bytes": 1424,
+        "title": "青橙项目部 Web BI 结构快照",
+        "table_refs": [],
+        "raw_sql_refs": [],
+        "status": "documented",
+        "aliases": [
+          "home_4205085454915649536_web_profile",
+          "青橙项目部 Web BI 结构快照"
+        ]
+      },
+      {
         "id": "qingcheng:dashboard_web_profiles:qingcheng_all_product_dashboard_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/qingcheng_all_product_dashboard_web_profile.md",
-        "sha256": "a1f86d68b5ab3dac9531b299064711426b7a491b01b4e4af26f421c7d806b720",
-        "bytes": 4475,
+        "sha256": "05c05978afe952a767bc3b6a1040d1ff4f2eb7fd27e1fd9ac7c61274c3d70a8a",
+        "bytes": 4491,
         "title": "青橙项目部-全域产品数据看板 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1647,8 +1731,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:qingcheng_attendance_report_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/qingcheng_attendance_report_web_profile.md",
-        "sha256": "68f1b04fc8087bbffcc2d32352fefcd897ddd95a23543eda51985f5d5e0adae0",
-        "bytes": 3038,
+        "sha256": "37723d7f944988643fa0d80f5c5b59635f2a4e5504bd224d8e06d2b862dc28d4",
+        "bytes": 3054,
         "title": "青橙项目部_行课报表 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1661,8 +1745,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:qingcheng_channel_process_daily_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/qingcheng_channel_process_daily_web_profile.md",
-        "sha256": "6154d1eb19f9b16cda638a6dcc5c8c72bfb9360fa5115fb48c93d7eaedae0b9f",
-        "bytes": 3195,
+        "sha256": "5c2eee8114ac7351ef4af95ce114d453a45381c253bdeec6963c214fb63129d6",
+        "bytes": 3211,
         "title": "青橙-渠道过程数据-天 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1689,8 +1773,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:qingcheng_conversion_dashboard_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/qingcheng_conversion_dashboard_web_profile.md",
-        "sha256": "aaaf517b2e1675d6bb9c50113e008982555107b810dddbf3f5a0c7dbcfffa9f8",
-        "bytes": 5627,
+        "sha256": "efc1abe0ffdb548d3a2e522c2278008aded91e793396e78986e8f0951a0a8691",
+        "bytes": 5546,
         "title": "转化数据看板 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1703,8 +1787,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:qingcheng_dousi_conversion_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/qingcheng_dousi_conversion_web_profile.md",
-        "sha256": "aaa4bdb15208fe95c390f6ca5df7f999a411d1765379cab867efff0a92e41279",
-        "bytes": 2421,
+        "sha256": "8ff5e4840ed6ded752a80d15d4f8666660743745f9ac5fd5043c6a5abf3a82d6",
+        "bytes": 2437,
         "title": "青橙渠道分周期转化 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1717,8 +1801,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:qingcheng_full_grade_revenue_dashboard_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/qingcheng_full_grade_revenue_dashboard_web_profile.md",
-        "sha256": "30ea527f57a5edd45f3da67a49e176c590a44b4c13379edf538a18ec2838a887",
-        "bytes": 4461,
+        "sha256": "cdef63e4d59c3ea78e1aad8c66182fc9d248ea858f4b5b7b917a42585863b515",
+        "bytes": 4477,
         "title": "青橙-全年级营收看板 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1731,22 +1815,22 @@
       {
         "id": "qingcheng:dashboard_web_profiles:qingcheng_personal_conversion_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/qingcheng_personal_conversion_web_profile.md",
-        "sha256": "86129c3f9b62a152789ce008880d911527c1acad0c7386f37380ea66ccb74a2c",
-        "bytes": 2474,
-        "title": "个人转化数据-青橙 Web BI 结构快照",
+        "sha256": "aa9b39c8ad5279e088775a490703089311117924c818c158da16cdf0d78647cc",
+        "bytes": 2496,
+        "title": "个人转化完成度-青橙 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
         "status": "documented",
         "aliases": [
           "qingcheng_personal_conversion_web_profile",
-          "个人转化数据-青橙 Web BI 结构快照"
+          "个人转化完成度-青橙 Web BI 结构快照"
         ]
       },
       {
         "id": "qingcheng:dashboard_web_profiles:qingcheng_process_data_report_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/qingcheng_process_data_report_web_profile.md",
-        "sha256": "598b3f9012caf83e45802c369a4fff422c18ed84857cd3916225bdc9103fd20d",
-        "bytes": 4209,
+        "sha256": "b9cf239cc0db94fc62251eb2ba179c48e9bfe5215b0e6f1ed551589a2da213b0",
+        "bytes": 4755,
         "title": "过程数据报表-青橙 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -1759,8 +1843,8 @@
       {
         "id": "qingcheng:dashboard_web_profiles:qingcheng_team_conversion_completion_web_profile",
         "source_path": "knowledge/dashboard_web_profiles/qingcheng_team_conversion_completion_web_profile.md",
-        "sha256": "2907bd6d24a2e75cacdf5af66dfc6002d2b26815616e135ecb1510833c6c5242",
-        "bytes": 3852,
+        "sha256": "3d75b7c6a629279a99e64eeea83959466909246b9a66aef58930ee5ebe849fbe",
+        "bytes": 3868,
         "title": "团队转化完成度-青橙 Web BI 结构快照",
         "table_refs": [],
         "raw_sql_refs": [],
@@ -5832,8 +5916,8 @@
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/README.md",
-      "sha256": "d5ea72ae2624a291e6543f0f6abb3b6c37e031cb635e3edaed9a61c9069ed40f",
-      "bytes": 3484,
+      "sha256": "f87aeecfc9a8779c13db5cff342b6f57deb83a2f78958102c67850126b98073b",
+      "bytes": 3996,
       "category": "dashboard_web_profiles"
     },
     {
@@ -5958,8 +6042,8 @@
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/dashboard_4007415299481022465_web_profile.md",
-      "sha256": "4dab272ec3c7a9729f89bdb1ac470bd799c19b0660fd4481e6d74cb0b82e62ce",
-      "bytes": 4000,
+      "sha256": "56471f791a97934c981f02108d24048275cb33ac161c34e5f2f6cbdd95fe8418",
+      "bytes": 5302,
       "category": "dashboard_web_profiles"
     },
     {
@@ -5970,14 +6054,14 @@
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/dashboard_4019042032853901313_web_profile.md",
-      "sha256": "c0f2637be269e4ef26d5fecafe88d8db3f487cd56391ea78881e1f03d22947a0",
-      "bytes": 8284,
+      "sha256": "986aa91dd4a1e54e502a160d0c817b00d752be3bcadb1078f8146df6a01c2023",
+      "bytes": 8150,
       "category": "dashboard_web_profiles"
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/dashboard_4020796953570476033_web_profile.md",
-      "sha256": "595624dba65c7e1a5380947fc62467c3746076891499641c2b6c537582ffb4f7",
-      "bytes": 4234,
+      "sha256": "7f3e4b717c114df2ac47ef29dcef08d914e360155f7a4d513fc4ed1a5d54e16d",
+      "bytes": 4250,
       "category": "dashboard_web_profiles"
     },
     {
@@ -5987,9 +6071,21 @@
       "category": "dashboard_web_profiles"
     },
     {
+      "source_path": "knowledge/dashboard_web_profiles/dashboard_4198763863865757697_web_profile.md",
+      "sha256": "fd38c41527ece37a102280611a796db5a0e39c85eff750c3d48d77d8ca376bb6",
+      "bytes": 4217,
+      "category": "dashboard_web_profiles"
+    },
+    {
+      "source_path": "knowledge/dashboard_web_profiles/dashboard_4198885347401601024_web_profile.md",
+      "sha256": "c0f711c7dae40e1b35fcbc21fee72e394602a2897a2baf37b0b6bfc02d0c19ba",
+      "bytes": 4663,
+      "category": "dashboard_web_profiles"
+    },
+    {
       "source_path": "knowledge/dashboard_web_profiles/edit_metrics/README.md",
-      "sha256": "7a3f3cd1631fd675d55d33dc5131bdce806bb3dac3912eed7935284ce0af1053",
-      "bytes": 8165,
+      "sha256": "d0e1bbe22b9ea345306fa62818b950ab25c8f99d3b3cc5aeadaf064c6229f9a7",
+      "bytes": 8129,
       "category": "dashboard_web_profiles"
     },
     {
@@ -6150,8 +6246,8 @@
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/edit_metrics/dashboard_4007415299481022465_edit_metrics.md",
-      "sha256": "e0374d4dee92a40e64f596ac4c35677ad67bf8a8e42a0ea65677c64b548748d7",
-      "bytes": 10730,
+      "sha256": "ef492ccf370238d739032ea1f2b891dfb975fe5c0f362881e25643f4fdef76fa",
+      "bytes": 10604,
       "category": "dashboard_web_profiles"
     },
     {
@@ -6161,21 +6257,27 @@
       "category": "dashboard_web_profiles"
     },
     {
+      "source_path": "knowledge/dashboard_web_profiles/home_4205085454915649536_web_profile.md",
+      "sha256": "fa3d1c243dd8346782de72926d568dc8289774ae1b9ba584e5bbb9259dc51e3f",
+      "bytes": 1424,
+      "category": "dashboard_web_profiles"
+    },
+    {
       "source_path": "knowledge/dashboard_web_profiles/qingcheng_all_product_dashboard_web_profile.md",
-      "sha256": "a1f86d68b5ab3dac9531b299064711426b7a491b01b4e4af26f421c7d806b720",
-      "bytes": 4475,
+      "sha256": "05c05978afe952a767bc3b6a1040d1ff4f2eb7fd27e1fd9ac7c61274c3d70a8a",
+      "bytes": 4491,
       "category": "dashboard_web_profiles"
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/qingcheng_attendance_report_web_profile.md",
-      "sha256": "68f1b04fc8087bbffcc2d32352fefcd897ddd95a23543eda51985f5d5e0adae0",
-      "bytes": 3038,
+      "sha256": "37723d7f944988643fa0d80f5c5b59635f2a4e5504bd224d8e06d2b862dc28d4",
+      "bytes": 3054,
       "category": "dashboard_web_profiles"
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/qingcheng_channel_process_daily_web_profile.md",
-      "sha256": "6154d1eb19f9b16cda638a6dcc5c8c72bfb9360fa5115fb48c93d7eaedae0b9f",
-      "bytes": 3195,
+      "sha256": "5c2eee8114ac7351ef4af95ce114d453a45381c253bdeec6963c214fb63129d6",
+      "bytes": 3211,
       "category": "dashboard_web_profiles"
     },
     {
@@ -6186,38 +6288,38 @@
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/qingcheng_conversion_dashboard_web_profile.md",
-      "sha256": "aaaf517b2e1675d6bb9c50113e008982555107b810dddbf3f5a0c7dbcfffa9f8",
-      "bytes": 5627,
+      "sha256": "efc1abe0ffdb548d3a2e522c2278008aded91e793396e78986e8f0951a0a8691",
+      "bytes": 5546,
       "category": "dashboard_web_profiles"
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/qingcheng_dousi_conversion_web_profile.md",
-      "sha256": "aaa4bdb15208fe95c390f6ca5df7f999a411d1765379cab867efff0a92e41279",
-      "bytes": 2421,
+      "sha256": "8ff5e4840ed6ded752a80d15d4f8666660743745f9ac5fd5043c6a5abf3a82d6",
+      "bytes": 2437,
       "category": "dashboard_web_profiles"
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/qingcheng_full_grade_revenue_dashboard_web_profile.md",
-      "sha256": "30ea527f57a5edd45f3da67a49e176c590a44b4c13379edf538a18ec2838a887",
-      "bytes": 4461,
+      "sha256": "cdef63e4d59c3ea78e1aad8c66182fc9d248ea858f4b5b7b917a42585863b515",
+      "bytes": 4477,
       "category": "dashboard_web_profiles"
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/qingcheng_personal_conversion_web_profile.md",
-      "sha256": "86129c3f9b62a152789ce008880d911527c1acad0c7386f37380ea66ccb74a2c",
-      "bytes": 2474,
+      "sha256": "aa9b39c8ad5279e088775a490703089311117924c818c158da16cdf0d78647cc",
+      "bytes": 2496,
       "category": "dashboard_web_profiles"
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/qingcheng_process_data_report_web_profile.md",
-      "sha256": "598b3f9012caf83e45802c369a4fff422c18ed84857cd3916225bdc9103fd20d",
-      "bytes": 4209,
+      "sha256": "b9cf239cc0db94fc62251eb2ba179c48e9bfe5215b0e6f1ed551589a2da213b0",
+      "bytes": 4755,
       "category": "dashboard_web_profiles"
     },
     {
       "source_path": "knowledge/dashboard_web_profiles/qingcheng_team_conversion_completion_web_profile.md",
-      "sha256": "2907bd6d24a2e75cacdf5af66dfc6002d2b26815616e135ecb1510833c6c5242",
-      "bytes": 3852,
+      "sha256": "3d75b7c6a629279a99e64eeea83959466909246b9a66aef58930ee5ebe849fbe",
+      "bytes": 3868,
       "category": "dashboard_web_profiles"
     },
     {

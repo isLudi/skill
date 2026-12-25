@@ -388,7 +388,7 @@
         },
         {
           "source_path": "scripts/read_dashboard/commands/capture_dashboard_build_evidence.py",
-          "source_sha256": "bcc490a1b97548fa7ae33911e1c1e12a967a74be7bb1d57c0229c18d6299d2d4",
+          "source_sha256": "cf33711270220cd4d08d67eecde8aa024f9f1b31b8a347268c2674ffb5db4345",
           "note": "Production pivot creation selects an exact SQL dataset in the editor before using its dashboard-local fields."
         },
         {
@@ -2653,7 +2653,68 @@
         "Reuse the existing verified native write endpoints and prior immutable evidence. The new exact target transactions have offline tests and read-only profile review only; no target draft or live publication was executed in Track B.",
         "Require the exact Plan SHA-256, registry, live draft and public baseline, exclusive board lock, full readback and reverse compensation. The publish command requires separate confirmation and the original successful draft receipt; verify reads the active online version without republishing."
       ]
+    },
+    {
+      "operation": "rebuild_qingcheng_partner_filters_draft",
+      "phase": "draft",
+      "maturity": "verified",
+      "write_policy": "allowlisted",
+      "transaction_class": "compensating_restore",
+      "recovery_policy": "compensating_restore",
+      "readback_coverage": "full",
+      "risk": "high",
+      "adapter": "read_dashboard.commands.partner_filters.cmd_partner_filters",
+      "write_endpoints": [
+        "config/update/unit",
+        "config/save/dashboardHtml"
+      ],
+      "readback_endpoints": [
+        "config/dashBoard",
+        "value/unit/detail",
+        "value/unit",
+        "value/filter",
+        "model/subject/paramList",
+        "model/customized/column/list",
+        "version/dashboard/searchPublishVersionList"
+      ],
+      "evidence": [
+        {
+          "source_path": "references/dashboard_partner_filters_evidence_20261225.json",
+          "source_sha256": "4ee8371a2b70f01e0d26d0e45ef6340e48e602b847b28db74b8f3301e69b8fdf",
+          "note": "Reviewed sandbox IDs, real forward and reverse writes, stale precondition rejection, native filter checks and full restoration."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/partner_filters.py",
+          "source_sha256": "b5a9166f6ffa0028ed55820e4a208359f3dd21bc1200ec6a1a36064827268877",
+          "note": "Fixed partner board, original version, controls and one-shot plan, apply, reversible sandbox, release and active version verification."
+        },
+        {
+          "source_path": "tests/test_partner_filters.py",
+          "source_sha256": "0400245df1166ed74097c0d4a45affe0fcf9b945d1362ab0ed5d3867e2c20b25",
+          "note": "Projection inversion, shared references, domain rejection, payload drift, recovery conflict and drag source tests."
+        },
+        {
+          "source_path": "scripts/read_dashboard/commands/qingcheng_rates.py",
+          "source_sha256": "dca25769fe3fa5d10e82587c0613fedcdd8b706747a89926afc482848e7c34e7",
+          "note": "Reused full configuration, formula catalog, native result checks, journal and active release readers."
+        },
+        {
+          "source_path": "scripts/read_dashboard/dashboard_write_adapters.py",
+          "source_sha256": "80b0d46e04ebf2d67dde654abc0025657c89130347f6459c4152718982801f78",
+          "note": "Exact unit writes and preconditioned layout save, with redacted observations."
+        },
+        {
+          "source_path": "scripts/read_dashboard/draft_guard.py",
+          "source_sha256": "5bad87a967d0352e44b90c9faa1e0a7757a264a877c0fe08c0ee01853e270bac",
+          "note": "Shared board lock and evidence revalidation."
+        }
+      ],
+      "limitations": [
+        "Only the four reviewed original 3764 local dropdowns of unit_4224989433841659906 on dashboard_4198763863865757697 at version_4226233625989427200.",
+        "No generic filter edit, dataset migration, layout movement, deletion or publication by Apply. Preserve every other binding and restore only exact known states.",
+        "Publication requires the original verified draft receipt, exact hashes, separate explicit confirmation and an active-version readback."
+      ]
     }
   ],
-  "registry_sha256": "f24031fb2ec21b1e54583cb4381bf5f1f0016f4bb1e9f28248ac77b89f8b0856"
+  "registry_sha256": "cf952368d538f95e0d712bfdeb9b10e3941c7e7d9c516452d5333d2224643b96"
 }

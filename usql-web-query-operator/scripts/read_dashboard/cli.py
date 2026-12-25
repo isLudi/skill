@@ -845,6 +845,45 @@ def build_parser() -> argparse.ArgumentParser:
                 command.add_argument("--confirm-publish", action="store_true", required=True)
                 command.add_argument("--version-description", required=True)
 
+    from .commands.partner_filters import cmd_partner_filters
+    for verb, mode, sandbox in (
+        ("plan-partner-filters-sandbox", "plan", True),
+        ("verify-partner-filters-sandbox", "test", True),
+        ("plan-partner-filters", "plan", False),
+        ("apply-partner-filters", "apply", False),
+        ("publish-partner-filters", "publish", False),
+        ("verify-partner-filters", "verify", False),
+    ):
+        command = subparsers.add_parser(verb, help=f"{verb} for the fixed Qingcheng process pivot.")
+        command.set_defaults(func=cmd_partner_filters, mode=mode, sandbox=sandbox)
+        command.add_argument("--dashboard-id", required=True)
+        command.add_argument("--expected-dashboard-name", required=True)
+        command.add_argument("--domain", choices=["qingcheng"], required=True)
+        command.add_argument("--output", type=Path, required=True)
+        command.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
+        command.add_argument("--artifacts-dir", type=Path, default=DEFAULT_ARTIFACTS)
+        command.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+        command.add_argument("--headed", action="store_true", required=mode == "test")
+        command.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL)
+        command.add_argument("--executable-path", default=None)
+        command.add_argument("--wait-ms", type=int, default=3_000)
+        if sandbox:
+            command.add_argument("--build-plan", type=Path, required=True)
+            command.add_argument("--build-receipt", type=Path, required=True)
+        if mode != "plan":
+            command.add_argument("--plan", type=Path, required=True)
+            command.add_argument("--plan-sha256", required=True)
+        if mode == "test":
+            command.add_argument("--confirm-sandbox-write", action="store_true", required=True)
+        if mode == "apply":
+            command.add_argument("--confirm-production-write", action="store_true", required=True)
+        if mode in ("publish", "verify"):
+            command.add_argument("--apply-receipt", type=Path, required=True)
+            command.add_argument("--receipt-sha256", required=True)
+            command.add_argument("--release-registry-sha256", required=True)
+        if mode == "publish":
+            command.add_argument("--confirm-publish", action="store_true", required=True)
+
     for rebind_mode in ("plan", "verify", "apply"):
         rebind_cmd = (
             "verify-dataset-rebind-sandbox"

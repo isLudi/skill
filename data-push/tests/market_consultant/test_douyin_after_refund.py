@@ -333,3 +333,45 @@ def test_no_retry_on_wrong_recipient_or_expired_window(monkeypatch):
 def test_safe_diagnostics():
     err = RuntimeError('sensitive detail "code": 99991400')
     assert retry.diagnosis(err) == {"cause": "rate_limit", "api_code": 99991400, "error_type": "RuntimeError"}
+
+
+def test_dashboard_timeout_reports_innermost_step_without_browser_details():
+    trace = dashboard.ReadTrace()
+    trace.call("channel_open", lambda: None)
+    failure = TimeoutError("Timeout 15000ms exceeded; private browser details")
+    with pytest.raises(TimeoutError) as caught:
+        with trace.step("channel_response"):
+            trace.call("channel_close", Mock(side_effect=failure))
+    info = retry.diagnosis(caught.value)
+    assert info["cause"] == "timeout" and info["timeout_ms"] == 15000
+    assert info["dashboard_step"] == "channel_close" and info["step_elapsed_s"] >= 0
+    assert set(info["steps_s"]) == {"channel_open"}
+    assert "private" not in json.dumps(info)
+
+
+def test_dashboard_timeout_keeps_shared_backoff_and_details(monkeypatch):
+    emit = Mock()
+    waits = []
+    monkeypatch.setattr(retry.time, "sleep", waits.append)
+    mock = Mock(side_effect=[TimeoutError("Timeout 30000ms exceeded"), "ready"])
+    result = retry.Budget(emit).run("dashboard", lambda: dashboard.ReadTrace().call("panel_mount", mock))
+    assert result == "ready" and waits == [15]
+    assert emit.call_args.kwargs["dashboard_step"] == "panel_mount"
+    assert emit.call_args.kwargs["timeout_ms"] == 30000
+
+
+def test_dashboard_failure_does_not_preload_model_or_send(config, monkeypatch):
+    from lark_delivery.domains.market_consultant import douyin_ocr
+    engine = Mock(side_effect=AssertionError("model used before a frame was available"))
+    monkeypatch.setattr(report, "sys", SimpleNamespace(executable="pythonw.exe"))
+    monkeypatch.setattr(report, "log", Mock())
+    monkeypatch.setattr(report, "run_lark", Mock(side_effect=AssertionError("unexpected IM call")))
+    monkeypatch.setattr(douyin_ocr, "ocr_engine", engine)
+    monkeypatch.setattr(report, "ocr_engine", engine, raising=False)
+    monkeypatch.setattr(report, "read_live", Mock(side_effect=TimeoutError))
+    monkeypatch.setattr(retry.time, "sleep", Mock())
+    with pytest.raises(dashboard.ReportError, match="TimeoutError"):
+        report.prepare(config, config["targets"][0])
+    assert report.read_live.call_count == 4
+    engine.assert_not_called()
+    report.run_lark.assert_not_called()

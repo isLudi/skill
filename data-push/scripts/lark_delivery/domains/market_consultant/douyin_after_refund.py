@@ -18,7 +18,6 @@ from ...common.runtime import run_lark
 from ...core import catalog
 from . import douyin_slots as slots
 from .douyin_dashboard import TZ, ReportError, TemporaryError, current_period, read_live, render, require
-from .douyin_ocr import ocr_engine
 from .douyin_retry import Budget, diagnosis
 
 KEY = "market_consultant/douyin_after_refund"
@@ -81,17 +80,18 @@ def prepare(definition, target, *, channel=None, report_type="auto", state_dir=N
                 "仅支持本周五期次的抖音私信退后单效")
         require(target == definition["targets"][0], "群配置不一致")
         budget = budget or new_budget(definition, "preview")
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            ready = pool.submit(ocr_engine)
+        # Create and use ONNX sessions on the same thread. Only IM reads run
+        # concurrently; model construction is deferred until a frame is ready.
+        with ThreadPoolExecutor(max_workers=1) as pool:
             member = pool.submit(verify_recipient, definition, target, budget) if with_recipient else None
             snapshot = budget.run("dashboard", lambda: read_live(definition, current_period()))
-            ready.result()
             if member:
                 member.result()
         require(snapshot["period"] == current_period() and snapshot.get("ocr_verified") is True,
                 "跨周或 OCR 未核验")
         text = render(definition, snapshot["period"], snapshot["values"])
-        log(definition, "ocr_verified", period=snapshot["period"], task_ids=snapshot["task_ids"])
+        log(definition, "ocr_verified", period=snapshot["period"], task_ids=snapshot["task_ids"],
+            timings_s=snapshot.get("timings_s"), steps_s=snapshot.get("steps_s"))
         return {**snapshot, "text": text, "definition": definition, "target": target, "recipient_verified": with_recipient,
                 "_budget": budget, "directory": Path(state_dir or definition["state_dir"])}
 

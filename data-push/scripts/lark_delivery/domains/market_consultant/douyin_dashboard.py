@@ -1,6 +1,7 @@
 """Read the published BI pivot using the existing operator and its authentication."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from time import perf_counter
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -11,6 +12,33 @@ from ...integrations.push_platform import platform_operation
 
 TZ = timezone(timedelta(hours=8))
 DIMENSIONS = ("期次", "学部", "年级", "部门")
+CONTROL_MS = 15_000
+PANEL_MS = 30_000
+PAINT_MS = 15_000
+
+
+class ReadTrace:
+    """Only fixed step names and elapsed times leave the dashboard reader."""
+
+    def __init__(self):
+        self.timings = {}
+
+    @contextmanager
+    def step(self, name):
+        start = perf_counter()
+        try:
+            yield
+        except Exception as error:
+            if not hasattr(error, "dashboard_step"):
+                error.dashboard_step = name
+                error.step_elapsed_s = round(perf_counter() - start, 3)
+                error.steps_s = dict(self.timings)
+            raise
+        self.timings[name] = round(perf_counter() - start, 3)
+
+    def call(self, name, func, *args, **kwargs):
+        with self.step(name):
+            return func(*args, **kwargs)
 
 
 class ReportError(ValueError):
@@ -117,16 +145,16 @@ def parse_pivot(v, config, period):
     return {name: values[name] for name in selected}
 
 
-def capture(page, config, period, selected, value_api):
+def capture(page, config, period, selected, value_api, trace):
     """Filter the published module once, then expand only the requested Friday."""
     from read_dashboard.capture import SELECTOR_BOX_SELECTOR, DROPDOWN_SELECTOR
 
     uid = config["source"]["unit_id"]
     unit = page.locator("#" + uid)
-    unit.scroll_into_view_if_needed(timeout=12000)
+    trace.call("panel_mount", unit.scroll_into_view_if_needed, timeout=PANEL_MS)
     boxes = unit.locator(".g-filter-item-box")
     canvas = unit.locator("canvas")
-    canvas.wait_for(state="visible", timeout=15000)
+    trace.call("canvas_visible", canvas.wait_for, state="visible", timeout=PANEL_MS)
 
     def matches(response, expanded=False):
         if response.url != value_api or response.request.method != "POST":
@@ -143,14 +171,19 @@ def capture(page, config, period, selected, value_api):
 
     box = boxes.filter(has=page.get_by_text("渠道:", exact=True))
     selector = box.locator(SELECTOR_BOX_SELECTOR)
-    require(selector.inner_text(timeout=5000).strip() == "全选", "渠道默认选择已变更")
-    selector.click(timeout=5000)
+    require(trace.call("channel_default", selector.inner_text, timeout=CONTROL_MS).strip() == "全选",
+            "渠道默认选择已变更")
+    trace.call("channel_open", selector.click, timeout=CONTROL_MS)
     menu = page.locator(DROPDOWN_SELECTOR + ":visible").last
-    menu.locator("input.big-data-input").first.fill(config["channel"], timeout=5000)
-    with page.expect_response(matches, timeout=20000) as initial:
-        menu.locator(f'[title="{config["channel"]}"]').click(timeout=8000)
-        unit.locator("header").first.click(timeout=4000)
-    summary = initial.value.json()["data"][uid]
+    trace.call("channel_search", menu.locator("input.big-data-input").first.fill, config["channel"],
+               timeout=CONTROL_MS)
+    option = menu.locator(f'[title="{config["channel"]}"]')
+    trace.call("channel_option", option.wait_for, state="visible", timeout=CONTROL_MS)
+    with trace.step("channel_response"):
+        with page.expect_response(matches, timeout=PANEL_MS) as initial:
+            trace.call("channel_select", option.click, timeout=CONTROL_MS)
+            trace.call("channel_close", unit.locator("header").first.click, timeout=CONTROL_MS)
+        summary = initial.value.json()["data"][uid]
     keys = columns(summary, "期次", "学部")
     indices = [i for i, row in enumerate(summary["data"])
                if row[keys["期次"]] == period and not row[keys["学部"]]]
@@ -177,26 +210,30 @@ def capture(page, config, period, selected, value_api):
                 if(gray > 55) line = true;
             }
             return beige > 100 && line !== merged;
-        }""", arg=[uid, merged, row_index], timeout=4500)
-    painted(False)
-    point = expand_position(canvas.screenshot(scale="css", timeout=6000))
+        }""", arg=[uid, merged, row_index], timeout=PAINT_MS, polling=100)
+    trace.call("period_paint", painted, False)
+    point = expand_position(trace.call("period_snapshot", canvas.screenshot, scale="css", timeout=CONTROL_MS))
     point["y"] += 28 * row_index
-    canvas.hover(position=point, timeout=5000)
-    page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
-    with page.expect_response(lambda r: matches(r, True), timeout=20000) as expanded:
-        canvas.click(position=point, timeout=5000)
-    reply = expanded.value.json()
+    trace.call("period_hover", canvas.hover, position=point, timeout=CONTROL_MS)
+    # Bound the two-frame wait as well, even when rendering is throttled.
+    trace.call("hover_paint", page.wait_for_function, "() => new Promise(done => "
+               "requestAnimationFrame(() => requestAnimationFrame(() => done(true))))", timeout=PAINT_MS)
+    with trace.step("expanded_response"):
+        with page.expect_response(lambda r: matches(r, True), timeout=PANEL_MS) as expanded:
+            trace.call("period_expand", canvas.click, position=point, timeout=CONTROL_MS)
+        reply = expanded.value.json()
     require(reply.get("status") in (None, "success"), "展开学部失败")
     pivot = reply["data"][uid]
-    checked = parse_pivot(pivot, config, period)
+    checked = trace.call("fields_check", parse_pivot, pivot, config, period)
     page.mouse.move(0, 0)
-    painted(True)
-    screenshot = canvas.screenshot(scale="css", timeout=8000)
+    trace.call("expanded_paint", painted, True)
+    screenshot = trace.call("expanded_snapshot", canvas.screenshot, scale="css", timeout=CONTROL_MS)
     return screenshot, checked, pivot
 
 
 def read_live(config, period):
     start = perf_counter()
+    trace = ReadTrace()
     # Keep the operator's environment, browser, login and read-only request path together.
     operator = str(SKILLS_ROOT / "usql-web-query-operator" / "scripts")
     if operator not in sys.path:
@@ -219,10 +256,10 @@ def read_live(config, period):
     ensure_runtime([args.state_path.parent, args.artifacts_dir])
     url = profile.dashboard_url(dashboard)
     with platform_operation(), import_playwright()() as playwright:
-        browser, context = launch_context(playwright, args.state_path, False,
-                                          args.browser_channel, args.executable_path)
+        browser, context = trace.call("browser_launch", launch_context, playwright, args.state_path, False,
+                                      args.browser_channel, args.executable_path)
         try:
-            page = context.new_page()
+            page = trace.call("open_page", context.new_page)
             page.set_viewport_size({"width": 2300, "height": 1250})
             # Never fetch other pivots' data in this isolated, read-only page.
             def only_target(route):
@@ -242,11 +279,12 @@ def read_live(config, period):
                         replies[response.url] = response
 
             page.on("response", remember)
-            ensure_authenticated(page, args, context=context, target_url=url)
-            verify_query_identity(page, args.username)
+            trace.call("open_dashboard", ensure_authenticated, page, args, context=context, target_url=url)
+            trace.call("identity", verify_query_identity, page, args.username)
             loaded = perf_counter()
             config_reply = replies.get(profile.DASHBOARD_CONFIG_API)
-            cfg = config_reply.json()["data"] if config_reply else profile.fetch_dashboard_config(page, dashboard)
+            with trace.step("dashboard_config"):
+                cfg = config_reply.json()["data"] if config_reply else profile.fetch_dashboard_config(page, dashboard)
             require(cfg.get("dashboardId") == dashboard and cfg.get("dashboardName") == source["dashboard_name"],
                     "线上看板身份不符")
             units = profile.extract_component_units(profile.parse_dashboard_html(cfg))
@@ -254,17 +292,18 @@ def read_live(config, period):
             require(len(matches) == 1 and matches[0]["unit_id"] == unit and matches[0]["component_type"] == "u_pivot",
                     "同渠道转化数据对比透视表缺失或不唯一")
             unit_reply = replies.get(profile.UNIT_DETAIL_API)
-            detail = unit_reply.json()["data"] if unit_reply else profile.fetch_unit_detail(page, unit)
+            with trace.step("unit_detail"):
+                detail = unit_reply.json()["data"] if unit_reply else profile.fetch_unit_detail(page, unit)
             selected = filters(detail, source, config["channel"])
             bound = perf_counter()
-            png, checked, pivot = capture(page, config, period, selected, UNIT_VALUE_API)
+            png, checked, pivot = capture(page, config, period, selected, UNIT_VALUE_API, trace)
             captured = perf_counter()
             read_at = datetime.now(TZ).isoformat(timespec="seconds")
         finally:
             browser.close()
     from .douyin_ocr import read_png
     try:
-        values = read_png(png, config, period, live=True)
+        values = trace.call("ocr", read_png, png, config, period, live=True)
     except ReportError as exc:
         raise TemporaryError("截图暂时无法完整识别") from exc
     require(values == checked, "OCR 与同次看板返回的退后单效不一致，停止投递")
@@ -272,5 +311,5 @@ def read_live(config, period):
     return {"period": period, "values": values, "read_at": read_at, "ocr_verified": True,
             "timings_s": {"open": round(loaded-start, 2), "binding": round(bound-loaded, 2),
                           "pivot": round(captured-bound, 2), "ocr_and_close": round(perf_counter()-captured, 2)},
-            "url": url, "task_ids": pivot.get("taskIds"),
+            "steps_s": trace.timings, "url": url, "task_ids": pivot.get("taskIds"),
             "row_count": sum(row[period_column] == period for row in pivot["data"])}

@@ -32,6 +32,8 @@
 
 青橙运营侧出单率、SEC 3791 接通率及转化数据和团队完成度两板的列名调整使用[专用流程](dashboard_qingcheng_rates_workflow.md)登记的独立命令。该流程绑定固定看板、共享公式及精确透视表引用，分别执行只读计划、草稿 Apply、单独发布及线上版本核验。
 
+青橙「过程数据」原始伙伴表的四个错配局部控件使用[专用筛选器流程](dashboard_partner_filters.md)，通用筛选器编辑仍阻断。
+
 ## Artifact 与 Hash 绑定
 
 | Artifact | 关键绑定 | 是否授权写入 |

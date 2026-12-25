@@ -642,6 +642,42 @@
           "reference": "dashboard_qingcheng_rates_workflow.md"
         },
         {
+          "name": "plan-partner-filters-sandbox",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_partner_filters.md"
+        },
+        {
+          "name": "verify-partner-filters-sandbox",
+          "effect": "sandbox_write",
+          "authorization": "sandbox_confirmation",
+          "reference": "dashboard_partner_filters.md"
+        },
+        {
+          "name": "plan-partner-filters",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_partner_filters.md"
+        },
+        {
+          "name": "apply-partner-filters",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_partner_filters.md"
+        },
+        {
+          "name": "publish-partner-filters",
+          "effect": "publish",
+          "authorization": "separate_publish_confirmation",
+          "reference": "dashboard_partner_filters.md"
+        },
+        {
+          "name": "verify-partner-filters",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_partner_filters.md"
+        },
+        {
           "name": "plan-market-pace-rates",
           "effect": "remote_read_only",
           "authorization": "explicit_command",

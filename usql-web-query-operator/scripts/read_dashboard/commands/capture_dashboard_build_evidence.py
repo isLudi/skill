@@ -382,6 +382,11 @@ def _drag_field_to_slot(page, field_name: str, slot_name: str) -> None:
                 )
             page.wait_for_timeout(1_200)
             source_text = page.get_by_text(field_name, exact=True)
+    if source_text.count() > 1 and slot_name == "筛选":
+        # A row dimension can also be a filter. Only the dataset tree is a drag source.
+        source_text = page.locator('div[class*="__single-tree--"][draggable="true"]:visible').get_by_text(
+            field_name, exact=True
+        )
     if source_text.count() != 1:
         raise UsageError(
             f"Expected exactly one dataset field named {field_name}; found {source_text.count()}."

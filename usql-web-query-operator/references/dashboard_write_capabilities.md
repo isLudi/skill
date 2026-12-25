@@ -16,7 +16,9 @@ P4A 只建立写能力证据和白名单，不把自然语言请求直接变成�
 
 通用 P4B `apply-dashboard-change` 仍只支持九类既有对象窄修改。`sync_existing_pivot_fields_from_same_model_source` 是独立注册的专用 draft 能力，仅可经 `sync-pivot-fields-draft` 和其独立 manifest/receipt 流程调用，不进入通用 ChangePlan Apply。透视表 `rebuild_pivot_unit_by_copy` 仍为 `sandbox_verified/sandbox_only`，不能进入生产 Apply。这不是开放式写权限：每类生产操作都受窄约束，必须绑定完整 Profile、精确 Hash、目标双读、写后回读、最终全量画像和恢复策略。
 
-Registry 共 52 项，其中 42 项 `verified/allowlisted`、6 项 `blocked`、3 项 `sandbox_verified/sandbox_only`、1 项 `separate_confirmation`。比例字段配置和转化率分母调整目前只有沙箱证据，因此保持 sandbox-only；不得将沙箱证据自动提升为生产能力。`replace_pivot_measure_fields` 为 `unverified/blocked`，目前只有本地契约与测试证据。P4C 的十三项创建操作使用 `taitan_dashboard_build_v1`、`transaction_class=creation_saga` 和 `recovery_policy=creation_saga_no_auto_delete`。既有局部筛选器仅开放单个 `showName` 标签修改。泛化 `update_component_filter`、通用 P4B `bind_dataset`、模板克隆、移动文件夹和权限修改均阻断；既有草稿的 SQL 数据集无损切换通过独立专用能力 `rebind_dashboard_dataset_draft` 执行。详见 `references/dashboard_build_workflow.md` 与 `references/dashboard_dataset_rebind_workflow.md`。
+Registry 共 53 项，其中 43 项 `verified/allowlisted`、6 项 `blocked`、3 项 `sandbox_verified/sandbox_only`、1 项 `separate_confirmation`。比例字段配置和转化率分母调整目前只有沙箱证据，因此保持 sandbox-only。不得将沙箱证据自动提升为生产能力。`replace_pivot_measure_fields` 为 `unverified/blocked`，目前只有本地契约与测试证据。P4C 的十三项创建操作使用 `taitan_dashboard_build_v1`、`transaction_class=creation_saga` 和 `recovery_policy=creation_saga_no_auto_delete`。通用局部筛选器修改仅开放单个 `showName` 标签。泛化 `update_component_filter`、通用 P4B `bind_dataset`、模板克隆、移动文件夹和权限修改均阻断。既有草稿的 SQL 数据集无损切换通过独立专用能力 `rebind_dashboard_dataset_draft` 执行。详见 `references/dashboard_build_workflow.md` 与 `references/dashboard_dataset_rebind_workflow.md`。
+
+`rebuild_qingcheng_partner_filters_draft` 仅处理[青橙过程数据伙伴表](dashboard_partner_filters.md)已核对的四个旧筛选器。保留通用绑定限制，按固定看板、版本、组件、模型、原始配置和旧 ID 拒绝漂移。独立沙箱验证写入、取值、漂移拦截和恢复，生产发布单独核验全量活动版本。
 
 `append_new_dataset_pivots_to_draft` 复用已有生产创建、计算列和草稿保存接口，仅允许给青橙已有草稿追加使用新数据集的行透视表。新模型只随新单元创建绑定，旧单元不可写。具体约束和验收见[草稿追加流程](dashboard_change_workflow.md#在已有青橙看板中追加使用新数据集的透视表)。
 

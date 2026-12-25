@@ -8,18 +8,18 @@
 - 文件夹：`青橙项目部`
 - dashboard_id：`dashboard_3733927793301065728`
 - 打开入口：`https://uanalysis.baijia.com/dashboard-market?id=dashboard_3733927793301065728&sourceType=1`
-- profile 时间：2026-10-08 12:23:07
-- 原始结构 profile：`..\runtime\usql-web-query-operator\production-knowledge-sync-20261008\dashboards\青橙项目部\过程数据报表-青橙\profile.json`
-- 页面渲染：成功
+- profile 时间：2026-12-24 18:53:40
+- 原始结构 profile：`C:\Users\Ludim\.codex\runtime\usql-web-query-operator\qingcheng_labels_20261224_1849\register_02\青橙项目部\过程数据报表-青橙\profile.json`
+- 页面渲染：失败
 
 ## 2. 刷新验证
 
 | 项目 | 数值 |
 |---|---:|
-| `unit_count` | 10 |
+| `unit_count` | 11 |
 | `value_unit_count` | 0 |
 | `data_ready_unit_count` | 0 |
-| `analytic_unit_count` | 7 |
+| `analytic_unit_count` | 8 |
 | `analytic_data_ready_unit_count` | 0 |
 | `error_count` | 0 |
 | `all_analytic_units_ready` | None |
@@ -28,10 +28,11 @@
 
 | 筛选器 | 字段/展示名 | field_id | 默认/动态值样例 | 作用单元数 |
 |---|---|---|---|---|
-| 期次 | qici | 275415 | 1 | 7 |
-| 渠道 | channel_map_1 | 275417 |  | 7 |
-| 年级 | grade_1 | 275418 |  | 7 |
-| 学部 | department | 275419 |  | 7 |
+| 期次 | qici | 275415 | 1 | 8 |
+| 渠道 | channel_map_1 | 275417 |  | 8 |
+| 年级 | grade_1 | 275418 |  | 8 |
+| 学部 | department | 275419 |  | 8 |
+| 分配规则 | rule_name | 275416 |  | 8 |
 
 ## 4. 组件和单元
 
@@ -46,6 +47,7 @@
 | 二级渠道-整体 | unit_3991587710573936641 | u_pivot | 2064 青橙-过程数据 | page=50<br>download=1 | unprofiled |  |
 | 二级渠道-年级 | unit_3991592130078507015 | u_pivot | 2064 青橙-过程数据 | page=50<br>download=1 | unprofiled |  |
 | 二级渠道-主管 | unit_3991592160799137795 | u_pivot | 2064 青橙-过程数据 | page=50<br>download=1 | unprofiled |  |
+| APP渠道 | unit_4169540411285692419 | u_pivot | 2064 青橙-过程数据 | page=50<br>download=1 | unprofiled |  |
 | 伙伴数据 | unit_3751156666810601472 | u_pivot | 2064 青橙-过程数据 | page=100<br>download=1 | unprofiled |  |
 
 ## 5. 分析单元字段结构
@@ -75,14 +77,21 @@
 
 - unit_id：`unit_3991592130078507015`；类型：`u_pivot`；模型：`2064` / 青橙-过程数据
 - 刷新：unknown；task_ids：``；行数：0；序列：0 / 0 点
+- 单元筛选字段：channel_map_2（id=281834）
 
 ### 二级渠道-主管
 
 - unit_id：`unit_3991592160799137795`；类型：`u_pivot`；模型：`2064` / 青橙-过程数据
 - 刷新：unknown；task_ids：``；行数：0；序列：0 / 0 点
 
+### APP渠道
+
+- unit_id：`unit_4169540411285692419`；类型：`u_pivot`；模型：`2064` / 青橙-过程数据
+- 刷新：unknown；task_ids：``；行数：0；序列：0 / 0 点
+- 单元筛选字段：channel_map_2（id=281834）、rule_name（id=275416）、dept_2（id=300907）
+
 ### 伙伴数据
 
 - unit_id：`unit_3751156666810601472`；类型：`u_pivot`；模型：`2064` / 青橙-过程数据
 - 刷新：unknown；task_ids：``；行数：0；序列：0 / 0 点
-- 单元筛选字段：grade_1（id=275418）、channel_map_2（id=281834）、xiaozu（id=275420）、employee_email_name（id=275421）
+- 单元筛选字段：grade_1（id=275418）、channel_map_2（id=281834）、xiaozu（id=275420）、employee_email_name（id=275421）、rule_name（id=275416）
