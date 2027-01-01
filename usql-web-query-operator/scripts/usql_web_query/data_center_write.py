@@ -11,6 +11,7 @@ from _shared.config import DATA_CENTER_DATASET_URL
 from _shared.errors import UsageError
 
 from .data_center import DataCenterClient, select_dataset_for_replacement
+from .data_center_member_refresh import check_member_plan, refresh_member_once
 from .data_center_replacement import (
     DataCenterSqlReplacementPlan,
     canonical_sql_text,
@@ -79,6 +80,8 @@ class DataCenterReplacementExecutor:
         self._verify_dataset_identity(dataset)
         current = self.client.fetch_dataset_sql(dataset)
         self._verify_current_detail(current)
+        if "member_refresh" in self.plan.policy:
+            check_member_plan(self.plan, current)
         self.progress["timings_ms"]["preflight"] = _elapsed_ms(phase_started)
 
         self.progress["phase"] = "editor_replace"
@@ -158,6 +161,17 @@ class DataCenterReplacementExecutor:
             raise UsageError("saved Data Center dataset has no synchronization taskId")
         if schedule.get("taskStatus") is not True or schedule.get("isExpire") is True:
             raise UsageError("saved Data Center dataset synchronization task is disabled or expired")
+        if "member_refresh" in self.plan.policy:
+            self.progress["timings_ms"]["post_save_readback"] = _elapsed_ms(phase_started)
+            phase_started = time.perf_counter()
+            refresh_member_once(
+                client=self.client, plan=self.plan, saved=saved, progress=self.progress,
+                timeout_ms=self.refresh_timeout_ms, interval_ms=self.poll_interval_ms,
+            )
+            self.progress["timings_ms"]["member_refresh"] = _elapsed_ms(phase_started)
+            self.progress.update(phase="complete", fully_verified=True,
+                                 total_elapsed_ms=_elapsed_ms(started))
+            return dict(self.progress)
         baseline_runs = self.client.fetch_schedule_runs(schedule_task_id)
         baseline_ids = {run.id for run in baseline_runs if run.id}
         self.progress["schedule_task_id"] = schedule_task_id

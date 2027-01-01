@@ -21,7 +21,15 @@ def run(argv):
         return 2
     config = catalog.load_channel(report.KEY)
     report.validate_definition(config)
-    if argv in (["task-plan"], ["register-disabled", "--confirm-register"], ["enable", "--confirm-enable"]):
+    if argv in (["verify-history"], ["verify-local"], ["export-history", "--confirm-export"],
+                ["import-history", "--confirm-import"]):
+        from lark_delivery.domains.market_consultant.douyin_handoff import execute
+        return execute(config, argv[0])
+    if argv == ["check-host"]:
+        from lark_delivery.domains.market_consultant.douyin_handoff import check_host
+        return check_host(config)
+    if argv in (["task-plan"], ["register-disabled", "--confirm-register"],
+                ["enable", "--confirm-enable", "--confirm-source-stopped"]):
         from lark_delivery.domains.market_consultant.douyin_task import task
         return task(config, Path(__file__).resolve(), argv[0])
     if argv == ["simulate"]:
@@ -39,7 +47,8 @@ def run(argv):
         print(render(config, period, read_image(argv[1], config, period)))
         return 0
     if argv and argv[0] not in ("preview", "describe", "dry-run", "preflight", "run", "preflight-now", "send-now"):
-        print("可用命令为 preview、describe、dry-run、ocr PNG、plan、simulate、task-plan、preflight、run、preflight-now、send-now")
+        print("可用命令为 preview、describe、dry-run、ocr PNG、plan、simulate、task-plan、preflight、run、"
+              "preflight-now、send-now、verify-history、verify-local、export-history、import-history")
         return 2
     return main(argv or ["preview"], bound_channel="market_consultant/douyin_after_refund")
 

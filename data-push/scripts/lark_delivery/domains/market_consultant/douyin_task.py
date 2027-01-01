@@ -56,7 +56,9 @@ def task(config, entry, action):
     cmd.WorkingDirectory = str(WORKSPACE_ROOT)
     tasks = [t for t in root.GetTasks(1) if t.Name == name]
     if action == "register-disabled":
-        require(not tasks and not schedule["enabled"], "任务已存在或配置已启用，拒绝覆盖")
+        # The portable configuration may describe an active source. Never
+        # activate the destination as a side effect of creating its task.
+        require(not tasks and not settings.Enabled, "任务已存在或待登记任务未禁用，拒绝覆盖")
         tasks = [root.RegisterTaskDefinition(name, spec, 2, spec.Principal.UserId, None, 3)]
         require(not tasks[0].Enabled, "计划任务未保持禁用")
     if tasks:
@@ -74,6 +76,8 @@ def task(config, entry, action):
                         for t, boundary in zip(model.Triggers, boundaries)), "现有任务与本地脚本或计划不符")
     if action == "enable":
         require(tasks and schedule["enabled"], "须先登记禁用任务，并单独授权启用本地配置")
+        from .douyin_handoff import read_archive, verify_local
+        verify_local(config, read_archive(config))
         tasks[0].Enabled = True
         tasks[0] = root.GetTask(name)
         require(tasks[0].Enabled, "计划任务启用回读失败")

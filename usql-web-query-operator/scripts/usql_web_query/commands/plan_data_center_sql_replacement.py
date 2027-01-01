@@ -11,6 +11,7 @@ from _shared.browser import import_playwright, launch_context
 from _shared.env import load_env_file
 
 from usql_web_query.data_center import DataCenterClient, select_dataset_for_replacement
+from usql_web_query.data_center_member_refresh import bind_member
 from usql_web_query.data_center_replacement import (
     build_replacement_plan,
     load_replacement_sql,
@@ -46,17 +47,20 @@ def cmd_plan_data_center_sql_replacement(args: argparse.Namespace) -> int:
                 dataset_id=args.dataset_id,
             )
             dataset_sql = client.fetch_dataset_sql(dataset)
+            plan = build_replacement_plan(
+                domain=args.domain,
+                dataset_sql=dataset_sql,
+                sql_file=args.sql_file,
+                replacement_sql=replacement_sql,
+                allow_noop=args.allow_noop,
+            )
+            member = getattr(args, "refresh_task_id", None)
+            if member is not None and plan.status == "ready":
+                plan = bind_member(client, plan, dataset_sql, member)
         finally:
             context.close()
             browser.close()
 
-    plan = build_replacement_plan(
-        domain=args.domain,
-        dataset_sql=dataset_sql,
-        sql_file=args.sql_file,
-        replacement_sql=replacement_sql,
-        allow_noop=args.allow_noop,
-    )
     plan_path = args.output_file or _default_plan_path(args.artifacts_dir, plan.plan_sha256)
     write_replacement_plan(plan_path, plan)
     output = {
@@ -75,6 +79,8 @@ def cmd_plan_data_center_sql_replacement(args: argparse.Namespace) -> int:
         "diagnostics": list(plan.diagnostics),
         "remote_write_performed": False,
     }
+    if "member_refresh" in plan.policy:
+        output["member_refresh"] = plan.policy["member_refresh"]
     print(json.dumps(output, ensure_ascii=False, indent=2))
     return 0 if plan.status == "ready" else 1
 

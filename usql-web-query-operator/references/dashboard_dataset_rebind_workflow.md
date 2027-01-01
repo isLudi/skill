@@ -26,6 +26,35 @@
 - **全局筛选器（`public_filter_relation`）**：同步更新每个受影响叶子的 `relationUnit` 与 `format` 内 `filterUnitParamList`（全量切换原地更新，部分组件切换自动拆分保留未切换组件条目）及 `unitConfig.unitDimensionList`；清理 `preFilter*` 运行态键并在开启动态默认项时清空 `filterValue`。
 - **草稿 Schema（`dashboardHtmlJson`）**：同步更新目标组件节点 `props.settings.filterConfigList` 内的 `fieldId` 与 `uniqueKeyWithTimeStamp`，严格保持布局坐标、Tab 插槽、主题、文本及无关组件不变。
 
+## 青橙运营侧看板的班课归因切换
+
+仅当明确要求为《青橙运营侧看板》切换班课归因、使用渠道大类和渠道时，在同一专用入口的 selection 中指定 `rebind_profile` 为 `qingcheng_ops_class_attribution`。本次明确移除公域、按信息流下的抖音私信筛选，因此将 `channel_tab_policy` 设为 `remove_public_and_filter_douyin_by_channel`。保持原有能力、Hash、草稿确认、写前备份和恢复要求。该选项只接受青橙域、看板 `dashboard_4019042032853901313`、登记所有者、完整一组原始透视表、实时源 subject 和以下固定组合。
+
+| 原模型 | 目标模型 | 目标目录 key | 目标维度 | 共享范围 |
+|---|---|---|---|---|
+| 青橙-过程数据 2064 | 普通线索过程数据_班课归因 3764 | 3750 | channel_map_1、channel_map_2 | 期次、小组、年级、学部由各 9 表改为各 8 表 |
+| 转化数据 2460 | 普通线索转化数据_班课归因 3761 | 3747 | channel_map_1、channel_map_2 | 期次、小组、年级、大组由各 10 表改为各 9 表 |
+
+沿用已成功的 2460 → 3761 回执，先完成转化侧保留表格的局部控件，再单独移除两处公域页签，按最新完整草稿为 2064 → 3764 的八张保留表重新生成计划。选择完整的 `target_unit_ids`、`target_model_id`、`target_model_list_key` 和本组一个有效的 `qici` 公共筛选取值。逐表使用所属组的期次控件验证实际列 ID、列名、顺序和期次。每组四个控件的两份目标数组、字段来源及模型绑定必须一致。
+
+只允许 2460 的维度 `channel_1`（408280）转至 3761 的 `channel_map_1`（717733）。必须复核源和目标的名称、ID、类型及公式依赖，其他物理列仍须同名。同步三张表的两个维度表头、分课程转化数据下拉框的可见标签、嵌套筛选树和按字段 ID 保存的列宽。保留显示状态、全选设置、配色和原有公式。两处抖音私信按 `channel_map_1=信息流` 与 `channel_map_2=抖音私信` 同时命中，继续与交互式小组取交集。私域、APP 的固定条件不变。无筛选和期次读数只能证明对应请求，固定渠道须另按原保存条件传入 `filterList` 复核。此配置不开放通用改名映射、改筛选条件、跨看板重绑或发布。
+
+### 独立取值对象与组合关系
+
+原生下拉控件有自己的维度配置，组合关系另存模型、subject 和有序子控件 ID。仅更新透视表和页面里的字段会使下拉候选值仍引用旧维度。上述专用配置还会检查原控件在页面与表格中的唯一性、字段类型、可见状态、固定选择、关系及目标列表。按审阅后的配置为目标模型分配取值控件和 AND 组，逐个回读，随后同步父表与页面的 `filterUnitId` 和 `parentFilterId`，清除旧的候选缓存。组合对象可能使用 `unit_` 前缀，须回读真实 `unitType`、模型和子对象列表。保存后逐个调用 `value/filter` 校验候选项，失败时按原事务逆序恢复，不删除已分配的资源。
+
+转化侧早先已成功切换且取值对象仍在引用旧字段时，可在原 selection 加 `complete_native_controls`，提供 runtime 相对路径 `plan`、`receipt` 和相应 `plan_sha256`、`receipt_sha256`。只接受相同看板、原始 2460 到 3761 切换、成功未发布回执、完整草稿 Hash 与发布基线一致的情形。重新生成并审阅该阶段计划，按新 Hash 应用。仅修改保留的私域、APP、抖音私信和分课程表的本地控件，不重复切换模型、创建计算列或修改公共筛选。后续验证同时使用切换回执和控件回执。
+
+2026-12-27 的[沙箱验证记录](dashboard_qingcheng_ops_native_filters_evidence_20261227.json)包含原始编号解析失败和后续独立复核。仅在用户明确授权指定未发布沙箱后，通过 `plan-dataset-rebind --sandbox` 与 `verify-dataset-rebind-sandbox --confirm-sandbox-write` 进行限定验证。取证仅证明该场景的请求、读取、漂移拒绝和恢复行为，不改变写权限。通用筛选条件修改仍然阻断。
+
+### 两处公域页签与共享关联
+
+仅在用户明确要求时进入独立操作 `retire_qingcheng_ops_public_tabs_draft`。使用 `plan-dataset-rebind` 与 `apply-dataset-rebind` 的专用分支，selection 限 `rebind_profile=qingcheng_ops_public_tabs`、青橙域、登记的看板 ID、名称和所有者。Apply 独立校验该专用能力、精确 Plan Hash、确认标志、实时草稿和全量发布基线，不能用通用调整标签或布局的权限代替。
+
+仅移除分渠道过程数据的 `hqd2` 和分渠道转化数据的 `b8fr`，以及每个公共筛选器两份配置中的四处目标引用。保留原容器、其余页签顺序、样式和指标。验证 17 张表、68 个关联及实际期次和抖音筛选结果。失败时从可证明的当前状态恢复原页面、原关联与完整画像。不得物理删除对象或随草稿发布。[沙箱实证](dashboard_qingcheng_ops_public_tabs_evidence_20261227.json)只证明试验中的正向、反向写入和取值，不能替代正式操作的授权。
+
+公域页签沙箱记录中的 `tested_adapter_sha256` 对应当时的脚本，和当前注册表绑定的 `ops_channel_tabs.py` 源码 Hash 不同。该记录只覆盖沙箱中的单个容器和共享筛选器。当前双容器流程按本地测试与实际执行前的基线核对判断，不将历史沙箱结果当作当前脚本的线上验收。
+
 ## 2026-12-06 真实沙箱实证
 
 [脱敏证据](dashboard_dataset_rebind_evidence_20261206.json) 记录了青橙归因沙箱看板 `dashboard_4198763863865757697`（`过程数据报表-青橙_归因沙箱`）由 `2064`（`subject 220106`）切换至 `3760`（`青橙-过程数据_归因3A沙箱_20261206`，`key=3746`，`subject 220107`）再逆序恢复的全流程：

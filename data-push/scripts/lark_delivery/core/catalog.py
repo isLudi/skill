@@ -217,6 +217,21 @@ def validate_config(config, key):
     return config
 
 
+def _local_state(value):
+    """Resolve only explicit home-relative runtime paths, including for overlap checks."""
+    prefix = "{codex_home}/"
+    if not isinstance(value, str) or not value.startswith(prefix):
+        return value
+    relative = PurePosixPath(value[len(prefix):])
+    if (not relative.parts or relative.parts[0] != "runtime" or ".." in relative.parts
+            or "\\" in value or ":" in value):
+        raise ValueError("Invalid Codex home runtime path")
+    state = (WORKSPACE_ROOT / relative).resolve()
+    if not state.is_relative_to((WORKSPACE_ROOT / "runtime").resolve()):
+        raise ValueError("Channel state escaped the runtime directory")
+    return state.as_posix()
+
+
 def load_channel(key, root=CONFIG_ROOT):
     root = Path(root).resolve()
     index = registry(root)
@@ -228,6 +243,7 @@ def load_channel(key, root=CONFIG_ROOT):
     config = validate_config(read_json(path), key)
     if config["domain"] not in index["domains"]:
         raise ValueError("Unknown department")
+    config["state_dir"] = _local_state(config["state_dir"])
     state = Path(config["state_dir"]).resolve()
     for other_key, other_file in index["channels"].items():
         if other_key == key:
@@ -235,7 +251,7 @@ def load_channel(key, root=CONFIG_ROOT):
         other_path = (root / other_file).resolve()
         if not other_path.is_relative_to(root):
             raise ValueError("Channel config escaped its configuration directory")
-        other_state = Path(read_json(other_path)["state_dir"]).resolve()
+        other_state = Path(_local_state(read_json(other_path)["state_dir"])).resolve()
         if state.is_relative_to(other_state) or other_state.is_relative_to(state):
             raise ValueError("Channel state directories overlap; departments/channels must be isolated")
     return config

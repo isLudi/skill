@@ -136,6 +136,7 @@
           "name": "apply-data-center-sql-replacement",
           "effect": "remote_write_explicit",
           "authorization": "exact_plan_hash_and_confirmation",
+          "parameters": {"schedule_list_readback_required": true},
           "reference": "data_center_replacement.md"
         },
         {

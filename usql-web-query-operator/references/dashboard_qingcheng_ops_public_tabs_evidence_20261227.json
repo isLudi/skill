@@ -1,0 +1,134 @@
+{
+  "artifact_type": "ReviewedQingchengOpsPublicTabEvidence",
+  "domain": "qingcheng",
+  "operation": "retire_qingcheng_ops_public_tabs_draft",
+  "date": "2026-12-27",
+  "sandbox_dashboard_id": "dashboard_4229304119657082881",
+  "plan_sha256": "5410ea2c818d2f9279e100cfeb6a9700433656fa25f6508dc1f4b8cffbd6dc3e",
+  "receipt_sha256": "34961bdbc67e7510d4ffc7ac387c6deedb0062931c57935dbb1f3da5be0acd11",
+  "tested_adapter_sha256": "12bb091052c24b525f9f4c07b38f2089950ca3817cb7ccaf7c4573d58e81a022",
+  "sandbox_only_resources": 7,
+  "period": "20261106期",
+  "test_slots": [
+    "渠道汇总",
+    "公域",
+    "抖音私信"
+  ],
+  "removed": "公域",
+  "remaining": [
+    "渠道汇总",
+    "抖音私信"
+  ],
+  "shared_targets_before": 3,
+  "shared_targets_after": 2,
+  "native_and_fields": [
+    "channel_map_1",
+    "channel_map_2",
+    "xiaozu"
+  ],
+  "fixed_values": [
+    "信息流",
+    "抖音私信"
+  ],
+  "options": [
+    14,
+    48,
+    16
+  ],
+  "totals_before_and_after": {
+    "period": 2508,
+    "feed": 529,
+    "douyin": 498
+  },
+  "before": "3efa79198d02cf602f701106ec6e979061b4a9850ab5e70b3510925c8939bf55",
+  "mounted": "574c896f13fd316fd7c5cc4640e79c3b3e3ef5e6afc7b712a5422edc0c0ba62b",
+  "without_public": "9305e5a8c5db8fcb2cbc28075ac9dfb69cb3897481aaedd279e8155cd8e08100",
+  "restored_slots": "574c896f13fd316fd7c5cc4640e79c3b3e3ef5e6afc7b712a5422edc0c0ba62b",
+  "restored": "3efa79198d02cf602f701106ec6e979061b4a9850ab5e70b3510925c8939bf55",
+  "stale_guard_zero_writes": true,
+  "automatic_delete_attempted": false,
+  "retained_unmounted": 7,
+  "registry_promoted": false,
+  "published": false,
+  "ok": true,
+  "requests": [
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "5a0086b7833cff8365aa06613bb197db6c09f9f1253ee8b316349aa2c75fe173",
+      "paths_sha256": "4c35fdc2feec27c6c1bdb6eda95f17651dae1fbfbd5a4c124c71961848039f48"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "4dffe940957163d1fcdbb5c982c43ee8a2ac8fd5119a54907b9403be928c6ca6",
+      "paths_sha256": "4c35fdc2feec27c6c1bdb6eda95f17651dae1fbfbd5a4c124c71961848039f48"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "0c1b8be038d593b19723a8d88460a8b9ce8d0c9457016ac671c8568f79be9404",
+      "paths_sha256": "15c88ca7c6fbad0dc36c7a420ccaf9bbff870f4d2ce7ed0d1a0e9b12cef5f306"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "ee6aa4188634d30830bba9629839ccce642c54092693534a4a983d3cacdc1ff1",
+      "paths_sha256": "364e0f8ad7a9f64b5f495b5c82bb237f7507f15453d8a089b24a05c4f27ada6e"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "095e39e87fad7ff0f6e474c796ca003e77cbdcc904bb3c871bb6c9092f1f4521",
+      "paths_sha256": "f998b3edf98e3509137533a55a968552873e39afd7f65306199af9f932671011"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "a0f7b44ecba911d3ba090310e976b6b4531094f969b378900d45ff0b147f4f97",
+      "paths_sha256": "a1164639cf668006b34fd9f9a92188e5e374c28aaecd8830e91fbb81f2b69f69"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/public/relation/unit",
+      "http": 200,
+      "payload_sha256": "7a2ba1ec8a2e7535296e3d61a3583c11519aea28eeb5ff5bc551bb23c73bd46d",
+      "paths_sha256": "52a57d793d8549a7bf59a5f758a60ba2a79dde481701606b6397118d9f1082fd"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/save/dashboardHtml",
+      "http": 200,
+      "payload_sha256": "8ae8f7f0d14f82af4d8eda74675eb9b05fe97b740b16bfd14bb781eacc232551",
+      "paths_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/public/relation/unit",
+      "http": 200,
+      "payload_sha256": "35e87c6fb06b476d78b580b3f0c64345927580cea6c20d20180ac592a8fe6d3c",
+      "paths_sha256": "7f8d9a97ddceba350ba9937c80a4517d4e5dc090e85639e667fe74b5abdaa354"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/save/dashboardHtml",
+      "http": 200,
+      "payload_sha256": "9a2ff49913c23fd6a9706f3503c31a33d296aabd3fab7f42252c4188f7dc9a38",
+      "paths_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/save/dashboardHtml",
+      "http": 200,
+      "payload_sha256": "48be2d745820b4af6aa10435f481ee7049f3bc0e13c4a56504597e97de19b10a",
+      "paths_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/update/public/relation/unit",
+      "http": 200,
+      "payload_sha256": "11b5edf53ff9b0de89d67c1dec07fb0cf1d2bb221f6ff8eb011bd761f1f58367",
+      "paths_sha256": "7f8d9a97ddceba350ba9937c80a4517d4e5dc090e85639e667fe74b5abdaa354"
+    },
+    {
+      "path": "/uanalysis-intelligence/config/save/dashboardHtml",
+      "http": 200,
+      "payload_sha256": "ef8d0f1e2e3561c9f8890a28b5d4e66e0b472dd3a713471c2f6a68a28c283a30",
+      "paths_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347"
+    }
+  ]
+}

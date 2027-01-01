@@ -154,6 +154,7 @@ class DataCenterClient:
             data=json.dumps(payload, ensure_ascii=False),
             headers={"Content-Type": "application/json;charset=UTF-8"},
             timeout=45_000,
+            **({"max_redirects": 0} if endpoint == "set/schedules/executeOnce" else {}),
         )
         if not response.ok:
             raise UsageError(f"Data Center API failed: {endpoint} HTTP {response.status}")

@@ -7,6 +7,7 @@ import re
 from typing import Any, Mapping, Sequence
 
 from _shared.errors import UsageError
+from . import qingcheng_ops_rebind as qc_ops
 
 
 OPERATION = "rebind_dashboard_dataset_draft"
@@ -104,7 +105,7 @@ def validate_selection(selection: Mapping[str, Any], domain: str, *, sandbox: bo
                 "values": [str(v) for v in values],
             }
         )
-    return {
+    normalized = {
         "domain": domain,
         "dashboard_id": str(selection["dashboard_id"]),
         "dashboard_name": str(dashboard_name),
@@ -117,6 +118,18 @@ def validate_selection(selection: Mapping[str, Any], domain: str, *, sandbox: bo
         "target_unit_ids": normalized_units,
         "verification_filters": normalized_filters,
     }
+    if "rebind_profile" in selection:
+        normalized["rebind_profile"] = selection["rebind_profile"]
+        if "channel_tab_policy" in selection:
+            normalized["channel_tab_policy"] = selection["channel_tab_policy"]
+        qc_ops.validate_scope(normalized, sandbox=sandbox)
+    if "complete_native_controls" in selection:
+        require(normalized.get("rebind_profile") == qc_ops.PROFILE and not sandbox
+                and normalized["source_model_id"] == 2460, "Native completion requires the conversion panel.")
+        normalized["complete_native_controls"] = deepcopy(selection["complete_native_controls"])
+        from .commands.ops_rebind_stage import predecessor
+        predecessor(normalized)
+    return normalized
 
 
 def resolve_model_list_leaf(
@@ -313,8 +326,9 @@ def build_physical_field_map(
     target_detail_by_name: Mapping[str, Mapping[str, Any]],
     *,
     target_param_catalog_by_key: Mapping[str, Mapping[str, Any]] | None = None,
+    ops_panel: qc_ops.Panel | None = None,
 ) -> dict[str, dict[str, Any]]:
-    """Map every required source physical field_id to its exact target physical field_id by column name."""
+    """Exact name and type, with one ID-pinned Qingcheng channel dimension rename."""
     mapping: dict[str, dict[str, Any]] = {}
     missing: list[str] = []
     type_mismatches: list[str] = []
@@ -323,6 +337,13 @@ def build_physical_field_map(
         require(src is not None, f"Referenced source physical field is missing from source paramList: {old_id}")
         col_name = str(src.get("title") or "").strip()
         require(col_name, f"Source field {old_id} has no column title.")
+        original_name = col_name
+        if ops_panel == qc_ops.PANELS[2460] and old_id == "408280":
+            require(col_name == "channel_1" and src.get("org_param_type") == 2
+                    and "channel_1" not in target_detail_by_name
+                    and (target_detail_by_name.get("channel_map_1") or {}).get("field_id") == "717733",
+                    "Qingcheng channel rename identity mismatch.")
+            col_name = "channel_map_1"
         dst = target_detail_by_name.get(col_name)
         if dst is None:
             missing.append(f"{col_name} ({old_id})")
@@ -336,6 +357,8 @@ def build_physical_field_map(
         if target_param_catalog_by_key is not None:
             param_row = target_param_catalog_by_key.get(new_id)
             require(param_row is not None, f"Target field {col_name} ({new_id}) missing from target paramList.")
+            if ops_panel:
+                require(param_row.get("title") == col_name, f"Target paramList name drift: {col_name}")
             if int(param_row.get("org_param_type") or 0) != src_org:
                 type_mismatches.append(f"{col_name}: live paramList org_param_type mismatch")
                 continue
@@ -346,10 +369,13 @@ def build_physical_field_map(
                 continue
         mapping[old_id] = {
             "name": col_name,
+            **({"source_name": original_name} if original_name != col_name else {}),
             "new_field_id": new_id,
             "org_param_type": src_org,
             "data_type": src.get("data_type"),
         }
+    if ops_panel:
+        require(len({v["new_field_id"] for v in mapping.values()}) == len(mapping), "Non-unique target mapping.")
     require(not missing, "Target dataset is missing required referenced columns: " + ", ".join(missing))
     require(not type_mismatches, "Target dataset has incompatible column types: " + ", ".join(type_mismatches))
     return mapping
@@ -532,6 +558,7 @@ def project_rebound_unit(
     target_subject_id: int,
     target_dataset_name: str,
     field_id_map: Mapping[str, str],
+    ops_panel: qc_ops.Panel | None = None,
 ) -> dict[str, Any]:
     """Losslessly rebind one data unit to the target SQL model/subject and remapped field IDs."""
     unit_id = str(unit.get("unitId") or "")
@@ -558,6 +585,8 @@ def project_rebound_unit(
     }
     for group in FIELD_LIST_GROUPS:
         _remap_field_entries(projected.get(group), field_id_map)
+    if ops_panel:
+        qc_ops.set_unit_labels(ops_panel, projected)
     old_only_ids = {old_id for old_id, new_id in field_id_map.items() if old_id != new_id}
     _assert_no_residual_old_refs(
         projected,
@@ -746,10 +775,12 @@ def project_rebound_schema(
     *,
     target_unit_ids: set[str],
     field_id_map: Mapping[str, str],
+    ops_panel: qc_ops.Panel | None = None,
 ) -> tuple[dict[str, Any], bool]:
     """Remap embedded filterConfigList field IDs inside dashboardHtmlJson for rebound units only."""
     projected = deepcopy(dict(schema))
     changed = False
+    seen: set[str] = set()
 
     def walk(node: Any) -> None:
         nonlocal changed
@@ -763,7 +794,21 @@ def project_rebound_schema(
         settings = props.get("settings") if isinstance(props, dict) else None
         if isinstance(settings, dict) and str(settings.get("unitId") or "") in target_unit_ids:
             fcl = settings.get("filterConfigList")
-            if isinstance(fcl, list):
+            if ops_panel:
+                uid = settings["unitId"]
+                require(uid not in seen and uid in ops_panel.ids, f"Duplicate or unrelated pivot: {uid}")
+                seen.add(uid)
+                require(fcl is None or isinstance(fcl, list), f"Unexpected filter tree: {uid}")
+                _remap_field_entries(fcl, field_id_map)
+                qc_ops.set_filter_labels(ops_panel, uid, fcl or [], embedded=True)
+                widths = props.get("colWidthsConfigPivot")
+                if widths is not None:
+                    require(isinstance(widths, dict) and set(widths) <= field_id_map.keys(),
+                            f"Unresolved pivot column width: {uid}")
+                    moved = {field_id_map[key]: value for key, value in widths.items()}
+                    require(len(moved) == len(widths), f"Duplicate pivot width target: {uid}")
+                    props["colWidthsConfigPivot"] = moved
+            elif isinstance(fcl, list):
                 for item in fcl:
                     if not isinstance(item, dict):
                         continue
@@ -783,10 +828,15 @@ def project_rebound_schema(
                 walk(child)
 
     walk(projected.get("componentsTree") or [])
+    if ops_panel:
+        require(seen == target_unit_ids == ops_panel.ids, "Incomplete operations panel in schema.")
+        changed = projected != schema
     return projected, changed
 
 
-def extract_schema_filter_field_refs(schema: Mapping[str, Any], *, target_unit_ids: set[str]) -> set[str]:
+def extract_schema_filter_field_refs(
+    schema: Mapping[str, Any], *, target_unit_ids: set[str], ops_panel: qc_ops.Panel | None = None,
+) -> set[str]:
     """Return all fieldIds stored in dashboardHtmlJson filterConfigList for target_unit_ids."""
     refs: set[str] = set()
 
@@ -800,6 +850,11 @@ def extract_schema_filter_field_refs(schema: Mapping[str, Any], *, target_unit_i
         props = node.get("props")
         settings = props.get("settings") if isinstance(props, Mapping) else None
         if isinstance(settings, Mapping) and str(settings.get("unitId") or "") in target_unit_ids:
+            if ops_panel:
+                _walk_field_entries(settings.get("filterConfigList"), refs)
+                widths = props.get("colWidthsConfigPivot") or {}
+                require(isinstance(widths, Mapping), "Malformed pivot column widths.")
+                refs.update(widths)
             for item in settings.get("filterConfigList") or []:
                 if isinstance(item, Mapping):
                     fid = item.get("fieldId")

@@ -1,0 +1,115 @@
+{
+  "artifact_type": "ReviewedQingchengOpsNativeFilterEvidence",
+  "domain": "qingcheng",
+  "operation": "rebind_dashboard_dataset_draft",
+  "date": "2026-12-27",
+  "sandbox_dashboard_id": "dashboard_4229304119657082881",
+  "sandbox_unit_id": "unit_4229306084628459520",
+  "only_scope": "Qingcheng operations rebind on dashboard_4019042032853901313, using existing config/update/unit and config/save/dashboardHtml.",
+  "first_check": {
+    "plan": "137c1a95dadc33db73bfc0f817ebd7d8ca420a1798c1c97889857f319ab8e7ee",
+    "receipt": "3cc1dbcc87afb27a0ede6ffa6ada46f9cb43315cca2c041cf62784f0eb45a3de",
+    "verified_leaves": 3,
+    "recovery": "restored",
+    "status": "group_id_not_captured_no_mount",
+    "disclosure": "A fourth HTTP 200 allocation returned no recorded identifier matching the old parser. One additional unmounted test group may remain. No deletion."
+  },
+  "second_check": {
+    "plan": "dea695945b54089e0ccc1964fdaf515476218990587b166d2476135bcf5a57ab",
+    "receipt": "d6daf75370ef9f0282abd3ad003483c3d2f798a8ccfa5bafb7b7af859e7cd562",
+    "reused_leaves": 3,
+    "verified_native_groups": 1,
+    "readback_options": [
+      14,
+      16,
+      48
+    ],
+    "result_rows": {
+      "before": 122,
+      "filtered": 30,
+      "combination": 10
+    },
+    "cleared_values_verified": true,
+    "profile_before": "3efa79198d02cf602f701106ec6e979061b4a9850ab5e70b3510925c8939bf55",
+    "profile_after": "031a6078b79909c039478ce32fc39db37c23112bb7715bc6251b69ba45d66a90",
+    "profile_restored": "3efa79198d02cf602f701106ec6e979061b4a9850ab5e70b3510925c8939bf55",
+    "drift_blocked": true,
+    "recovery": "restored",
+    "ok": true
+  },
+  "published": false,
+  "registry_promoted": false,
+  "automatic_delete_attempted": false,
+  "requests": [
+    {
+      "run": 1,
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "b0309512dfef9b40e6d701c9e8835c0bc1926c0c5bebf59adc70a1134929c635",
+      "fields_sha256": "4c35fdc2feec27c6c1bdb6eda95f17651dae1fbfbd5a4c124c71961848039f48"
+    },
+    {
+      "run": 1,
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "0dce63e2d87edb18c22c491cd27017f2a475c7edf9b7134af478940432e0d8ac",
+      "fields_sha256": "15c88ca7c6fbad0dc36c7a420ccaf9bbff870f4d2ce7ed0d1a0e9b12cef5f306"
+    },
+    {
+      "run": 1,
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "564f14ea782d24e88e298bfb30804e8296f5dba38a3f35dff88dae1ffe2e0737",
+      "fields_sha256": "15c88ca7c6fbad0dc36c7a420ccaf9bbff870f4d2ce7ed0d1a0e9b12cef5f306"
+    },
+    {
+      "run": 1,
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "b93c7a970c78d264549b1ef3d992a45ef52a54cd5cdab502704332a1ca969070",
+      "fields_sha256": "364e0f8ad7a9f64b5f495b5c82bb237f7507f15453d8a089b24a05c4f27ada6e"
+    },
+    {
+      "run": 2,
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "3a93383fbe961bc0826c0f9cbeb502def785e98fb8db8a4f43e0b825c179ebfe",
+      "fields_sha256": "364e0f8ad7a9f64b5f495b5c82bb237f7507f15453d8a089b24a05c4f27ada6e"
+    },
+    {
+      "run": 2,
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "db81326ceda0f94eab5cf1e912f6819959d92a6199126642116a5d68124cadfc",
+      "fields_sha256": "f9f6f4ffd63dea5a674933cf3506322cac24a53dcb51d31fb180d4bbb99a74f9"
+    },
+    {
+      "run": 2,
+      "path": "/uanalysis-intelligence/config/save/dashboardHtml",
+      "http": 200,
+      "payload_sha256": "eeec04e139ea2c03c8b398b1bd562a120cea0edb927a09f239c5eaf025ac3129",
+      "fields_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347"
+    },
+    {
+      "run": 2,
+      "path": "/uanalysis-intelligence/config/save/dashboardHtml",
+      "http": 200,
+      "payload_sha256": "f469a0efe931fb7654ff92c0ec32d39800223dd63293f9230fe98de5d058140a",
+      "fields_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347"
+    },
+    {
+      "run": 2,
+      "path": "/uanalysis-intelligence/config/update/unit",
+      "http": 200,
+      "payload_sha256": "650f2e3d279f45b20c0378e17d9054360c9353423b02090f87b955ecef1b9e2d",
+      "fields_sha256": "50a0f70917c8779a9c811887f625e77d36c9d29a42fe3a4f3a485d0e997d15af"
+    },
+    {
+      "run": 2,
+      "path": "/uanalysis-intelligence/config/save/dashboardHtml",
+      "http": 200,
+      "payload_sha256": "dd00bef3e4447931edafe9de10aa6af753f7bd64cff57636661bc71e882952ec",
+      "fields_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347"
+    }
+  ]
+}

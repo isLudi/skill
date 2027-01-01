@@ -23,24 +23,32 @@ from .douyin_retry import Budget, diagnosis
 KEY = "market_consultant/douyin_after_refund"
 # Pin the destination, sender, dashboard, metric label, windows and local state.
 # Windows activation and the separate enabled switch are both required to deliver.
-BINDING = "bcef0de49231951e52b79c4768296f3fcd53ff9eaea7bd356b30235f4785fc53"
+BINDING = "41d52d316cec7cd6221506778281123b1fb24df448e059f6ba09317eea1db5c7"
 
 
 def validate_definition(definition):
     frozen = {**definition, "schedule": dict(definition["schedule"])}
+    # Bind the entire runtime suffix and require it under this checkout's home.
+    state = Path(definition["state_dir"])
+    require(state.is_absolute() and state.is_relative_to(catalog.WORKSPACE_ROOT), "推送状态目录不在当前 Codex 主目录")
+    frozen["state_dir"] = "{codex_home}/" + state.relative_to(catalog.WORKSPACE_ROOT).as_posix()
     enabled = frozen["schedule"].pop("enabled")
     digest = hashlib.sha256(json.dumps(frozen, sort_keys=True).encode("ascii")).hexdigest()
     require(digest == BINDING and type(enabled) is bool, "看板、群或计划配置与核验版本不一致")
 
 
+def channel_log_dir(config):
+    try:
+        root = log_root()
+    except ValueError:
+        root = Path("D:/CodexLogs/data-push")
+    return root / config["domain"] / config["channel_id"]
+
+
 def log(config, status, **fields):
     now = datetime.now(TZ)
     try:
-        try:
-            root = log_root()
-        except ValueError:
-            root = Path("D:/CodexLogs/data-push")
-        directory = root / config["domain"] / config["channel_id"] / now.date().isoformat()
+        directory = channel_log_dir(config) / now.date().isoformat()
         directory.mkdir(parents=True, exist_ok=True)
         event = dict(at=now.isoformat(), status=status, **fields)
         with (directory / "operations.jsonl").open("a", encoding="utf-8") as f:

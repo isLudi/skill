@@ -18,6 +18,7 @@ from _shared.errors import UsageError
 from _shared.fs_utils import ensure_runtime, safe_artifact_dir
 
 from ..common import write_json
+from .. import qingcheng_ops_rebind as qc_ops
 from ..dashboard_change import _core_api, canonical_sha256, require_complete_profile
 from ..dashboard_dataset_rebind import (
     ADAPTER,
@@ -26,6 +27,7 @@ from ..dashboard_dataset_rebind import (
     RECEIPT_TYPE,
     SANDBOX_EVIDENCE_TYPE,
     SUPPORTED_UNIT_TYPES,
+    _iter_public_filter_leaves,
     build_physical_field_map,
     collect_formula_closure,
     extract_public_filter_field_refs,
@@ -72,6 +74,8 @@ from ..profile import (
 )
 from ..write_capabilities import DEFAULT_REGISTRY, capability_by_operation, load_capability_registry
 from .receiving_key_draft import VERSION_LIST_API
+from . import ops_native_filters as native
+from . import ops_rebind_stage as ops_stage
 
 
 MODEL_LIST_API = f"{EDIT_API_ROOT}/model/list"
@@ -226,6 +230,11 @@ def _load_live_context(
     *,
     sandbox: bool,
 ) -> LiveRebindContext:
+    panel = qc_ops.validate_scope(selection, sandbox=sandbox) if selection.get("rebind_profile") else None
+    if panel:
+        require(selection.get("channel_tab_policy") == "remove_public_and_filter_douyin_by_channel"
+                and (selection["source_model_id"] == 2064 or selection.get("complete_native_controls")),
+                "Use the reviewed channel tab policy and the exact conversion predecessor.")
     config = _checked_config(page, selection)
     schema = parse_dashboard_html(config)
     components = extract_component_units(schema)
@@ -237,6 +246,8 @@ def _load_live_context(
             detail = fetch_edit_unit_detail(page, uid, selection["dashboard_id"], "draft")
             require(detail.get("unitId") == uid, f"Unit detail identity mismatch: {uid}")
             units[uid] = detail
+    if panel and selection.get("complete_native_controls"):
+        return ops_stage.completion_context(page, selection, config, schema, units, artifacts)
 
     source_model_id = int(selection["source_model_id"])
     source_subjects = sorted(
@@ -272,6 +283,8 @@ def _load_live_context(
         {"modelType": 2, "dashboardId": selection["dashboard_id"], "key": target_leaf["key"]},
     )
     target_detail_by_name = parse_subject_detail_catalog(target_detail)
+    if panel:
+        require(target_leaf["parent_id"] == qc_ops.FOLDER, "Unexpected Qingcheng dataset folder.")
 
     # Check if dashboard already has a subject bound to the target dataset name / model_id
     existing_target_pairs = sorted(
@@ -354,7 +367,7 @@ def _load_live_context(
     referenced_ids: set[str] = set()
     for uid in target_unit_ids:
         referenced_ids |= extract_unit_field_refs(units[uid])
-    referenced_ids |= extract_schema_filter_field_refs(schema, target_unit_ids=target_unit_set)
+    referenced_ids |= extract_schema_filter_field_refs(schema, target_unit_ids=target_unit_set, ops_panel=panel)
 
     affected_relation_ids: list[str] = []
     for uid, u in sorted(units.items()):
@@ -373,11 +386,21 @@ def _load_live_context(
 
     # Compute formula closure & verify 100% physical column compatibility
     formula_closure, required_physical_ids = collect_formula_closure(referenced_ids, source_formulas_by_key)
+    if panel:
+        require(not remaining_source_unit_ids and not already_target_unit_ids
+                and affected_relation_ids == [panel.relation_id]
+                and all(units[uid].get("modelName") == panel.source_name for uid in panel.ids)
+                and set(sibling_model_unit_ids) == qc_ops.PANELS[2460].retained().ids,
+                "Expected the original complete operations panel and its exact sibling.")
+        relation = units[panel.relation_id]
+        qc_ops.checked_controls(panel, relation, _iter_public_filter_leaves(relation), source_model_id, source_subject_id)
+        qc_ops.validate_columns(panel, source_catalog_by_key, target_detail_by_name, formula_closure, required_physical_ids)
     physical_field_map = build_physical_field_map(
         required_physical_ids,
         source_catalog_by_key,
         target_detail_by_name,
         target_param_catalog_by_key=existing_target_catalog_by_key,
+        ops_panel=panel,
     )
 
     # Validate verification_filters reference real columns in target dataset
@@ -453,6 +476,9 @@ def _load_live_context(
             field_id_map={old: info["new_field_id"] for old, info in physical_field_map.items()},
         )
         filter_projection[rid] = projected
+        if panel:
+            qc_ops.checked_controls(panel, projected, _iter_public_filter_leaves(projected),
+                                    panel.target_model, existing_target_subject_id or -1)
     projected_filters = build_public_filter_snapshot(filter_projection)
     for row in projected_filters:
         for key in ("value_source_model_id", "value_source_subject_id"):
@@ -509,6 +535,36 @@ def _load_live_context(
         "published_baseline": published_baseline,
         "plan_sha256": "",
     }
+    if panel:
+        # Exercise the entire schema and each unit before model/selected can allocate anything.
+        require(published_baseline is not None, "The operations dashboard must have an active baseline.")
+        dry_schema, _ = project_rebound_schema(
+            schema, target_unit_ids=target_unit_set, field_id_map=sim_field_map, ops_panel=panel,
+        )
+        unit_preview = {}
+        dry_units = {}
+        for uid in target_unit_ids:
+            preview = project_rebound_unit(
+                units[uid], dashboard_id=selection["dashboard_id"], source_model_id=source_model_id,
+                source_subject_id=source_subject_id, target_model_id=panel.target_model,
+                target_subject_id=existing_target_subject_id or -1, target_dataset_name=panel.target_name,
+                field_id_map=sim_field_map, ops_panel=panel,
+            )
+            dry_units[uid] = preview
+            unit_preview[uid] = {
+                "dimensions": [v["showName"] for v in preview["unitDimensionList"]],
+                "measures_in_order": [v["showName"] for v in preview["unitMeasureList"]],
+                "local_filters_sha256": canonical_sha256(stable_unit({"tree": preview["unitFilterList"]})),
+            }
+        plan["native_controls"] = ops_stage.inspect_sources(page, selection, schema, units, dry_units, dry_schema)
+        plan["operations_panel"] = {
+            "capability_sha256": canonical_sha256(require_allowlisted_capability()),
+            "channel_labels": dict(zip(qc_ops.NAMES, qc_ops.HEADERS)),
+            "course_dropdown": qc_ops.HEADERS[1] if qc_ops.COURSE in panel.ids else None,
+            "units": unit_preview, "schema_preview_with_symbolic_formula_ids_sha256": canonical_sha256(dry_schema),
+            "formulas_with_ordered_dependencies_sha256": canonical_sha256(formula_closure),
+            "public_filter_links": sum(len(row["target_unit_ids"]) for row in projected_filters),
+        }
     plan["plan_sha256"] = _artifact_hash(plan, "plan_sha256")
 
     return LiveRebindContext(
@@ -569,12 +625,14 @@ def _run_value_checks(
             "unitDimensionList", "unitColumnDimensionList", "unitMeasureList"
         ))
         require(expected_columns > 0, f"Data unit {uid} has no configured dimensions or measures.")
-        # Configured local filters are evaluated by isConfig/draft on the server.
-        # Record the exact state and check it again after the value requests.
+        # These public-filter cases verify the saved tree by exact readback. They
+        # do not prove local predicate behavior without an explicit filterList.
         local_filters = deepcopy(unit.get("unitFilterList") or [])
         cases: list[tuple[str, list[dict[str, Any]]]] = [("unfiltered", [])]
         explicit_filters: list[dict[str, Any]] = []
         for vf in live.selection["verification_filters"]:
+            if live.selection.get("rebind_profile") == qc_ops.PROFILE:
+                vf = qc_ops.unit_period(uid, vf)
             matches = {
                 str(binding["field_id"])
                 for leaf in filters if leaf.get("filter_id") == vf["filter_id"]
@@ -606,6 +664,8 @@ def _run_value_checks(
                 f"Draft value request reported an error for {uid} ({case_name}).",
             )
             summary = summarize_unit_value(uid, result, unit_type)
+            if live.selection.get("rebind_profile") == qc_ops.PROFILE:
+                qc_ops.check_values(unit, raw, public_filters)
             # Only an explicit ready response can turn an otherwise loaded_empty
             # summary into a verified zero-row result. Pending/unknown stays blocked.
             status = raw.get("status", summary.get("status"))
@@ -734,6 +794,159 @@ def _compensating_restore(
     }
 
 
+def _prepare_dataset_projection(page, live, panel, outcome):
+    """Resolve the subject, migrate the formula closure and build the lossless projections."""
+    did = live.selection["dashboard_id"]
+    observations = outcome["observations"]
+    retained_resources = outcome["retained_resources"]
+    sel_resp = _recorded_post(
+        page,
+        MODEL_SELECTED_API,
+        {"key": live.target_leaf["key"], "dashboardId": did, "modelType": 2},
+        observations,
+    )
+    sel_data = sel_resp.get("data") if isinstance(sel_resp.get("data"), Mapping) else {}
+    target_model_id = sel_data.get("modelId")
+    target_subject_id = sel_data.get("subjectId")
+    require(
+        type(target_model_id) is int and type(target_subject_id) is int and target_model_id > 0 and target_subject_id > 0,
+        f"model/selected did not return valid integer modelId/subjectId: {sel_data}",
+    )
+    if live.existing_target_model_id is not None:
+        require(
+            target_model_id == live.existing_target_model_id,
+            f"model/selected modelId {target_model_id} != expected {live.existing_target_model_id}.",
+        )
+    if live.existing_target_subject_id is not None:
+        require(
+            target_subject_id == live.existing_target_subject_id,
+            f"model/selected subjectId {target_subject_id} != existing {live.existing_target_subject_id}.",
+        )
+    else:
+        retained_resources.append(
+            {
+                "type": "subject",
+                "id": str(target_subject_id),
+                "model_id": target_model_id,
+                "name": live.target_leaf["name"],
+                "status": "allocated",
+            }
+        )
+    require(
+        target_model_id != live.selection["source_model_id"] and target_subject_id != live.source_subject_id,
+        "Target model/subject must differ from source model/subject.",
+    )
+
+    # Verify target subject's live paramList matches source data types 100%
+    target_param_catalog, target_existing_formulas = _read_subject_catalog_and_formulas(
+        page, did, target_subject_id
+    )
+    verified_phys_map = build_physical_field_map(
+        set(live.physical_field_map.keys()),
+        live.source_catalog_by_key,
+        live.target_detail_by_name,
+        target_param_catalog_by_key=target_param_catalog,
+        ops_panel=panel,
+    )
+    require(
+        canonical_sha256(verified_phys_map) == canonical_sha256(live.physical_field_map),
+        "Live target paramList diverged from planned physical_field_map.",
+    )
+
+    field_id_map: dict[str, str] = {
+        old_id: info["new_field_id"] for old_id, info in verified_phys_map.items()
+    }
+
+    # Step 2: Migrate custom formulas in exact topological order (reuse identical, fail on conflict)
+    for formula in live.formula_closure:
+        old_key = str(formula["columnKey"])
+        desired = remap_formula_payload(
+            formula,
+            target_subject_id=target_subject_id,
+            field_id_map=field_id_map,
+        )
+        reusable_key = match_existing_target_formula(desired, target_existing_formulas)
+        if reusable_key is not None:
+            field_id_map[old_key] = reusable_key
+            outcome["migrated_formulas"].append(
+                {
+                    "source_key": old_key,
+                    "target_key": reusable_key,
+                    "column_name": desired["columnName"],
+                    "status": "reused",
+                }
+            )
+            continue
+        _write_formula(page, desired, observations)
+        _, refreshed_formulas = _read_subject_catalog_and_formulas(page, did, target_subject_id)
+        created_key = match_existing_target_formula(desired, refreshed_formulas)
+        require(
+            created_key is not None,
+            f"Created formula {desired['columnName']!r} not found or mismatched on target subject {target_subject_id}.",
+        )
+        target_existing_formulas = refreshed_formulas
+        field_id_map[old_key] = created_key
+        retained_resources.append(
+            {
+                "type": "formula",
+                "id": created_key,
+                "name": desired["columnName"],
+                "subject_id": target_subject_id,
+                "status": "created",
+            }
+        )
+        outcome["migrated_formulas"].append(
+            {
+                "source_key": old_key,
+                "target_key": created_key,
+                "column_name": desired["columnName"],
+                "status": "created",
+            }
+        )
+
+    # Step 3: Build & verify ALL projections before touching a single unit/filter/schema!
+    projected_units: dict[str, tuple[dict[str, Any], str]] = {}
+    for uid in live.target_unit_ids:
+        proj = project_rebound_unit(
+            live.units[uid],
+            dashboard_id=did,
+            source_model_id=live.selection["source_model_id"],
+            source_subject_id=live.source_subject_id,
+            target_model_id=target_model_id,
+            target_subject_id=target_subject_id,
+            target_dataset_name=live.target_leaf["name"],
+            field_id_map=field_id_map,
+            ops_panel=panel,
+        )
+        projected_units[uid] = (proj, canonical_sha256(stable_unit(proj)))
+
+    projected_relations: dict[str, tuple[dict[str, Any], str]] = {}
+    for rid in live.affected_relation_ids:
+        proj_rel, rel_changed = project_rebound_public_filter_relation(
+            live.units[rid],
+            target_unit_ids=set(live.target_unit_ids),
+            already_target_unit_ids=set(live.already_target_unit_ids),
+            source_model_id=live.selection["source_model_id"],
+            source_subject_id=live.source_subject_id,
+            target_model_id=target_model_id,
+            target_subject_id=target_subject_id,
+            field_id_map=field_id_map,
+        )
+        require(rel_changed, f"Expected public filter relation {rid} to change.")
+        if panel:
+            qc_ops.checked_controls(panel, proj_rel, _iter_public_filter_leaves(proj_rel),
+                                    target_model_id, target_subject_id)
+        projected_relations[rid] = (proj_rel, canonical_sha256(stable_unit(proj_rel)))
+
+    projected_schema, _ = project_rebound_schema(
+        live.schema,
+        target_unit_ids=set(live.target_unit_ids),
+        field_id_map=field_id_map,
+        ops_panel=panel,
+    )
+    return target_model_id, target_subject_id, projected_units, projected_relations, projected_schema
+
+
 def _execute_rebind_transaction(
     page: Any,
     live: LiveRebindContext,
@@ -743,6 +956,7 @@ def _execute_rebind_transaction(
 ) -> dict[str, Any]:
     did = live.selection["dashboard_id"]
     dname = live.selection["dashboard_name"]
+    panel = qc_ops.validate_scope(live.selection, sandbox=live.sandbox) if live.selection.get("rebind_profile") else None
     observations: list[dict[str, Any]] = []
     retained_resources: list[dict[str, Any]] = []
     touched_units: list[tuple[str, str]] = []
@@ -764,145 +978,26 @@ def _execute_rebind_transaction(
 
     try:
         # Step 1: Allocate/resolve dashboard-scoped target subjectId via /model/selected
-        sel_resp = _recorded_post(
-            page,
-            MODEL_SELECTED_API,
-            {"key": live.target_leaf["key"], "dashboardId": did, "modelType": 2},
-            observations,
-        )
-        sel_data = sel_resp.get("data") if isinstance(sel_resp.get("data"), Mapping) else {}
-        target_model_id = sel_data.get("modelId")
-        target_subject_id = sel_data.get("subjectId")
-        require(
-            type(target_model_id) is int and type(target_subject_id) is int and target_model_id > 0 and target_subject_id > 0,
-            f"model/selected did not return valid integer modelId/subjectId: {sel_data}",
-        )
-        if live.existing_target_model_id is not None:
-            require(
-                target_model_id == live.existing_target_model_id,
-                f"model/selected modelId {target_model_id} != expected {live.existing_target_model_id}.",
-            )
-        if live.existing_target_subject_id is not None:
-            require(
-                target_subject_id == live.existing_target_subject_id,
-                f"model/selected subjectId {target_subject_id} != existing {live.existing_target_subject_id}.",
-            )
+        if panel:
+            require(live.plan["operations_panel"]["capability_sha256"] ==
+                    canonical_sha256(require_allowlisted_capability()), "Rebind capability changed after planning.")
+            require(_read_published_baseline(page, live.selection) == live.plan["published_baseline"],
+                    "Operations release changed before draft allocation.")
+        if panel and live.selection.get("complete_native_controls"):
+            # The successful prior receipt and exact live state were checked by completion_context.
+            # Only the five parent trees still backed by the previous native controls may change.
+            require(live.plan.get("stage") == "complete_native_controls" and not live.sandbox,
+                    "Not a verified control-completion plan.")
+            target_model_id, target_subject_id = live.existing_target_model_id, live.existing_target_subject_id
+            projected_units = {uid: (deepcopy(live.units[uid]), live.plan["before_units_sha256"][uid])
+                               for uid in live.target_unit_ids}
+            projected_relations, projected_schema = {}, deepcopy(live.schema)
         else:
-            retained_resources.append(
-                {
-                    "type": "subject",
-                    "id": str(target_subject_id),
-                    "model_id": target_model_id,
-                    "name": live.target_leaf["name"],
-                    "status": "allocated",
-                }
+            target_model_id, target_subject_id, projected_units, projected_relations, projected_schema = (
+                _prepare_dataset_projection(page, live, panel, outcome)
             )
-        require(
-            target_model_id != live.selection["source_model_id"] and target_subject_id != live.source_subject_id,
-            "Target model/subject must differ from source model/subject.",
-        )
-
-        # Verify target subject's live paramList matches source data types 100%
-        target_param_catalog, target_existing_formulas = _read_subject_catalog_and_formulas(
-            page, did, target_subject_id
-        )
-        verified_phys_map = build_physical_field_map(
-            set(live.physical_field_map.keys()),
-            live.source_catalog_by_key,
-            live.target_detail_by_name,
-            target_param_catalog_by_key=target_param_catalog,
-        )
-        require(
-            canonical_sha256(verified_phys_map) == canonical_sha256(live.physical_field_map),
-            "Live target paramList diverged from planned physical_field_map.",
-        )
-
-        field_id_map: dict[str, str] = {
-            old_id: info["new_field_id"] for old_id, info in verified_phys_map.items()
-        }
-
-        # Step 2: Migrate custom formulas in exact topological order (reuse identical, fail on conflict)
-        for formula in live.formula_closure:
-            old_key = str(formula["columnKey"])
-            desired = remap_formula_payload(
-                formula,
-                target_subject_id=target_subject_id,
-                field_id_map=field_id_map,
-            )
-            reusable_key = match_existing_target_formula(desired, target_existing_formulas)
-            if reusable_key is not None:
-                field_id_map[old_key] = reusable_key
-                outcome["migrated_formulas"].append(
-                    {
-                        "source_key": old_key,
-                        "target_key": reusable_key,
-                        "column_name": desired["columnName"],
-                        "status": "reused",
-                    }
-                )
-                continue
-            _write_formula(page, desired, observations)
-            _, refreshed_formulas = _read_subject_catalog_and_formulas(page, did, target_subject_id)
-            created_key = match_existing_target_formula(desired, refreshed_formulas)
-            require(
-                created_key is not None,
-                f"Created formula {desired['columnName']!r} not found or mismatched on target subject {target_subject_id}.",
-            )
-            target_existing_formulas = refreshed_formulas
-            field_id_map[old_key] = created_key
-            retained_resources.append(
-                {
-                    "type": "formula",
-                    "id": created_key,
-                    "name": desired["columnName"],
-                    "subject_id": target_subject_id,
-                    "status": "created",
-                }
-            )
-            outcome["migrated_formulas"].append(
-                {
-                    "source_key": old_key,
-                    "target_key": created_key,
-                    "column_name": desired["columnName"],
-                    "status": "created",
-                }
-            )
-
-        # Step 3: Build & verify ALL projections before touching a single unit/filter/schema!
-        projected_units: dict[str, tuple[dict[str, Any], str]] = {}
-        for uid in live.target_unit_ids:
-            proj = project_rebound_unit(
-                live.units[uid],
-                dashboard_id=did,
-                source_model_id=live.selection["source_model_id"],
-                source_subject_id=live.source_subject_id,
-                target_model_id=target_model_id,
-                target_subject_id=target_subject_id,
-                target_dataset_name=live.target_leaf["name"],
-                field_id_map=field_id_map,
-            )
-            projected_units[uid] = (proj, canonical_sha256(stable_unit(proj)))
-
-        projected_relations: dict[str, tuple[dict[str, Any], str]] = {}
-        for rid in live.affected_relation_ids:
-            proj_rel, rel_changed = project_rebound_public_filter_relation(
-                live.units[rid],
-                target_unit_ids=set(live.target_unit_ids),
-                already_target_unit_ids=set(live.already_target_unit_ids),
-                source_model_id=live.selection["source_model_id"],
-                source_subject_id=live.source_subject_id,
-                target_model_id=target_model_id,
-                target_subject_id=target_subject_id,
-                field_id_map=field_id_map,
-            )
-            require(rel_changed, f"Expected public filter relation {rid} to change.")
-            projected_relations[rid] = (proj_rel, canonical_sha256(stable_unit(proj_rel)))
-
-        projected_schema, _ = project_rebound_schema(
-            live.schema,
-            target_unit_ids=set(live.target_unit_ids),
-            field_id_map=field_id_map,
-        )
+        if panel:
+            ops_stage.mount(page, live, projected_units, projected_schema, outcome, artifacts)
         expected_post_schema_sha = canonical_sha256(projected_schema)
 
         # Step 4: Write units with pre-write double-read & immediate post-write readback
@@ -1012,6 +1107,17 @@ def _execute_rebind_transaction(
         outcome["public_filter_projection"] = build_public_filter_snapshot({
             rid: proj[0] for rid, proj in projected_relations.items()
         })
+        if panel:
+            # The saved schema may persist per-pivot widths and nested filters separately from the unit.
+            for uid, (_, expected_sha) in {**projected_units, **projected_relations}.items():
+                require(_snapshot_unit_hash(page, did, uid) == expected_sha,
+                        f"Operations unit or filter {uid} changed after the draft schema save.")
+            outcome["operations_panel"] = live.plan["operations_panel"]
+            ops_stage.verify_mounted(page, live, projected_units, outcome)
+            if live.selection.get("complete_native_controls"):
+                _, saved_formulas = _read_subject_catalog_and_formulas(page, did, target_subject_id)
+                require(canonical_sha256(saved_formulas) == live.plan["preserved_formulas_sha256"],
+                        "A pre-existing conversion formula changed during control completion.")
 
         # Verify live /value/unit across every rebound unit
         outcome["value_checks"] = _run_value_checks(
@@ -1032,6 +1138,8 @@ def _execute_rebind_transaction(
         outcome["post_profile_sha256"] = post_profile["profile_sha256"]
         outcome["post_schema_sha256"] = saved_schema_sha
         outcome["saved_draft_verified"] = True
+        if panel:
+            outcome["stage"] = live.plan.get("stage", "rebind_with_native_controls")
         outcome["ok"] = True
 
     except Exception as exc:
@@ -1122,9 +1230,17 @@ def cmd_dataset_rebind_draft(args: Any) -> int:
     sandbox = True if mode == "verify" else bool(getattr(args, "sandbox", False))
 
     # Pre-browser validation & authorization gates
+    from . import ops_channel_tabs
+    candidate = _read_json(args.plan if mode == "apply" else args.input)
+    if (candidate.get("rebind_profile") == ops_channel_tabs.PROFILE
+            or candidate.get("artifact_type") == ops_channel_tabs.TYPE):
+        return ops_channel_tabs.cmd_ops_channel_tabs(args, candidate)
     if mode == "plan":
-        raw_input = _read_json(args.input)
-        selection = validate_selection(raw_input, args.domain, sandbox=sandbox)
+        raw_input = candidate
+        if raw_input.get("rebind_profile") == native.PROOF:
+            selection = native.proof_input(raw_input, mode, args.domain, sandbox)
+        else:
+            selection = validate_selection(raw_input, args.domain, sandbox=sandbox)
         plan_input = None
         if not sandbox:
             _validate_domain_registration(selection["dashboard_id"], args.domain)
@@ -1134,11 +1250,14 @@ def cmd_dataset_rebind_draft(args: Any) -> int:
             and not bool(getattr(args, "confirm_production_write", False)),
             "Sandbox verification requires --confirm-sandbox-write and forbids --confirm-production-write.",
         )
-        raw_input = _read_json(args.input)
-        selection = validate_selection(raw_input, args.domain, sandbox=True)
+        raw_input = candidate
+        if raw_input.get("artifact_type") == "QingchengOpsControlProofPlan":
+            selection = native.proof_input(raw_input, mode, args.domain, sandbox)
+        else:
+            selection = validate_selection(raw_input, args.domain, sandbox=True)
         plan_input = None
     else:  # apply
-        plan_input = _read_json(args.plan)
+        plan_input = candidate
         observed_sha = _artifact_hash(plan_input, "plan_sha256")
         require(
             plan_input.get("artifact_type") == PLAN_TYPE
@@ -1176,6 +1295,8 @@ def cmd_dataset_rebind_draft(args: Any) -> int:
         page = context.new_page()
         try:
             open_edit_page(page, args, context=context, edit_url=build_edit_url(selection["dashboard_id"]))
+            if selection.get("rebind_profile") == native.PROOF:
+                return native.proof_command(page, mode, raw_input, artifacts, args.output)
             live = _load_live_context(page, selection, artifacts, sandbox=sandbox)
 
             if mode == "plan":
@@ -1327,9 +1448,14 @@ def cmd_dataset_rebind_draft(args: Any) -> int:
                     marker.write(f"{args.plan_sha256}\n")
                 receipt["backup"] = backup_info
                 receipt["attempt_marker"] = str(attempt)
-                tx = _execute_rebind_transaction(
-                    page, live, artifacts, restore_after_verify=False
-                )
+                if live.plan.get("native_controls"):
+                    with native.dashboard_write_lock(
+                        RUNTIME_DIR, selection["dashboard_id"], args.plan_sha256,
+                        live.plan["native_controls"]["registry_sha256"],
+                    ):
+                        tx = _execute_rebind_transaction(page, live, artifacts, restore_after_verify=False)
+                else:
+                    tx = _execute_rebind_transaction(page, live, artifacts, restore_after_verify=False)
                 receipt.update(tx)
             finally:
                 if lock_file.exists():

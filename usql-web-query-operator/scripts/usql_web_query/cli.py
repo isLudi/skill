@@ -405,6 +405,9 @@ def build_parser() -> argparse.ArgumentParser:
     replacement_identity.add_argument("--dataset-id", help="Exact menu_set_* dataset identity.")
     plan_data_center_replacement.add_argument("--sql-file", type=Path, required=True, help="UTF-8 without BOM replacement SQL file.")
     plan_data_center_replacement.add_argument("--allow-noop", action="store_true", help="Allow an unchanged SQL hash only for an explicit refresh rehearsal.")
+    plan_data_center_replacement.add_argument(
+        "--refresh-task-id", help="With --allow-noop and unchanged SQL, bind one schedule member that already succeeded today.",
+    )
     plan_data_center_replacement.add_argument("--output-file", type=Path, default=None, help="Exact plan artifact path. Defaults to the Data Center runtime directory.")
     plan_data_center_replacement.add_argument("--state-path", type=Path, default=DEFAULT_STATE, help="Shared Baijia browser storage state path.")
     plan_data_center_replacement.add_argument("--artifacts-dir", type=Path, default=DATA_CENTER_RUNTIME_DIR / "replacement", help="Runtime directory for plan artifacts.")

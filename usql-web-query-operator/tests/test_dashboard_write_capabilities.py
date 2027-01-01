@@ -27,9 +27,9 @@ class DashboardWriteCapabilityRegistryTests(unittest.TestCase):
 
     def test_registry_exposes_verified_p4b_apply_operations(self) -> None:
         summary = registry_summary(self.registry)
-        self.assertEqual(53, summary["capability_count"])
+        self.assertEqual(54, summary["capability_count"])
         self.assertEqual(
-            {"allowlisted": 43, "blocked": 6, "sandbox_only": 3, "separate_confirmation": 1},
+            {"allowlisted": 44, "blocked": 6, "sandbox_only": 3, "separate_confirmation": 1},
             summary["by_write_policy"],
         )
         self.assertEqual(
@@ -64,6 +64,7 @@ class DashboardWriteCapabilityRegistryTests(unittest.TestCase):
                 "rebuild_qingcheng_partner_filters_draft",
                 "rename_new_component_metrics",
                 "rename_qingcheng_order_rate_titles",
+                "retire_qingcheng_ops_public_tabs_draft",
                 "style_new_components",
                 "sync_existing_pivot_fields_from_same_model_source",
                 "update_component_fields",

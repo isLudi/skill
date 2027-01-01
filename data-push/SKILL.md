@@ -22,6 +22,8 @@ metadata:
 
 ## 按任务选择参考
 
+抖音私信跨学部退后单效播报使用独立 Windows 任务 `Codex-Lark-Market-Douyin-AfterRefund`。部署到其他电脑、迁移推送日志和防重台账、校验定时设置时，先读[抖音私信退后单效部署与交接](references/departments/market_consultant/douyin_after_refund.md)。该任务在已发布看板上取数，独立于下方的常规 Base 播报批次。
+
 | 工作 | 读取顺序 |
 |---|---|
 | 架构改造、执行面迁移或性能优化 | [业务规则回归验收](references/operations.md#业务规则回归验收) → [架构与隔离](references/architecture.md) → 目标部门知识库；新增接入另读[扩展指南](references/extension-recipes.md) |

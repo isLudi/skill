@@ -1,0 +1,10 @@
+# Separate Windows x64 CPython 3.10 environment. The Lark CLI and Edge are native programs.
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.20.0
+numpy==1.26.4
+opencv-python>=4.8,<4.12
+Pillow>=10,<13
+pywin32>=305
+playwright==1.60.0
+jsonschema>=4,<5
+sqlglot==30.12.0
