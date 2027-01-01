@@ -4139,7 +4139,8 @@ def upload_production(args: argparse.Namespace) -> int:
                 if isinstance(details, dict) and details.get("write_stage") in {"before_import", "import_requested", "import_history_observed"}:
                     failed["write_stage"] = details["write_stage"]
             break
-    write_progress(progress_file, "upload_finalize")
+    if failed is None:
+        write_progress(progress_file, "upload_finalize")
     baseline_update = update_source_baseline_state(
         plan,
         accepted_baseline_tables,

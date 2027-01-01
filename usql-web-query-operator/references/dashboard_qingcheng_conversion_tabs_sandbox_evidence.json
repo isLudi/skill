@@ -1,0 +1,108 @@
+{
+  "artifact_type": "ReviewedQingchengConversionTabsEvidence",
+  "schema_version": "1.0.0",
+  "date": "2026-12-27",
+  "operation": "align_qingcheng_conversion_tabs_draft",
+  "domain": "qingcheng",
+  "sandbox_scope": {
+    "domain": "qingcheng",
+    "owner": "lvshuai01",
+    "dashboard_id": "dashboard_4229364500721577985",
+    "dashboard_name": "青橙转化模块对齐验证沙箱_20261227_v4",
+    "model_id": 3761,
+    "subject_id": 226123,
+    "upper_tabs_node_id": "node_ocmoqwto597",
+    "lower_tabs_node_id": "node_ocmoqwto59e",
+    "relation_id": "public_filter_relation_4229366908246872064",
+    "unit_roles": {
+      "channel": "unit_4229366148255764481",
+      "department": "unit_4229366856606601216",
+      "group": "unit_4229366862797393921",
+      "app": "unit_4229366868817571840",
+      "private": "unit_4229366875883622401",
+      "card": "unit_4229366848366145537",
+      "leader": "unit_4229366883483701248",
+      "advisor": "unit_4229366891390971904"
+    },
+    "leaf_ids": {
+      "694574": "public_filter_4229366908246872066",
+      "694575": "public_filter_4229366908263649282",
+      "694576": "public_filter_4229366908263649284",
+      "694582": "public_filter_4229366908263649286",
+      "694584": "public_filter_4229366908263649288",
+      "714366": "public_filter_4229366908263649290",
+      "717733": "public_filter_4229366908263649292"
+    },
+    "local_filter_ids": [
+      "filter_4229366795940188160",
+      "filter_4229366802615808000",
+      "filter_4229366809480474625"
+    ],
+    "material_unit_id": "unit_4229366842351169537"
+  },
+  "production_scope": {
+    "dashboard_id": "dashboard_4198885347401601024",
+    "model_id": 3761,
+    "subject_id": 225950,
+    "active_version": "version_4227911839396737024",
+    "schema_sha256": "a3602480c6bae7d1bfd4036894ad7022cd8b6649c3e18a882bf4296a9a6c9642",
+    "reference_dashboard_id": "dashboard_4198763863865757697",
+    "reference_model_id": 3764
+  },
+  "sandbox_round": "v4_r6",
+  "registry_sha256": "d1933a0d39431d4079adeef2d4f08165905ba171c29a549286ef6ee9511e65c2",
+  "adapter_sha256": "00751868e3a18e82c1412575a75de40e9306da49910ff4865f1dbbf14d61e556",
+  "bootstrap_receipt_sha256": "a6af3ed3738ea0f85d9d7931e0a49e6ae826c5a710e26579cf62f3def211bc48",
+  "plan_sha256": "0731920d814bb877741632e5c0f536f47bf3f6d8218d6cc06ee7db0b930d810b",
+  "verify_receipt_sha256": "41f2cb31378daf9a937d744a02f6c517bfe026a0599beb0048c18d8b407d9fbb",
+  "ok": true,
+  "status": "sandbox_verified_restored",
+  "published": false,
+  "published_unchanged": true,
+  "registry_promoted": false,
+  "drift_rejected_without_write": true,
+  "pre_profile_sha256": "c7da6dee5ed938bdf0b43c5f5ae26abeafecb85e2d9a0afa27b68c22b63def17",
+  "result": {
+    "profile_sha256": "a157716682594f89c6d87fbc8a4a280ee1c9ca64eef1a623718e0aa6440cdfe4"
+  },
+  "writes": {
+    "forward": 6,
+    "compensating_restore": 6,
+    "http_status": 200,
+    "readback_matches": 12
+  },
+  "recovery": "restored",
+  "restored_profile_sha256": "c7da6dee5ed938bdf0b43c5f5ae26abeafecb85e2d9a0afa27b68c22b63def17",
+  "restored_app_rows": 1,
+  "public_target_arrays": 28,
+  "global_links": 49,
+  "upper_links": 28,
+  "non_app_rows": 8,
+  "single_count": 7,
+  "reset": true,
+  "decision": {
+    "option": 1,
+    "upper_tabs": [
+      "整体",
+      "年级",
+      "小组",
+      "地区"
+    ],
+    "isOpen": 0,
+    "reason": "模型 3761 的 dept_2 IS NULL 在 isOpen=1 时触发 Taitan 服务端行键碰撞。四张上方透视表均默认收起。"
+  },
+  "detached_resources": [
+    "unit_4229366875883622401",
+    "filter_4229366795940188160",
+    "filter_4229366802615808000",
+    "filter_4229366809480474625"
+  ],
+  "resource_policy": "detached_only_no_verified_delete_api",
+  "automatic_delete_attempted": false,
+  "incomplete_sandboxes": [
+    "dashboard_4229258734576955393",
+    "dashboard_4229304119657082881",
+    "dashboard_4229324093547687937"
+  ],
+  "historical_resource_policy": "no_auto_delete"
+}

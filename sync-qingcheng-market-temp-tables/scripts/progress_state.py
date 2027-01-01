@@ -19,7 +19,7 @@ STAGE_LABELS = {
     "apply_check": "核对来源及待写入工作簿",
     "apply_write": "备份、更新并校验本地工作簿",
     "upload_check": "核对上传来源与本地回执",
-    "platform_import": "等待大航海平台导入及回执",
+    "platform_import": "大航海上传流程（含登录与校验）",
     "upload_finalize": "核验导入结果并更新来源基线",
 }
 

@@ -46,6 +46,7 @@ RATE_NUMERATORS = {
     "48h外呼": "48h外呼标记", "5min": "5min标记", "好友率": "好友标记",
     "APP登陆率": "APP登陆标记", "深沟率": "深沟标记", "双沟率": "双沟标记",
     "首节到课率": "首节到课标记", "人头转化": "成交人头", "订单转化": "报科数",
+    "2h外呼": "2h外呼线索数", "6h外呼": "6h外呼线索数", "联报率": "联报人次",
 }
 BAR_COLORS = {"首call率": "#4f78ae", "5min": "#f5ae23", "双沟率": "#138de2",
               "人均报科": "#f5ae23", "退费率": "#fb5a68"}
@@ -77,13 +78,15 @@ def projection(field_names, report_type):
     return required, counters
 
 
-def validate_scope(records, channel, period, *, source_channel=None):
+def validate_scope(records, channel, period, *, source_channel=None, require_grade=True):
     source_channel = source_channel or channel
     if not records:
         raise ValueError(f"{channel}在当期{period}没有数据；不回退到其他期次")
     seen, snapshots = set(), set()
     for row in records:
         for field in DIMENSIONS:
+            if field == "年级" and not require_grade:
+                continue
             if not text(value(row, field)):
                 raise ValueError("线索缺少必要字段：" + field)
         actual_channel = text(value(row, "渠道"))
@@ -141,7 +144,7 @@ def _metrics(sums):
 
 
 def build_report(records, counters, period, report_type, *, min_post_leads=10,
-                 included_grades=HIGH_SCHOOL_GRADES, **_unused):
+                 included_grades=HIGH_SCHOOL_GRADES, grade_group_label=None, **_unused):
     minimum = Decimal(min_post_leads)
     included_grades = frozenset(included_grades)
     if not included_grades:
@@ -150,7 +153,7 @@ def build_report(records, counters, period, report_type, *, min_post_leads=10,
     excluded_grade_counts = {}
     for row in records:
         supervisor, manager, grade = (text(value(row, field)) for field in ("主管", "经理", "年级"))
-        if not supervisor or not manager or not grade:
+        if not supervisor or not manager or (not grade and grade_group_label is None):
             raise ValueError("年级主管明细播报不接受空年级、主管或负责人")
         if grade not in included_grades:
             excluded_grade_counts[grade] = excluded_grade_counts.get(grade, 0) + 1
@@ -163,8 +166,8 @@ def build_report(records, counters, period, report_type, *, min_post_leads=10,
                       "APP登陆标记", "深沟标记", "双沟标记", "首节到课标记"):
             if field in amounts and amounts[field] not in (0, 1):
                 raise ValueError("原始标记必须为0或1：" + field)
-        group = grades.setdefault(grade, {"sums": _empty(counters), "advisors": {},
-                                          "reminder_supervisors": {}, "raw_count": 0})
+        group = grades.setdefault(grade_group_label or grade, {"sums": _empty(counters), "advisors": {},
+                                                              "reminder_supervisors": {}, "raw_count": 0})
         _add(group["sums"], amounts)
         _add(group["advisors"].setdefault((supervisor, manager), _empty(counters)), amounts)
         _add(group["reminder_supervisors"].setdefault(supervisor, _empty(counters)), amounts)

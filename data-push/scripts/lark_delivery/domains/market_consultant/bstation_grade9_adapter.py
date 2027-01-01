@@ -18,7 +18,10 @@ ROUTES = {
     'bstation_grade9_advisor': ('顾问', 'oc_3c652da1589558f0b0585d2bdb2f8cb9', 'reczz28joQ7uS0tp',
                                 'Codex-Lark-Market-Bstation-Grade9-Advisor-Push'),
 }
-CALENDAR = {'process': [0, 1, 2, 3], 'result': [2, 3, 4, 5, 6]}
+CALENDARS = {
+    'bstation_grade9_supervisor': {'process': list(range(7)), 'result': []},
+    'bstation_grade9_advisor': {'process': [0, 1, 2, 3], 'result': [2, 3, 4, 5, 6]},
+}
 CLEAN = {'sent_verified', 'skipped_no_source_rows', 'skipped_no_eligible_rows', 'prepared'}
 
 
@@ -36,9 +39,17 @@ def validate_definition(definition):
             ['B站信息流-亚飞'], ['初三'], 5, 'any_exact'):
         raise ValueError('B-station channel, grain, target or intake scope changed')
     settings = definition['report']
-    if (settings['weekdays'] != CALENDAR or settings['show_totals'] != {'process': True, 'result': True}
-            or settings['reminder'] != {'process': '不提醒', 'result': '截面单效最低值', 'ties': '全部提醒'}):
+    conversion = bool(CALENDARS[channel_id]['result'])
+    reminders = {'process': '不提醒', 'result': '截面单效最低值' if conversion else '不适用',
+                 'ties': '全部提醒' if conversion else '不提醒'}
+    if (settings['weekdays'] != CALENDARS[channel_id]
+            or settings['show_totals'] != {'process': True, 'result': conversion}
+            or settings['reminder'] != reminders or settings['column_order'] != component['column_order']):
         raise ValueError('B-station calendar, total or reminder rule differs from reviewed draft')
+    if not conversion and (definition['source']['reminder_rule'] != 'none'
+                           or component['column_order']['result']
+                           or component['column_order']['process'][-2:] != ['当期单效', '截面单效']):
+        raise ValueError('B-station supervisor requires a single process report with both efficiency metrics')
     job = definition['schedule']
     if (job['kind'], job['hours'], job['prepare_minute'], job['send_minute'], job['deadline_minute'], job['retry_minutes'],
             job['timezone'], job['upstream_hours'], job['windows_task_name']) != (
@@ -49,7 +60,9 @@ def validate_definition(definition):
             or definition['sender'] != {'identity': 'bot', 'name': '管家', 'open_id': 'ou_f3907e865135732c15a1dfce27828411'}
             or definition['upstream'] != {'task_key': 'market_consultant.leads'}):
         raise ValueError('B-station source or sender differs')
-    for section in CALENDAR:
+    for section, days in settings['weekdays'].items():
+        if not days:
+            continue
         columns = component['column_order'][section]
         if len(set(columns)) != len(columns) or (grain == '顾问' and '顾问' not in columns):
             raise ValueError('B-station column order is invalid')
@@ -74,14 +87,15 @@ def prepare(definition, target, *, state_dir=None, report_type='auto', slot=None
     validate_definition(definition)
     if target not in definition['targets']:
         raise ValueError('Unregistered B-station preview target')
-    at = datetime.now(TZ)
+    at = slot or datetime.now(TZ)
     active = sections_for(definition, at.weekday())
+    configured = [section for section, days in definition['report']['weekdays'].items() if days]
     if report_type in {'auto', 'both'}:
-        sections = active if report_type == 'auto' else list(CALENDAR)
-    elif report_type in CALENDAR:
+        sections = active if report_type == 'auto' else configured
+    elif report_type in configured:
         sections = [report_type]
     else:
-        raise ValueError('B-station preview supports only current-period process and conversion')
+        raise ValueError('B-station report section is not configured for this target')
     if period is not None and period != business_period(at):
         raise ValueError('B-station preview requires the verified current period')
     directory = Path(state_dir or definition['state_dir'])

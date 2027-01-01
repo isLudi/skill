@@ -15,7 +15,7 @@
     "report_profile": "supervisor-detail",
     "max_snapshot_age_hours": 7,
     "mention_target": "supervisor",
-    "reminder_rule": "channel_grade_source_supervisor_minimum_all_ties",
+    "reminder_rule": "none",
     "report_type": "auto",
     "channel_match": {
       "field": "渠道",
@@ -72,17 +72,7 @@
           "当期单效",
           "截面单效"
         ],
-        "result": [
-          "期次",
-          "负责人",
-          "主管",
-          "退后线索",
-          "5min",
-          "双沟率",
-          "首节到课率",
-          "当期单效",
-          "截面单效"
-        ]
+        "result": []
       }
     }
   ],
@@ -123,19 +113,16 @@
         0,
         1,
         2,
-        3
-      ],
-      "result": [
-        2,
         3,
         4,
         5,
         6
-      ]
+      ],
+      "result": []
     },
     "show_totals": {
       "process": true,
-      "result": true
+      "result": false
     },
     "column_order": {
       "process": [
@@ -155,22 +142,12 @@
         "当期单效",
         "截面单效"
       ],
-      "result": [
-        "期次",
-        "负责人",
-        "主管",
-        "退后线索",
-        "5min",
-        "双沟率",
-        "首节到课率",
-        "当期单效",
-        "截面单效"
-      ]
+      "result": []
     },
     "reminder": {
       "process": "不提醒",
-      "result": "截面单效最低值",
-      "ties": "全部提醒"
+      "result": "不适用",
+      "ties": "不提醒"
     }
   }
 }

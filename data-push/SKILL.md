@@ -18,7 +18,7 @@ metadata:
 
 部门文件负责引导到对应渠道、报表及执行面的专项规则。指标定义、筛选范围、排名提醒、图片列与配色、群和时点、源表身份、任务状态及故障历史只写在所属部门或渠道知识库及受治理配置中，不写进本入口。
 
-市场顾问部[现行 11 项常规渠道](references/departments/market_consultant.md#现行本地推送设置2026-10-29)分两个 Windows 批次。两个高阳 KOC 每日 13:20、17:20，后者另含 APP、人工外呼进量。每日 14:00、19:00 覆盖初三主管、高中主管、本地化顾问、抖音顾问及[B 站初三主管和顾问](references/departments/market_consultant/bstation_grade9.md)；[朱汉祺 IP](references/departments/market_consultant/zhu_doctor_ip.md)（沿用 `supervisor_chenruichun`）周一至周五 14:00、19:00，周六、周日 14:00、18:00、22:00，转化无文字提醒。同期对比继续退役。
+市场顾问部[现行 11 项常规渠道](references/departments/market_consultant.md#现行本地推送设置2026-10-29)分两个 Windows 批次。两个高阳 KOC 每日 13:20、17:20，后者另含 APP、人工外呼进量。每日 14:00、19:00 覆盖初三主管、高中主管、本地化顾问、抖音私信主管及[B 站初三主管和顾问](references/departments/market_consultant/bstation_grade9.md)；[朱汉祺 IP](references/departments/market_consultant/zhu_doctor_ip.md)（沿用 `supervisor_chenruichun`）周一至周五 14:00、19:00，周六、周日 14:00、18:00、22:00，转化无文字提醒。同期对比继续退役。
 
 ## 按任务选择参考
 

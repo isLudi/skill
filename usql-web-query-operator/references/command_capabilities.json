@@ -755,6 +755,78 @@
           "effect": "draft_write",
           "authorization": "exact_plan_hash_and_confirmation",
           "reference": "dashboard_dataset_rebind_workflow.md"
+        },
+        {
+          "name": "plan-qingcheng-process-channel-tabs",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_process_channel_tabs_workflow.md"
+        },
+        {
+          "name": "verify-qingcheng-process-channel-tabs-sandbox",
+          "effect": "sandbox_write",
+          "authorization": "sandbox_confirmation",
+          "reference": "dashboard_qingcheng_process_channel_tabs_workflow.md"
+        },
+        {
+          "name": "apply-qingcheng-process-channel-tabs",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_qingcheng_process_channel_tabs_workflow.md"
+        },
+        {
+          "name": "publish-qingcheng-process-channel-tabs",
+          "effect": "publish",
+          "authorization": "separate_publish_confirmation",
+          "reference": "dashboard_qingcheng_process_channel_tabs_workflow.md"
+        },
+        {
+          "name": "verify-qingcheng-process-channel-tabs",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_process_channel_tabs_workflow.md"
+        },
+        {
+          "name": "bootstrap-qingcheng-conversion-tabs-sandbox",
+          "effect": "sandbox_write",
+          "authorization": "sandbox_confirmation",
+          "reference": "dashboard_qingcheng_conversion_tabs.md"
+        },
+        {
+          "name": "plan-qingcheng-conversion-tabs-sandbox",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_conversion_tabs.md"
+        },
+        {
+          "name": "verify-qingcheng-conversion-tabs-sandbox",
+          "effect": "sandbox_write",
+          "authorization": "sandbox_confirmation",
+          "reference": "dashboard_qingcheng_conversion_tabs.md"
+        },
+        {
+          "name": "plan-qingcheng-conversion-tabs",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_conversion_tabs.md"
+        },
+        {
+          "name": "apply-qingcheng-conversion-tabs",
+          "effect": "draft_write",
+          "authorization": "exact_plan_hash_and_confirmation",
+          "reference": "dashboard_qingcheng_conversion_tabs.md"
+        },
+        {
+          "name": "publish-qingcheng-conversion-tabs",
+          "effect": "publish",
+          "authorization": "separate_publish_confirmation",
+          "reference": "dashboard_qingcheng_conversion_tabs.md"
+        },
+        {
+          "name": "verify-qingcheng-conversion-tabs",
+          "effect": "remote_read_only",
+          "authorization": "explicit_command",
+          "reference": "dashboard_qingcheng_conversion_tabs.md"
         }
       ]
     },

@@ -27,13 +27,14 @@ class DashboardWriteCapabilityRegistryTests(unittest.TestCase):
 
     def test_registry_exposes_verified_p4b_apply_operations(self) -> None:
         summary = registry_summary(self.registry)
-        self.assertEqual(54, summary["capability_count"])
+        self.assertEqual(56, summary["capability_count"])
         self.assertEqual(
-            {"allowlisted": 44, "blocked": 6, "sandbox_only": 3, "separate_confirmation": 1},
+            {"allowlisted": 46, "blocked": 6, "sandbox_only": 3, "separate_confirmation": 1},
             summary["by_write_policy"],
         )
         self.assertEqual(
             [
+                "align_qingcheng_conversion_tabs_draft",
                 "align_qingcheng_sec_3791_call_rate",
                 "align_qingcheng_sec_call_metrics",
                 "align_qingcheng_sec_columns_draft",
@@ -45,6 +46,7 @@ class DashboardWriteCapabilityRegistryTests(unittest.TestCase):
                 "append_market_pace_rates_draft",
                 "append_new_dataset_pivots_to_draft",
                 "append_qingcheng_ops_course_pivot_draft",
+                "append_qingcheng_process_channel_tabs_draft",
                 "append_same_model_pivot_to_draft",
                 "assemble_new_dashboard",
                 "assemble_tab_slots",
@@ -112,6 +114,61 @@ class DashboardWriteCapabilityRegistryTests(unittest.TestCase):
                 for item in self.registry["capabilities"]
                 if item["operation"] == "update_layout"
             )["transaction_class"],
+        )
+
+    def test_conversion_tabs_are_verified_and_scoped(self) -> None:
+        from read_dashboard.commands.qingcheng_conversion_tabs import (
+            ENDPOINTS, PREREQUISITES, cmd_qingcheng_conversion_tabs,
+        )
+        from read_dashboard.draft_guard import draft_registry_hash
+        from read_dashboard.write_capabilities import capability_by_operation
+
+        operation = "align_qingcheng_conversion_tabs_draft"
+        cap = capability_by_operation(self.registry, operation)
+        self.assertEqual(cap["phase"], "draft")
+        self.assertEqual((cap["maturity"], cap["write_policy"], cap["readback_coverage"]),
+                         ("verified", "allowlisted", "full"))
+        self.assertEqual(cap["transaction_class"], "compensating_restore")
+        self.assertEqual(cap["recovery_policy"], "compensating_restore")
+        self.assertEqual(cap["adapter"],
+                         "read_dashboard.commands.qingcheng_conversion_tabs.cmd_qingcheng_conversion_tabs")
+        self.assertEqual(cap["write_endpoints"], [
+            "config/update/unit", "config/update/public/relation/unit", "config/save/dashboardHtml",
+        ])
+        self.assertEqual(PREREQUISITES, ("update_component_fields", "update_tab_label", "update_layout"))
+        self.assertIn("references/dashboard_qingcheng_conversion_tabs_sandbox_evidence.json",
+                      [entry["source_path"] for entry in cap["evidence"]])
+        self.assertEqual(
+            draft_registry_hash(operation, cmd_qingcheng_conversion_tabs,
+                                endpoints=ENDPOINTS, prerequisites=PREREQUISITES),
+            self.registry["registry_sha256"],
+        )
+
+    def test_process_channel_tabs_are_verified_and_scoped(self) -> None:
+        from read_dashboard.commands.qingcheng_process_channel_tabs import (
+            ENDPOINTS, cmd_qingcheng_process_channel_tabs,
+        )
+        from read_dashboard.draft_guard import draft_registry_hash
+        from read_dashboard.qingcheng_process_channel_tabs import OPERATION, READBACK
+        from read_dashboard.write_capabilities import capability_by_operation
+
+        cap = capability_by_operation(self.registry, OPERATION)
+        self.assertEqual(
+            (cap["phase"], cap["risk"], cap["maturity"], cap["write_policy"], cap["readback_coverage"]),
+            ("draft", "high", "verified", "allowlisted", "full"),
+        )
+        self.assertEqual(cap["transaction_class"], "creation_saga")
+        self.assertEqual(cap["recovery_policy"], "creation_saga_no_auto_delete")
+        self.assertEqual(cap["adapter"], "read_dashboard.commands.qingcheng_process_channel_tabs.cmd_qingcheng_process_channel_tabs")
+        self.assertEqual(cap["write_endpoints"], ["config/update/unit", "config/save/dashboardHtml",
+                                                  "config/update/public/relation/unit"])
+        self.assertEqual(cap["readback_endpoints"], list(READBACK))
+        self.assertIn("references/dashboard_qingcheng_process_channel_tabs_evidence_20261227.json",
+                      [entry["source_path"] for entry in cap["evidence"]])
+        self.assertEqual(
+            draft_registry_hash(OPERATION, cmd_qingcheng_process_channel_tabs,
+                                endpoints=ENDPOINTS, creates_resources=True),
+            self.registry["registry_sha256"],
         )
 
     def test_manual_probe_requires_visible_confirmed_sandbox(self) -> None:

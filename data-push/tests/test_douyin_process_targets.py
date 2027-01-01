@@ -26,7 +26,8 @@ def fixture():
         for index in range(count):
             sums = {field: 0 for field in (*advisor.COMMON, *advisor.PROCESS, *advisor.RESULT_REPORT)}
             rows.append({**sums, 'lead_id': str(len(rows)+1), '期次': '20261120期',
-                '渠道': '抖音私信', '经理': '经理', '主管': '主管', '顾问': name,
+                '渠道': '抖音私信', '经理': '经理', '主管': name, '顾问': '顾问',
+                '2h外呼线索数': int(index < 2), '6h外呼线索数': 1, '联报人次': int(index == 0),
                 '年级': '高一' if index % 2 else '学习分享', '分区日期': '20261120', '分区小时': 15,
                 '退前线索': 1, '退后线索': 1, '5min标记': int(index < five),
                 '净收款': net if index == 0 else 0, '当期净收款': 0,
@@ -45,7 +46,9 @@ def test_financial_numerator_is_aggregated_and_existing_process_values_are_prese
     definition, rows, evidence = fixture()
     results, _ = calculate(definition, rows, evidence)
     block = results[0]['report']['blocks'][0]
-    effects = {row['fields']['顾问']: row['fields']['截面单效'] for row in block['rows']}
+    effects = {row['fields']['主管']: row['fields']['截面单效'] for row in block['rows']}
+    assert block['total']['fields']['2h外呼'] == '46.15384615%'
+    assert block['total']['fields']['6h外呼'] == '100.00000000%'
     assert effects == {'低于': -10, '等于': 20, '高于': 60}
     assert block['total']['fields']['截面单效'] == 370 / 13
     baseline = deepcopy(definition)

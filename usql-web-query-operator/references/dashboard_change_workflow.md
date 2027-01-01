@@ -34,6 +34,10 @@
 
 青橙「过程数据」原始伙伴表的四个错配局部控件使用[专用筛选器流程](dashboard_partner_filters.md)，通用筛选器编辑仍阻断。
 
+青橙「过程数据」在渠道大类与伙伴数据之间增设渠道四页签，使用[渠道模块专用流程](dashboard_qingcheng_process_channel_tabs_workflow.md)。该流程保护伙伴表的五个现有局部控件，核对七个全局筛选器的 28 处目标数组。该能力已晋级为 `verified/allowlisted/full`，生产 Apply 仅限草稿，发布须独立确认。
+
+青橙「转化看板」调整上方渠道模块时使用[转化看板四页签专用流程](dashboard_qingcheng_conversion_tabs.md)。按「过程数据」核对整体、年级、小组、地区的维度，四表按线索量降序并默认收起。草稿 Apply 复用 APP 单元为地区，解绑私域单元和局部筛选器，回读七个全局筛选器的关联。发布须独立确认。
+
 ## Artifact 与 Hash 绑定
 
 | Artifact | 关键绑定 | 是否授权写入 |

@@ -12,10 +12,19 @@ $env:PYTHONUTF8 = '1'
 [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $OutputEncoding = [Console]::OutputEncoding
-$env:USQL_ENV_FILE = 'D:\GAOTU\19002_市场顾问部看板维护表格\usql_api.env'
-
-$Python = 'D:\anaconda3\python.exe'
 $SkillRoot = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
+$workspaceRoot = Split-Path -Parent (Split-Path -Parent $SkillRoot)
+# Windows PowerShell 5.1 decodes BOM-less scripts using the system code page.
+# Keep the launcher ASCII and load machine-specific paths explicitly as UTF-8.
+$machineConfig = Get-Content -LiteralPath (Join-Path $workspaceRoot 'machine.local.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$Python = [string]$machineConfig.executables.python
+$env:USQL_ENV_FILE = [string]$machineConfig.credential_file_paths.usql_env
+if (-not $Python -or -not (Test-Path -LiteralPath $Python -PathType Leaf)) {
+    throw 'Invalid executables.python in machine.local.json.'
+}
+if (-not $env:USQL_ENV_FILE -or -not (Test-Path -LiteralPath $env:USQL_ENV_FILE -PathType Leaf)) {
+    Write-Warning 'USQL credential file is unavailable. Check credential_file_paths.usql_env in machine.local.json.'
+}
 $ServiceScript = Join-Path $SkillRoot 'scripts\governed_temp_table_event_service.py'
 $ConfigPath = [System.IO.Path]::GetFullPath($Config)
 

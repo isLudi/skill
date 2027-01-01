@@ -116,3 +116,10 @@
 - 从 `1.0.98` 升至 `1.0.100`，`update --check --json` 为 `already_up_to_date`、28 项官方 Skill `in_sync=true`；原生 exe SHA-256 为 `935f51e02dab23e3266f3fc419f6d140c7c85ae5923712514adb06b7e2548b52`。临时表、`data-push`、模板刷新和 OES 本地解析器均回读该原生路径与版本。
 - 升级时按各自机制优雅停止临时表消费者及 Hermes 私聊网关，确认共享总线无活动消费者后停止总线；恢复后 `Codex-Governed-TempTables-LarkEvent` 为 `Running/Enabled`、`production/event_ready=true`，Hermes 私聊网关为 `connected`，watchdog 与恢复任务已恢复，共享总线各有一个消费者、均 `dropped=0`，任务定义与生产配置哈希未变。
 - 通过 86 项 Skill 单测、11 项推送传输测试与多行元字符 dry-run；隔离 shadow 青橙预检/帮助/状态回读通过；正式服务青橙 `result_architecture` 预检任务 `tt_20261114133456_51a1ee05` 为 `planned` 且回复已回读，市场 `market_lead_goal` 隔离预检为 `ready`，未执行 `apply-local`、Upload 或定时群推送。
+
+### 2026-12-25：1.0.102 更新与共享总线恢复
+
+- 从 `1.0.100` 升至 `1.0.102`，`update --check --json` 返回 `already_up_to_date`、25 项官方 Skill `in_sync=true`；原生 exe SHA-256 为 `3bb5daa8a0a0da937ce03640ccb46150124f6eb01657df43c83c112d07a0766a`。临时表、`data-push` 运行时、模板刷新和 OES 解析器均回读同一原生路径与版本。
+- 通过临时表 Skill 152 项单测、推送传输 11 项测试，以及多行元字符回复、消息读取和事件消费 dry-run。青橙隔离 shadow 的预检、帮助和状态回复均已回读；正式服务重新接收停机窗口内两份期度目标表，两个计划均为 `ready`，对应群回复已回读。重启后新到的一份团队月目标表也由正式监听生成 `ready` 计划；升级验收阶段未执行 `apply-local` 或 Upload。
+- 随后经用户明确授权，两份期度目标表按各自计划完成本地合并和平台上传：团队表 `lvshuai01_qing_team_g_qi` 于 21:36:34 导入成功（682 行），个人表 `lvshuai01_qing_goal` 于 21:37:17 导入成功（3672 行）；两份本地及上传回执哈希校验通过，群内成功回复已回读。
+- `Codex-Governed-TempTables-LarkEvent` 恢复为 `Running/Enabled`、`production/event_ready=true`。Hermes 私聊网关修复缺失的飞书消息规范化依赖并恢复 `connected`，watchdog 已恢复；共享事件总线的临时表和 Hermes 消费者均在线且 `dropped=0`。本次未进行手机私聊任务的端到端验证。

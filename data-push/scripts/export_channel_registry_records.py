@@ -202,6 +202,7 @@ def _operator_record(channel_ref: str, config):
         profile = {**profile, **{section: '、'.join(report['column_order'][section]) for section in ('process','result')}}
     mention = _mention_label(source.get("mention_target"))
     reminder_rank_by_rule = {
+        "none": "不提醒",
         "grade_manager_minimum_all_ties": "最低值",
         "channel_grade_source_supervisor_minimum_all_ties": "最低值",
         "channel_grade_source_advisor_minimum_all_ties": "最低值",
@@ -312,6 +313,20 @@ def _operator_record(channel_ref: str, config):
             '其他过程指标（每行一项）': '6h外呼｜6h外呼线索数之和÷退后线索之和',
             '指标口径补充（每行一项）': '5min外呼｜5min外呼线索数之和÷退后线索之和\n6h外呼｜6h外呼线索数之和÷退后线索之和',
         })
+        if not report['weekdays']['result']:
+            fields.update({
+                '转化指标（逐项勾选）': [], '转化指标展示顺序（选填）': '',
+                '转化数据排序规则': '', '转化消息文案模板': '', '转化展示总计行': ['否'],
+                '转化文字提醒名次': ['不适用'], '转化提醒指标': '',
+                '转化重点提醒指标': [], '转化指标提醒方向': [],
+                '过程重点提醒指标': [], '过程指标提醒方向': [],
+                '提醒对象': ['不提醒'], '并列处理': ['不提醒'], '@规则说明': '',
+                '过程数据排序规则': '5min长通话率降序，并列按线索留存率降序，再按组织字段稳定排序。',
+                '图片分组与排版': '初三B站主管按负责人、主管汇总为一张过程图，保留总计，末尾展示当期单效、截面单效。紧凑列宽、原始配色，无外层抬头及人员提醒。',
+                '其他范围或排除规则': '仅B站信息流-亚飞，初三，退后线索达到5条。',
+                '指标口径补充（每行一项）': fields['指标口径补充（每行一项）'] +
+                    '\n当期单效｜当期净收款之和÷退后线索之和\n截面单效｜净收款之和÷退后线索之和',
+            })
     if schedule.get("weekend_hours"):
         weekday = "、".join(f"{hour:02d}:00" for hour in schedule["hours"])
         weekend = "、".join(f"{hour:02d}:00" for hour in schedule["weekend_hours"])
@@ -337,7 +352,7 @@ def _technical_record(channel_ref: str, config, *, config_path_override=None):
         match = {'field':'渠道', 'match_mode':'casefold_exact', 'case_sensitive':False,
             'values':{config['channel']:values if len(values)>1 else values[0]}}
     config_path = config_path_override or CONFIG_ROOT / "departments" / domain / f"{channel_id}.json"
-    host_task = ("Codex-Lark-Market-ChannelReports" if channel_id == "supervisor_chenruichun"
+    host_task = ("Codex-Lark-Market-ChannelReports" if channel_id in {"supervisor_chenruichun", "bstation_grade9_supervisor"}
                  else schedule.get("windows_task_name", ""))
     task_enabled, task_state = _task_state(host_task)
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -429,7 +444,7 @@ def _technical_record(channel_ref: str, config, *, config_path_override=None):
             f"周五至周日下一期过程主管退后线索≥{report.get('weekend_next_process_minimum_post_leads', report.get('minimum_post_leads'))}；"
             "本期转化沿用原门槛。" if report.get("weekend_next_process_enabled") else ""),
     }
-    if channel_id == "supervisor_chenruichun":
+    if channel_id in {"supervisor_chenruichun", "bstation_grade9_supervisor"}:
         fields.update({
             "任务执行脚本路径": str((SKILL_ROOT / "scripts/run_batch_market_channel_reports.py").resolve()),
             "任务注册脚本路径": str((SKILL_ROOT / "scripts/install_converged_push_tasks.ps1").resolve()),

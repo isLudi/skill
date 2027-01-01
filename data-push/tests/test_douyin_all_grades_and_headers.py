@@ -21,6 +21,8 @@ def fixture():
     definition=json.loads((root/'config/departments/market_consultant/douyin_advisor_bundle.json').read_text(encoding='utf-8'))
     component=deepcopy(definition['components'][0])
     component.pop('grade_grouping', None)
+    component['grain'] = '顾问'
+    component['column_order']['result'] = ['期次','负责人','主管','顾问','退后线索','5min','双沟率','截面单效']
     rows=[]
     for grade,advisor,count,net in [('高一','顾问甲',3,30),('学习分享','顾问乙',3,25500),
                                     ('未来分类','顾问丙',3,300),('学习分享','顾问丁',2,100)]:
@@ -103,7 +105,8 @@ def combined_fixture():
         for index in range(count):
             amounts = {field: 0 for field in (*advisor.COMMON, *advisor.PROCESS, *advisor.RESULT_REPORT)}
             rows.append({**amounts, 'lead_id': str(len(rows)+1), '期次': '20261113期',
-                '渠道': '抖音私信', '经理': '经理', '主管': '主管', '顾问': name, '年级': grade,
+                '渠道': '抖音私信', '经理': '经理', '主管': name, '顾问': grade or '未识别', '年级': grade,
+                '2h外呼线索数': int(index == 0), '6h外呼线索数': 1, '联报人次': int(index == 0),
                 '分区日期': '20261112', '分区小时': 11, '退前线索': 1, '退后线索': 1,
                 '5min标记': int(index == 0), '首call完成标记': int(index == 0),
                 '净收款': net if index == 0 else 0, '当期净收款': net if index == 0 else 0,
@@ -112,7 +115,7 @@ def combined_fixture():
     return definition, rows, evidence
 
 
-def test_combined_grades_aggregate_before_the_advisor_threshold():
+def test_combined_grades_aggregate_before_the_supervisor_threshold():
     from lark_delivery.domains.market_consultant import grade_bundle_adapter as adapter
 
     definition, rows, evidence = combined_fixture()
@@ -126,7 +129,9 @@ def test_combined_grades_aggregate_before_the_advisor_threshold():
     assert len(report['blocks']) == 1
     block = report['blocks'][0]
     assert block['grade'] == '抖音私信'
-    people = {row['fields']['顾问']: row for row in block['rows']}
+    people = {row['fields']['主管']: row for row in block['rows']}
+    assert all('顾问' not in row['fields'] for row in block['rows'])
+    assert float(block['total']['fields']['联报率'].rstrip('%')) == 55.55555556
     assert set(people) == {'顾问甲', '顾问乙', '顾问丁'}
     assert people['顾问甲']['fields']['退后线索'] == 3
     assert people['顾问甲']['fields']['净收款'] == 300
@@ -159,7 +164,10 @@ def test_combined_registry_export_records_the_aggregation_scope():
 
     definition, _rows, _evidence = combined_fixture()
     operator = records('market_consultant/douyin_advisor_bundle', definition, 'operator')[0]
-    assert operator['数据维度'] == ['期次', '渠道', '负责人', '主管', '顾问']
+    assert operator['数据维度'] == ['期次', '渠道', '负责人', '主管']
+    assert operator['播报层级'] == ['主管']
+    assert operator['过程指标展示顺序（选填）'] == '期次、负责人、主管、退后线索、2h外呼、6h外呼、外呼频次、5min、好友率、深沟率、双沟率、截面单效'
+    assert operator['转化指标展示顺序（选填）'] == '期次、负责人、主管、退后线索、5min、双沟率、当期单效、联报率、截面单效'
     assert operator['年级范围'] == []
     assert '全部年级合并为一张图' in operator['图片分组与排版']
     assert operator['门槛值'] == 3

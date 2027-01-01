@@ -1088,7 +1088,10 @@ class EventServiceTests(unittest.TestCase):
             executor.execute(job_id)
 
         reply_text = replies.items[-1][1]
-        self.assertIn("状态：planned", reply_text)
+        self.assertIn("预检完成", reply_text)
+        self.assertIn(f"@管家 确认上传 {job_id}", reply_text)
+        self.assertEqual(reply_text.count(job_id), 1)
+        self.assertNotIn("planned", reply_text)
         self.assertNotIn(response["plan_path"], reply_text)
         self.assertNotIn(response["plan_sha256"], reply_text)
 

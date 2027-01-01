@@ -34,7 +34,7 @@ def records(ref,definition,kind,link_map=None):
         url=source.get('raw_source_url') or f"https://gaotuedu.feishu.cn/base/{source['base_token']}?table={source['raw_table_id']}"
         reminder=first['reminders']
         channel_first = definition['adapter']=='market-highschool-channel-v1'
-        name='、'.join(c['label'] for c in components) + ('' if channel_first else grain)
+        name='、'.join(c['label'] for c in components) + ('' if channel_first or combined_grades else grain)
         if kind=='operator':
             fields={'申请编号':request,'申请部门':['市场顾问部'],'申请状态':['已上线' if cfg['enabled'] else '已暂停'],
                 '渠道标准名称':name,'原始渠道示例':'；'.join(sources),'目标群':[{'id':target['chat_id']}],
@@ -81,17 +81,29 @@ def records(ref,definition,kind,link_map=None):
                 fields['关联运营申请']=[{'id':operator_id}]
         if unrestricted_grades and kind=='operator':
             fields.pop('年级范围',None)
-            fields['其他范围或排除规则']='不限年级。按抖音私信渠道全量读取，实际年级动态参与计算，顾问展示门槛>=3。'
+            fields['其他范围或排除规则']=f'不限年级。按抖音私信渠道全量读取，实际年级动态参与计算，{grain}展示门槛>=3。'
             if combined_grades:
                 fields['年级范围']=[]
-                fields['图片分组与排版']='抖音私信全部年级合并为一张图。同负责人、主管、顾问跨年级汇总，合并后退后线索≥3展示。紧凑列宽、原始配色、可见人员总计。'
-                fields['其他范围或排除规则']='原始渠道精确等于抖音私信，全部年级合并参与计算，包含学习分享及后续新分类。顾问退后线索≥3在跨年级汇总后应用。'
+                keys = '负责人、主管、顾问' if grain == '顾问' else '负责人、主管'
+                fields['图片分组与排版'] = (
+                    f'抖音私信全部年级合并为一张图。按{keys}跨年级汇总，合并后退后线索≥3展示。'
+                    f'紧凑列宽、原始配色、按可见{grain}重算总计。')
+                fields['其他范围或排除规则'] = (
+                    '原始渠道精确等于抖音私信，全部年级合并参与计算，包含学习分享及后续新分类。'
+                    f'{grain}退后线索≥3在跨年级汇总后应用。')
+                if grain == '主管':
+                    fields['过程数据排序规则'] = '全部年级合并后按5min精确比率降序，并列按负责人、主管排序。'
+                    fields['转化数据排序规则'] = '全部年级合并后按截面单效精确值降序，并列按负责人、主管排序。'
+                    fields['指标口径补充（每行一项）'] = (
+                        '2h外呼｜2h外呼线索数之和÷退后线索之和\n'
+                        '6h外呼｜6h外呼线索数之和÷退后线索之和\n'
+                        '联报率｜联报人次之和÷退后线索之和')
         if kind == 'operator' and first.get('process_5min_target') is not None:
             from decimal import Decimal
             target = Decimal(str(first['process_5min_target'])) * 100
             fields['图片分组与排版'] += (
-                f'过程图片增加截面单效（净收款÷退后线索）；5min低于{target:.2f}%的顾问'
-                '使用浅红底、红色进度条和深红数字，达标人员保留橙色条及黑色数字，总计保持原样。')
+                f'过程图中5min低于{target:.2f}%的{grain}'
+                f'使用浅红底、红色进度条和深红数字，达标{grain}保留橙色条及黑色数字。')
             fields['运营备注'] += (
                 f'每次过程播报文字说明5min达标标准≥{target:.2f}%及颜色含义；'
                 f'恰好{target:.2f}%视为达标，按原始分子分母判断。')

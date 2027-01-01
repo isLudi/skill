@@ -54,7 +54,7 @@
 
 ## lark-cli 运行时绑定
 
-本地渠道和妙搭模板统一解析同一份包内原生 `lark-cli.exe`；Windows 上拒绝 `.cmd` / `.bat` shim。2026-11-14 已核验绑定版本为 `1.0.100`，原生 exe SHA-256 为 `935f51e02dab23e3266f3fc419f6d140c7c85ae5923712514adb06b7e2548b52`，路径为 `C:\Users\lvshuai01\AppData\Local\Programs\nodejs\node_modules\@larksuite\cli\bin\lark-cli.exe`。`data-push` 常规运行时与模板刷新解析器均回读到该路径并执行出 `1.0.100`；回复元字符 dry-run 和 11 项推送传输相关测试通过。本次升级未改动发送配置或 Windows 推送任务。历史版本记录见 `sync-qingcheng-market-temp-tables/references/event_service.md`。
+本地渠道和妙搭模板统一解析同一份包内原生 `lark-cli.exe`；Windows 上拒绝 `.cmd` / `.bat` shim。2026-12-25 已核验绑定版本为 `1.0.102`，原生 exe SHA-256 为 `3bb5daa8a0a0da937ce03640ccb46150124f6eb01657df43c83c112d07a0766a`，路径为 `C:\Users\lvshuai01\AppData\Local\Programs\nodejs\node_modules\@larksuite\cli\bin\lark-cli.exe`。`data-push` 常规运行时与模板刷新解析器均回读到该路径并执行出 `1.0.102`；回复元字符 dry-run 和 11 项推送传输相关测试通过。本次升级未改动发送配置或 Windows 推送任务。历史版本记录见 `sync-qingcheng-market-temp-tables/references/audit_history.md`。
 
 **历史记录（不构成当前授权）**：2026-09-10曾记录 Windows 任务 `Codex-Lark-Market-KOC-GroupPush` 的恢复授权。脚本维护、预览和 dry-run 本身不构成任务启停授权；实时状态以 Windows 任务查询为准。
 

@@ -54,9 +54,9 @@ def validate_definition(definition):
         grouping = component.get('grade_grouping', 'separate')
         if grouping not in {'separate', 'combined'} or (grouping == 'combined' and not all_grades):
             raise ValueError('Combined grade reporting requires the all-grade scope')
-        if all_grades and (channel_id!='douyin_advisor_bundle' or component['source_values']!=['抖音私信']
-                           or component['grain']!='顾问'):
-            raise ValueError('Unrestricted grades are registered only for Douyin private messages')
+        if all_grades and (channel_id != 'douyin_advisor_bundle' or component['source_values'] != ['抖音私信']
+                           or grouping != 'combined' or component['grades']):
+            raise ValueError('Unrestricted grades require the combined Douyin private-message scope')
         minimum=3 if all_grades else 5
         if (component['label'] not in definition['channels'] or component['minimum_post_leads'] != minimum
                 or not isinstance(component.get('show_totals'), bool)

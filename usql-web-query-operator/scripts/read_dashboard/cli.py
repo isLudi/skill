@@ -22,6 +22,7 @@ from .commands.outbound_2h import cmd_outbound_2h
 from .commands.outbound_stages import cmd_outbound_stages
 from .commands.pace_rates import cmd_pace_rates
 from .commands.qingcheng_ops_course_pivot import cmd_qingcheng_course_pivot
+from .commands.qingcheng_process_channel_tabs import cmd_qingcheng_process_channel_tabs
 from .commands.apply_dashboard_change import cmd_apply_dashboard_change
 from .commands.apply_dashboard_build import cmd_apply_dashboard_build
 from .commands.append_pivot_draft import SELECTION_KEYS, cmd_append_pivot_draft
@@ -785,6 +786,59 @@ def build_parser() -> argparse.ArgumentParser:
             course.add_argument("--version-description", required=True)
             course.add_argument("--confirm-publish", action="store_true", required=True)
 
+    for mode in ("plan", "sandbox", "apply", "publish", "verify"):
+        suffix = "qingcheng-process-channel-tabs"
+        name = f"verify-{suffix}-sandbox" if mode == "sandbox" else f"{mode}-{suffix}"
+        descriptions = {
+            "plan": "Read-only plan for Qingcheng 过程数据 or its isolated 2B sandbox.",
+            "sandbox": "Rehearse six writes, eight filter cases and reverse recovery on an unpublished sandbox.",
+            "apply": "Apply the exact reviewed channel plan to the production draft only.",
+            "publish": "Separately confirm publication of the verified draft.",
+            "verify": "Read-only verification of the accepted full release.",
+        }
+        command = subparsers.add_parser(name, help=descriptions[mode], description=descriptions[mode],
+                                       allow_abbrev=False)
+        command.set_defaults(func=cmd_qingcheng_process_channel_tabs, mode=mode)
+        command.add_argument("--domain", choices=["qingcheng"], required=True)
+        command.add_argument("--output", type=Path, required=True, help="New path under runtime/qingcheng-process-channel-tabs.")
+        command.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
+        command.add_argument("--artifacts-dir", type=Path, default=DEFAULT_ARTIFACTS)
+        command.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+        command.add_argument("--headed", action="store_true", required=mode == "sandbox")
+        command.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL, help="Installed browser (default: msedge).")
+        command.add_argument("--executable-path", help="Explicit browser binary, overrides --browser-channel.")
+        if mode == "plan":
+            command.add_argument("--sandbox", action="store_true", help="Use exactly one sandbox identity group.")
+        if mode in ("plan", "sandbox"):
+            identity = command.add_mutually_exclusive_group(required=True)
+            if mode == "plan":
+                identity.add_argument("--dashboard-id", help="Production dashboard_4198763863865757697.")
+            identity.add_argument("--bootstrap-in-folder-id", help="2B menu_dashboard_3733927286941265921.")
+            identity.add_argument("--sandbox-dashboard-id", help="Existing unpublished sandbox, requires --build-receipt.")
+            command.add_argument("--bootstrap-dashboard-name", help="Approved unique 2B name, bootstrap only.")
+            command.add_argument("--build-receipt", type=Path, help="Original successful construction receipt, existing sandbox only.")
+        else:
+            command.add_argument("--dashboard-id", required=True)
+        command.add_argument("--expected-dashboard-name", required=mode not in ("plan", "sandbox"),
+                             help="过程数据 for production, exact name for an existing sandbox.")
+        if mode != "plan":
+            command.add_argument("--plan", type=Path, required=True)
+            command.add_argument("--plan-sha256", required=True)
+        if mode == "sandbox":
+            command.add_argument("--confirm-sandbox-write", action="store_true", required=True)
+        if mode == "apply":
+            command.add_argument("--confirm-production-write", action="store_true", required=True)
+        if mode in ("publish", "verify"):
+            command.add_argument("--apply-receipt", type=Path, required=True)
+            command.add_argument("--receipt-sha256", required=True)
+            command.add_argument("--release-registry-sha256", required=True)
+        if mode == "publish":
+            command.add_argument("--version-description", required=True)
+            command.add_argument("--confirm-publish", action="store_true", required=True)
+        if mode == "verify":
+            command.add_argument("--publish-receipt", type=Path, required=True)
+            command.add_argument("--publish-receipt-sha256", required=True)
+
     for rate_mode in ("plan", "apply", "publish", "verify"):
         rate = subparsers.add_parser(f"{rate_mode}-qingcheng-advisor-rate", help="Governed shared adviser breakthrough rate on the registered Qingcheng conversion board.")
         rate.add_argument("--input", type=Path, required=True)
@@ -878,6 +932,44 @@ def build_parser() -> argparse.ArgumentParser:
         if mode == "apply":
             command.add_argument("--confirm-production-write", action="store_true", required=True)
         if mode in ("publish", "verify"):
+            command.add_argument("--apply-receipt", type=Path, required=True)
+            command.add_argument("--receipt-sha256", required=True)
+            command.add_argument("--release-registry-sha256", required=True)
+        if mode == "publish":
+            command.add_argument("--confirm-publish", action="store_true", required=True)
+
+    from .commands.qingcheng_conversion_tabs import cmd_qingcheng_conversion_tabs
+    for mode, sandbox in (
+        ("bootstrap", True), ("plan", True), ("verify", True),
+        ("plan", False), ("apply", False), ("publish", False), ("verify", False),
+    ):
+        verb = f"{mode}-qingcheng-conversion-tabs" + ("-sandbox" if sandbox else "")
+        command = subparsers.add_parser(verb, help=f"{verb} for the Qingcheng conversion pivots.")
+        command.set_defaults(func=cmd_qingcheng_conversion_tabs, mode=mode, sandbox=sandbox)
+        command.add_argument("--domain", choices=["qingcheng"], required=True)
+        if mode != "bootstrap":
+            command.add_argument("--dashboard-id", required=True)
+        command.add_argument("--expected-dashboard-name", required=True)
+        command.add_argument("--output", type=Path, required=True)
+        command.add_argument("--state-path", type=Path, default=DEFAULT_STATE)
+        command.add_argument("--artifacts-dir", type=Path, default=DEFAULT_ARTIFACTS)
+        command.add_argument("--env-file", type=Path, default=DEFAULT_ENV_FILE)
+        sandbox_write = sandbox and mode != "plan"
+        command.add_argument("--headed", action="store_true", required=sandbox_write)
+        command.add_argument("--browser-channel", default=DEFAULT_BROWSER_CHANNEL)
+        command.add_argument("--executable-path", default=None)
+        command.add_argument("--wait-ms", type=int, default=3_000)
+        if sandbox and mode != "bootstrap":
+            command.add_argument("--bootstrap-receipt", type=Path, required=True)
+            command.add_argument("--bootstrap-receipt-sha256", required=True)
+        if sandbox_write:
+            command.add_argument("--confirm-sandbox-write", action="store_true", required=True)
+        if mode not in ("bootstrap", "plan"):
+            command.add_argument("--plan", type=Path, required=True)
+            command.add_argument("--plan-sha256", required=True)
+        if mode == "apply":
+            command.add_argument("--confirm-production-write", action="store_true", required=True)
+        if not sandbox and mode in ("publish", "verify"):
             command.add_argument("--apply-receipt", type=Path, required=True)
             command.add_argument("--receipt-sha256", required=True)
             command.add_argument("--release-registry-sha256", required=True)

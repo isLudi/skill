@@ -111,7 +111,8 @@ class ProcessingProgressTests(unittest.TestCase):
                     self.assertTrue(sent.wait(3))
                     return {"ok": True, "plan_path": "candidate.json", "plan_sha256": "hash", "tables": []}
                 executor = service.SyncExecutor(self.config, self.ledger, replies, self.logger)
-                with mock.patch.object(workflow, "run_json_command", side_effect=simulate_child):
+                with mock.patch.object(service, "SLOW_STEP_SECONDS", 0.02), \
+                     mock.patch.object(workflow, "run_json_command", side_effect=simulate_child):
                     executor.execute(job["job_id"])
                 self.assertEqual([item[4] for item in replies.items], ["progress", "final"])
                 self.assertIn("处理中", replies.items[0][1])
@@ -134,10 +135,40 @@ class ProcessingProgressTests(unittest.TestCase):
             self.assertTrue(attempted.wait(3))
             return {"ok": True, "plan_path": "candidate.json", "plan_sha256": "hash"}
         executor = service.SyncExecutor(self.config, self.ledger, replies, self.logger)
-        with mock.patch.object(workflow, "run_json_command", side_effect=simulate_child):
+        with self.assertLogs(self.logger, level="WARNING"), \
+             mock.patch.object(service, "SLOW_STEP_SECONDS", 0.02), \
+             mock.patch.object(workflow, "run_json_command", side_effect=simulate_child):
             executor.execute(job_id)
         self.assertEqual(self.ledger.get_job(job_id)["status"], "planned")
         self.assertEqual([item[4] for item in replies.items], ["final"])
+
+    def test_quick_precheck_has_no_processing_message(self):
+        replies = FakeReplies()
+        job_id = self.ledger.create_job(request_message_id="om_fast", chat_id=CHAT, requester_id=APPROVER,
+            source="chat_command", action="plan", family_ids=["result_architecture"])
+        executor = service.SyncExecutor(self.config, self.ledger, replies, self.logger)
+        result = {"ok": True, "plan_path": "candidate.json", "plan_sha256": "hash",
+                  "tables": [{"family_id": "result_architecture", "diff": {"target_rows_after": 4281}}]}
+        with mock.patch.object(workflow, "run_json_command", return_value=result):
+            executor.execute(job_id)
+        self.assertEqual([x[4] for x in replies.items], ["final"])
+        self.assertIn("4,281", replies.items[0][1])
+        self.assertEqual(replies.items[0][1].count(job_id), 1)
+
+    def test_one_notice_survives_reopens_and_confirmation(self):
+        job_id = self.ledger.create_job(request_message_id="om_slow", chat_id=CHAT, requester_id=APPROVER,
+            source="chat_command", action="plan", family_ids=["result_architecture"])
+        path = service.job_progress_path(self.config, job_id)
+        replies = FakeReplies()
+        for status, stage in (("planning", "rebuild"), ("applying_local", "apply_write"),
+                              ("uploading", "platform_import"), ("uploading", "platform_import")):
+            self.ledger.update_job(job_id, status=status)
+            write_progress(path, stage, "result_architecture")
+            reopened = service.Ledger(self.ledger.path)
+            service.SyncExecutor(self.config, reopened, replies, self.logger)._notify_slow_step(job_id, path)
+        self.assertEqual(len(replies.items), 1)
+        self.assertIn("全员结果数据架构", replies.items[0][1])
+        self.assertIn("大航海", service.active_progress_text(self.config, self.ledger.get_job(job_id)))
 
     def test_confirmed_upload_only_reports_processing_and_terminal_success(self):
         for index, (chat, family) in enumerate(((CHAT, "qing_channel"), (MARKET_CHAT, "market_cost"))):
@@ -163,20 +194,21 @@ class ProcessingProgressTests(unittest.TestCase):
                     return result
                 replies.send = signal_send
                 def simulate_child(executable, arguments, **kwargs):
-                    self.assertTrue(sent.wait(3))
-                    sent.clear()
                     if arguments[1] == "apply-local":
+                        self.assertTrue(sent.wait(3))
                         return {"ok": True, "status": "success", "receipt_path": "local.json", "receipt_sha256": "local"}
+                    executor._notify_slow_step(job_id, service.job_progress_path(self.config, job_id))
                     return {"ok": True, "status": "success", "receipt_path": "upload.json", "receipt_sha256": "upload",
-                            "uploads": [{"status": "Success", "import_history_row": {"临时表名": "lvshuai01_test", "数据量": "42"}}]}
+                            "uploads": [{"family_id": family, "status": "Success", "import_history_row": {"临时表名": "lvshuai01_test", "数据量": "42"}}]}
                 executor = service.SyncExecutor(self.config, self.ledger, replies, self.logger)
-                with mock.patch.object(workflow, "run_json_command", side_effect=simulate_child) as run:
+                with mock.patch.object(service, "SLOW_STEP_SECONDS", 0.02), \
+                     mock.patch.object(workflow, "run_json_command", side_effect=simulate_child) as run:
                     executor.execute(job_id)
                 self.assertEqual(run.call_count, 2)
-                self.assertEqual([item[4] for item in replies.items], ["progress", "progress", "final"])
+                self.assertEqual([item[4] for item in replies.items], ["progress", "final"])
                 self.assertIn("核对来源及待写入工作簿", replies.items[0][1])
-                self.assertIn("核对上传来源与本地回执", replies.items[1][1])
-                self.assertIn("42 行，导入成功", replies.items[2][1])
+                self.assertIn("上传成功 · 42 行", replies.items[1][1])
+                self.assertNotIn("success", replies.items[1][1])
                 self.assertEqual(self.ledger.get_job(job_id)["status"], "success")
 
 

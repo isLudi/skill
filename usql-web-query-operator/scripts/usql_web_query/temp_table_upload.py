@@ -125,7 +125,11 @@ def navigate_query_page(page: Any, args: Any, context: Any | None = None) -> Non
     if "cas.baijia.com" in page.url or "login" in page.url.lower():
         from _shared.auth import fill_login_if_present
 
-        fill_login_if_present(page, getattr(args, "username", None), getattr(args, "password", None))
+        username, password = getattr(args, "username", None), getattr(args, "password", None)
+        # A governed upload cannot answer input()/getpass() in the background.
+        if getattr(args, "expected_account", None) and not (username and password):
+            raise UsageError("USQL login required: missing configured credentials for unattended upload.")
+        fill_login_if_present(page, username, password)
         page.wait_for_timeout(3_000)
         if context is not None:
             context.storage_state(path=str(args.state_path))
@@ -338,11 +342,19 @@ def advance_to_mapping(frame: Any, target_table: str) -> None:
     # reuse-table ID are verified before import instead of relying on summary text.
 
 
+class MappingNotReady(UsageError):
+    """The wizard has not populated all mapping rows yet."""
+
+
 def _read_mapping_fields(
-    frame: Any, target_table: str, *, verified_display_alias: str | None = None
+    frame: Any, target_table: str, *, verified_display_alias: str | None = None,
+    check_source: bool = False,
 ) -> list[str]:
-    rows = active_modal(frame).locator("tbody tr")
+    rows = active_modal(frame).locator("tbody tr:not(.ant-table-measure-row):visible")
     fields = []
+    permitted = {target_table.casefold()}
+    if verified_display_alias:
+        permitted.add(verified_display_alias.casefold())
     for index in range(rows.count()):
         cells = rows.nth(index).locator("td")
         if cells.count() < 5 or not cells.nth(1).inner_text().strip():
@@ -351,17 +363,27 @@ def _read_mapping_fields(
         if checkbox.count() and not checkbox.first.is_checked():
             raise UsageError("Temporary-table field mapping has an unselected source column.")
         actual_target = cells.nth(3).inner_text().strip()
-        permitted = {target_table.casefold()}
-        if verified_display_alias:
-            permitted.add(verified_display_alias.casefold())
+        if not actual_target:
+            raise MappingNotReady("Temporary-table field mapping target has not loaded.")
         if actual_target.casefold() not in permitted:
             raise UsageError(f"Temporary-table field mapping target differs: {actual_target!r} != {target_table!r}")
         target_cell = cells.nth(4)
-        target_input = target_cell.locator("input[type=text]")
+        target_input = target_cell.locator("input[type=text]:visible")
         value = target_input.first.input_value() if target_input.count() else target_cell.inner_text()
-        fields.append(value.strip())
-    if not fields or any(not value or '"' in value or "'" in value for value in fields):
-        raise UsageError("Temporary-table target field mapping is empty or contains quote characters.")
+        value = value.strip()
+        if not value:
+            raise MappingNotReady(f"Temporary-table field mapping row {index + 1} has an empty target field.")
+        if '"' in value or "'" in value:
+            raise UsageError(f"Temporary-table field mapping row {index + 1} contains quote characters.")
+        if check_source:
+            source = cells.nth(2).inner_text().strip()
+            if not source:
+                raise MappingNotReady(f"Temporary-table field mapping row {index + 1} has an empty source field.")
+            if source.casefold() != value.casefold():
+                raise UsageError(f"Temporary-table field mapping row {index + 1} has mismatched source and target fields.")
+        fields.append(value)
+    if not fields:
+        raise MappingNotReady("Temporary-table field mapping has no loaded data rows.")
     if len(set(value.casefold() for value in fields)) != len(fields):
         raise UsageError("Temporary-table target field mapping contains duplicate names.")
     return fields
@@ -376,7 +398,16 @@ def validate_mapping_fields(
     last_error: Exception | None = None
     while True:
         try:
-            fields = _read_mapping_fields(frame, target_table, verified_display_alias=verified_display_alias)
+            fields = _read_mapping_fields(
+                frame, target_table, verified_display_alias=verified_display_alias,
+                check_source=bool(verified_display_alias and expected_fields),
+            )
+            if expected_fields and len(fields) < len(expected_fields) and (
+                {v.casefold() for v in fields} <= {v.casefold() for v in expected_fields}
+            ):
+                raise MappingNotReady(
+                    f"Temporary-table field mapping loaded {len(fields)} of {len(expected_fields)} columns."
+                )
             if expected_fields is not None and (
                 len(fields) != len(expected_fields)
                 or {value.casefold() for value in fields} != {value.casefold() for value in expected_fields}
@@ -395,6 +426,34 @@ def validate_mapping_fields(
                 raise last_error
             raise UsageError("Temporary-table field mapping did not stabilize before import.")
         frame.wait_for_timeout(250)
+
+
+def validate_reuse_mapping(
+    frame: Any, target_table: str, *, verified_display_alias: str,
+    expected_fields: list[str], import_mode: str,
+) -> list[str]:
+    """Refresh incomplete UI state once, before any import request can be issued."""
+    try:
+        return validate_mapping_fields(frame, target_table, verified_display_alias=verified_display_alias,
+                                       expected_fields=expected_fields)
+    except MappingNotReady:
+        pass
+    click_modal_button(frame, PREVIOUS_TEXT)
+    modal = active_modal(frame)
+    modal.get_by_text("源文件预览", exact=False).wait_for(timeout=15_000)
+    selected = modal.locator(".ant-select-selection-item:visible")
+    if selected.count() != 1 or selected.first.inner_text().strip() != target_table:
+        raise UsageError("Temporary-table field mapping refresh changed the selected table.")
+    mode_label = {"overwrite": "覆盖", "append": "追加"}.get(import_mode)
+    checked = modal.locator(".ant-radio-wrapper-checked:visible").all_inner_texts()
+    if not mode_label or {text.strip() for text in checked} != {"复用现有表", mode_label}:
+        raise UsageError("Temporary-table field mapping refresh changed the reuse or import mode.")
+    headers = modal.locator("thead th:visible").all_inner_texts()
+    if [name.strip().casefold() for name in headers if name.strip()] != [name.casefold() for name in expected_fields]:
+        raise UsageError("Temporary-table field mapping preview differs from the verified workbook columns.")
+    advance_to_mapping(frame, target_table)
+    return validate_mapping_fields(frame, target_table, verified_display_alias=verified_display_alias,
+                                   expected_fields=expected_fields)
 
 
 def matching_table_ids(payload: Any, target_table: str) -> set[str]:

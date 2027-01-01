@@ -50,6 +50,7 @@ JOB_FIELDS = {
 }
 REPLY_CATEGORIES = {"command", "unknown_command", "source_attachment"}
 REPLY_PHASES = {"direct", "progress", "final"}
+SLOW_STEP_SECONDS = 60
 
 
 class ServiceError(RuntimeError):
@@ -487,6 +488,21 @@ class Ledger:
                     "ALTER TABLE jobs "
                     "ADD COLUMN chat_id TEXT NOT NULL DEFAULT ''"
                 )
+
+            if "processing_notice" not in job_columns:
+                connection.execute(
+                    "ALTER TABLE jobs ADD COLUMN processing_notice INTEGER NOT NULL DEFAULT 0"
+                )
+
+    def claim_processing_notice(self, job_id: str) -> bool:
+        # An uncertain delivery must not cause another send for the same job.
+        with self.connect() as connection:
+            result = connection.execute(
+                "UPDATE jobs SET processing_notice=1 WHERE job_id=? AND processing_notice=0 "
+                "AND status IN ('planning','applying_local','uploading')",
+                (job_id,),
+            )
+            return result.rowcount == 1
 
     def claim_event(self, event: dict[str, Any]) -> bool:
         try:
@@ -1341,48 +1357,38 @@ class SyncExecutor:
         self.replies = replies
         self.logger = logger
 
-    def _watch_progress(self, job_id: str, path: Path, stop: threading.Event) -> None:
-        started = time.monotonic()
-        previous = None
-        last_sent = None
-        sequence = 0
-        names = failure_family_names(self.config)
-        while not stop.is_set():
-            try:
-                job = self.ledger.get_job(job_id)
-                value = read_progress(path)
-                now = time.monotonic()
-                if job and value and job["status"] in {"planning", "applying_local", "uploading"}:
-                    category = job_reply_category(job)
-                    visible = category == "command" or self.config["reply_on_source_attachments"]
-                    current = (job["request_message_id"], value["stage"], value.get("family_id"))
-                    elapsed = now - last_sent if last_sent is not None else None
-                    due = elapsed is None or elapsed >= 60 or (current != previous and elapsed >= 15)
-                    if visible and due and not stop.is_set():
-                        family_id = value.get("family_id")
-                        families = [family_id] if family_id in job["family_ids"] else job["family_ids"]
-                        scope = "、".join(names.get(item, item) for item in families)
-                        sequence += 1
-                        self.replies.send(
-                            job["request_message_id"],
-                            f"处理中：{job_id}\n表格：{scope}\n当前环节：{progress_label(value)}\n当前流程已耗时：{int(now - started)}秒",
-                            job_id=job_id, suffix=f"processing-{job['stage']}-{sequence}",
-                            category=category, phase="progress",
-                        )
-                        previous, last_sent = current, time.monotonic()
-            except Exception:
-                self.logger.warning("Progress notification failed for %s", job_id, exc_info=True)
-            stop.wait(1)
+    def _notify_slow_step(self, job_id: str, path: Path) -> None:
+        try:
+            job = self.ledger.get_job(job_id)
+            value = read_progress(path)
+            if not job or not value:
+                return
+            category = job_reply_category(job)
+            if category != "command" and not self.config["reply_on_source_attachments"]:
+                return
+            if not self.ledger.claim_processing_notice(job_id):
+                return
+            names = failure_family_names(self.config)
+            family_id = value.get("family_id")
+            families = [family_id] if family_id in job["family_ids"] else job["family_ids"]
+            scope = "、".join(names.get(item, item) for item in families)
+            self.replies.send(
+                job["request_message_id"],
+                f"{scope}处理中，{progress_label(value)}。\n@管家 状态 {job_id}",
+                job_id=job_id, suffix="processing", category=category, phase="progress",
+            )
+        except Exception:
+            self.logger.warning("Progress notification failed for %s", job_id, exc_info=True)
 
     def _run(self, arguments: list[str], *, job_id: str) -> dict[str, Any]:
         path = job_progress_path(self.config, job_id)
         first_stage = {"plan": "discover", "apply-local": "apply_check", "upload": "upload_check"}[arguments[0]]
         write_progress(path, first_stage)
-        stop = threading.Event()
         watcher = None
         if self.config["send_replies"] and self.config["reply_progress_updates"]:
-            watcher = threading.Thread(target=self._watch_progress, args=(job_id, path, stop),
-                                       name=f"temp-table-progress-{job_id}", daemon=True)
+            watcher = threading.Timer(SLOW_STEP_SECONDS, self._notify_slow_step, args=(job_id, path))
+            watcher.name = f"temp-table-progress-{job_id}"
+            watcher.daemon = True
             watcher.start()
         try:
             return workflow.run_json_command(
@@ -1392,8 +1398,8 @@ class SyncExecutor:
                 timeout=self.config["command_timeout_seconds"],
             )
         finally:
-            stop.set()
             if watcher is not None:
+                watcher.cancel()
                 watcher.join()
 
     def _plan(self, job: dict[str, Any]) -> dict[str, Any]:
@@ -1478,15 +1484,10 @@ class SyncExecutor:
                     count_rows = diff.get("target_rows_after")
                     if isinstance(count_rows, int):
                         table_lines.append(f"{scope.get(family_id, family_id)}：合并后 {count_rows:,} 行")
-                detail_text = "\n" + "\n".join(table_lines) if table_lines else ""
+                detail_text = "、".join(table_lines or [scope.get(f, f) for f in job["family_ids"]])
                 self.replies.send(
                     job["request_message_id"],
-                    (
-                        f"预检完成：{job_id}\n"
-                        f"范围：{', '.join(job['family_ids'])}\n"
-                        "状态：planned" + detail_text + "\n"
-                        "如需上传，由审批人发送：@管家 确认上传 " + job_id
-                    ),
+                    f"预检完成 · {detail_text}\n@管家 确认上传 {job_id}",
                     job_id=job_id,
                     suffix="planned",
                     category=job_reply_category(job),
@@ -1515,24 +1516,20 @@ class SyncExecutor:
             upload_summary = self._upload(job)
             self.ledger.update_job(job_id, status="success", stage="complete")
             uploaded = upload_summary.get("uploads", [])
-            actual_count = sum(item.get("status") != "accepted_no_upload" for item in uploaded)
-            unchanged_count = len(uploaded) - actual_count
-            result_text = f"已上传：{actual_count} 张临时表。"
-            if unchanged_count:
-                result_text += f"\n无数据变更：{unchanged_count} 张，无需重复导入。"
+            names = failure_family_names(self.config)
+            lines = []
             for item in uploaded:
+                name = names.get(item.get("family_id"), "临时表")
+                if item.get("status") == "accepted_no_upload":
+                    lines.append(f"{name}无变更，已跳过")
+                    continue
                 history = item.get("import_history_row") or {}
-                target_name = history.get("临时表名") or ""
                 row_count = str(history.get("数据量") or "").replace(",", "")
-                if re.fullmatch(r"lvshuai01_[a-zA-Z0-9_]+", target_name) and row_count.isdigit():
-                    result_text += f"\n{target_name}：{int(row_count):,} 行，导入成功"
+                count_text = f" · {int(row_count):,} 行" if row_count.isdecimal() else ""
+                lines.append(f"{name}上传成功{count_text}")
             self.replies.send(
                 job["request_message_id"],
-                (
-                    f"上传完成：{job_id}\n"
-                    "状态：success\n"
-                    + result_text
-                ),
+                "\n".join(lines) or f"任务完成 · {job_id}",
                 job_id=job_id,
                 suffix="success",
                 category=job_reply_category(job),
@@ -1876,8 +1873,7 @@ class EventProcessor:
             if reused:
                 active_job = self.ledger.get_job(reused) or {}
                 self.replies.send(
-                    message_id, f"该附件已有预检任务：{reused}" + active_progress_text(self.config, active_job)
-                    + f"\n完成后会在群内回复；可发送：@管家 状态 {reused}",
+                    message_id, f"已复用预检任务 {reused}" + active_progress_text(self.config, active_job),
                     job_id=reused, suffix="precheck_reused", category="command", phase="direct",
                 )
                 return "job_reused"

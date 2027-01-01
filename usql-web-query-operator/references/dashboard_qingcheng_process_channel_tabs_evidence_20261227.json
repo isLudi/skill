@@ -1,0 +1,247 @@
+{
+  "artifact_type": "ReviewedQingchengProcessChannelTabsEvidence",
+  "schema_version": "1.0.0",
+  "date": "2026-12-27",
+  "operation": "append_qingcheng_process_channel_tabs_draft",
+  "domain": "qingcheng",
+  "sandbox_scope": {
+    "dashboard_id": "dashboard_4229585939013906433",
+    "dashboard_name": "青橙过程数据渠道模块P4C沙箱_20261227_06",
+    "model_id": 3764,
+    "subject_id": 226139,
+    "owner": "lvshuai01",
+    "folder": {
+      "folder_id": "menu_dashboard_3733927286941265921",
+      "folder_path": "通用/H业务线/市场部/市场顾问部/青橙项目部",
+      "folder_name": "青橙项目部"
+    }
+  },
+  "production_scope": {
+    "dashboard_id": "dashboard_4198763863865757697",
+    "model_id": 3764,
+    "subject_id": 225961,
+    "active_version": "version_4228081331304189953"
+  },
+  "registry_sha256_at_run": "c2f05432af3de5f4652489da74e20e8514ae65bb000450e76b908e90651402e5",
+  "sources": {
+    "qingcheng_process_channel_tabs.py": "f2da85fd186af81faca59dc99c4f8d6ab668c8574f06f532724eefd6112367f8",
+    "qingcheng_process_channel_tabs_bootstrap.py": "83e76cca0fafeae7197308ca737d6ce4b4b81d54c50184e413b92e4d6b793cf6"
+  },
+  "build_receipt_sha256": "872437e5e72c7567fb0f8ad4cfd68dbbe2d9fea6adaa78b5a92163bc8e1362c7",
+  "plan_sha256": "aa3ffb8d7ba5797c42df1f9a1cb216885774044da559edb1e63ddefeff155581",
+  "receipt_sha256": "ecaa61a989ae10ecedfcf337fedb887ae4ed2a4bbf147bfa163461bc17c91707",
+  "tx_receipt_sha256": "f92eed34ff189d78b48f284c2961b123058e62b26bce465325f745ef4e92e839",
+  "runtime_evidence_sha256": "734bee4efb1107715e875760ca9e14c36f71813581778f7f9dc760c5e9b0f3b1",
+  "runtime_evidence_file_sha256": "a45f288cd5f19cee3340fdd7a114b923cdfc8c859b938429f655da7fc69fe5a2",
+  "ok": true,
+  "status": "sandbox_restored",
+  "recovery": "restored",
+  "published": false,
+  "published_unchanged": true,
+  "registry_promoted": false,
+  "steps": [
+    {
+      "phase": "forward",
+      "endpoint": "config/update/unit",
+      "status": "confirmed",
+      "before_sha256": "1410d2972087e3e1c741e3a93ade8743ad02d0c355655d25aafa5a68104c7ff6",
+      "expected_sha256": "59ebefd75949e9793fb13f9f81d3ec4fc1d5afa26901853702ab61ad03ab5f48",
+      "observed_sha256": "138aaf001ad5dfdc223182e442a8abb73a0ef0b390138978907ed82554470b43",
+      "payload_sha256": "59ebefd75949e9793fb13f9f81d3ec4fc1d5afa26901853702ab61ad03ab5f48"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/update/unit",
+      "status": "confirmed",
+      "before_sha256": "189f3a05e63423b09b0e93d8822a4e2e748bb639691f18e8c6e66df8dc5c8d78",
+      "expected_sha256": "6095d4a86dd1dbbbe676b05ba1cf48519a352ab96ce29d17b165360b33f65a37",
+      "observed_sha256": "4f63bbeef1e6d809d6991ead2b47995dc2b95414e3c04bbda64d437b767d3c05",
+      "payload_sha256": "6095d4a86dd1dbbbe676b05ba1cf48519a352ab96ce29d17b165360b33f65a37"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/update/unit",
+      "status": "confirmed",
+      "before_sha256": "502c67b9b851b24a65b5704fdefafcfae9c2025f472f11cb166a8863b4721699",
+      "expected_sha256": "0abb23c8846e00540f23d90963c1e5194ea96da913e8b4e927720b9ddf722642",
+      "observed_sha256": "d56986a0d3100a0fe9f9384784788e62bcd5816ecb916389e79cec1e654aa053",
+      "payload_sha256": "0abb23c8846e00540f23d90963c1e5194ea96da913e8b4e927720b9ddf722642"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/update/unit",
+      "status": "confirmed",
+      "before_sha256": "60495b052498a3f18c8c4c60053465f7cea6e92255e07d6a0cb0903c2b909804",
+      "expected_sha256": "bf538c3bdd6a227e55ac842941e525ec294f0406bb9af468d6b8a875c727944e",
+      "observed_sha256": "97e576f01743d8812b65862abc02ce561bb7b9f6875ec9f8863a5b5d7f8cb5f3",
+      "payload_sha256": "bf538c3bdd6a227e55ac842941e525ec294f0406bb9af468d6b8a875c727944e"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/save/dashboardHtml",
+      "status": "confirmed",
+      "before_sha256": "311ddb51d5486fd2b4634db8ecc21b9aabb2860f7a02ce4c7198cf62b0c21b75",
+      "expected_sha256": "07e77b5889e6708412a7599d1bcc3d94b14947460f19fde107385121387e3161",
+      "observed_sha256": "cf12617fb4cd5f202b10a5bd7baef0ba208bb1210107ded40bbe42a148887c77",
+      "payload_sha256": "c35b916d096da812825facb6e57bf4a10e633c94f711bee1aa4f1bb44ba97b24"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/update/public/relation/unit",
+      "status": "confirmed",
+      "before_sha256": "12090a7ab0206defb2f1a1a61b587f5192b68a8d7858715892c33ea63056eabe",
+      "expected_sha256": "5218cf68d6727e1b8290fea7c221ffe4e5b84ff88843b20f99e45f3759a4f1f0",
+      "observed_sha256": "818a7ee61ce4d5078e8c212ce7f32659acece098011e4c2820a54b4485d46014",
+      "payload_sha256": "5993d7a2f38f6f68777bf0ccdf503a7acb69b5cc803866cb3ebe0bb6145a557c"
+    },
+    {
+      "phase": "restore",
+      "endpoint": "config/update/public/relation/unit",
+      "status": "confirmed",
+      "before_sha256": "ccb130485851859a07c16187a7cf4e1b1470a521594dac2f87a3460d475b3016",
+      "expected_sha256": "07e77b5889e6708412a7599d1bcc3d94b14947460f19fde107385121387e3161",
+      "observed_sha256": "0a9c1941f63498d285b748b5e6d0f25dcc9f7e7d4f769b4d9e3271aa5c4fd6ee",
+      "payload_sha256": "1c78b84c011bd0bd69873479d170bbda34f254a8e40120737353fde96d87cdc4"
+    },
+    {
+      "phase": "restore",
+      "endpoint": "config/save/dashboardHtml",
+      "status": "confirmed",
+      "before_sha256": "f0a696318d8de5d4b983e15027abd820a65f4580d1381309512630db8bc7a610",
+      "expected_sha256": "c6e7fca3bc5873700cfd02e6ecb446bb5d2aa2a9f5301f00900bda1892aeaa85",
+      "observed_sha256": "829da80f46dda3456e97c98c21cfb0c76b6b1c45c72d87a833ed92679373102f",
+      "payload_sha256": "995df2709612128c53ad468d803e1a9ef42de0ebbe508b7da2589b64fb3fbd75"
+    }
+  ],
+  "writes": [
+    {
+      "phase": "forward",
+      "endpoint": "config/update/unit",
+      "response_status": 200,
+      "payload_bytes": 13690,
+      "payload_sha256": "59ebefd75949e9793fb13f9f81d3ec4fc1d5afa26901853702ab61ad03ab5f48",
+      "request_key_paths_sha256": "8e208516d407cbd0381b1efa8ed46a153df3b260b09beb34b1f06f0081e4972b"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/update/unit",
+      "response_status": 200,
+      "payload_bytes": 13687,
+      "payload_sha256": "6095d4a86dd1dbbbe676b05ba1cf48519a352ab96ce29d17b165360b33f65a37",
+      "request_key_paths_sha256": "8e208516d407cbd0381b1efa8ed46a153df3b260b09beb34b1f06f0081e4972b"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/update/unit",
+      "response_status": 200,
+      "payload_bytes": 13691,
+      "payload_sha256": "0abb23c8846e00540f23d90963c1e5194ea96da913e8b4e927720b9ddf722642",
+      "request_key_paths_sha256": "8e208516d407cbd0381b1efa8ed46a153df3b260b09beb34b1f06f0081e4972b"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/update/unit",
+      "response_status": 200,
+      "payload_bytes": 13691,
+      "payload_sha256": "bf538c3bdd6a227e55ac842941e525ec294f0406bb9af468d6b8a875c727944e",
+      "request_key_paths_sha256": "8e208516d407cbd0381b1efa8ed46a153df3b260b09beb34b1f06f0081e4972b"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/save/dashboardHtml",
+      "response_status": 200,
+      "payload_bytes": 35296,
+      "payload_sha256": "c35b916d096da812825facb6e57bf4a10e633c94f711bee1aa4f1bb44ba97b24",
+      "request_key_paths_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347"
+    },
+    {
+      "phase": "forward",
+      "endpoint": "config/update/public/relation/unit",
+      "response_status": 200,
+      "payload_bytes": 23133,
+      "payload_sha256": "5993d7a2f38f6f68777bf0ccdf503a7acb69b5cc803866cb3ebe0bb6145a557c",
+      "request_key_paths_sha256": "5dfd728f25abbbd2a47c43cba06c1e6afe04b7eee2d38059a635257ace42617f"
+    },
+    {
+      "phase": "restore",
+      "endpoint": "config/update/public/relation/unit",
+      "response_status": 200,
+      "payload_bytes": 19997,
+      "payload_sha256": "1c78b84c011bd0bd69873479d170bbda34f254a8e40120737353fde96d87cdc4",
+      "request_key_paths_sha256": "5dfd728f25abbbd2a47c43cba06c1e6afe04b7eee2d38059a635257ace42617f"
+    },
+    {
+      "phase": "restore",
+      "endpoint": "config/save/dashboardHtml",
+      "response_status": 200,
+      "payload_bytes": 26402,
+      "payload_sha256": "995df2709612128c53ad468d803e1a9ef42de0ebbe508b7da2589b64fb3fbd75",
+      "request_key_paths_sha256": "20b56b7617625be7047db56ecb352e58ff5d9bae84e2751229b5eb55b1b0a347"
+    }
+  ],
+  "drift_probes": [
+    {
+      "probe": "layout",
+      "rejected": true,
+      "write_calls": 0
+    },
+    {
+      "probe": "filter_target",
+      "rejected": true,
+      "write_calls": 0
+    },
+    {
+      "probe": "formula",
+      "rejected": true,
+      "write_calls": 0
+    }
+  ],
+  "value_checks_summary": {
+    "groups": 8,
+    "comparisons_total": 768,
+    "comparisons_all_true": true,
+    "witness_checks_passed": 4,
+    "witness_field_ids": [
+      "695196",
+      "695197",
+      "714349",
+      "695195"
+    ]
+  },
+  "baseline": {
+    "protected_sha256": "fadf72d55d46fc3c7b813476fbc0eee689e768692650f85d569cea0fc80254a7",
+    "profile_sha256": "ca85837ab94c575436649cc76d615b9650781bf9f48516d79341584ed015f5e5",
+    "semantic_sha256": "99f8137103a856a951de1d03aba201d36ae3f38c5be10c4156a2ec0c0a757d05",
+    "schema_sha256": "1017363604230b0e1bacb3ab205d93bd0b3d25366c9aa4b4c4bb165ad1c3c8cd"
+  },
+  "final": {
+    "protected_sha256": "b2dec3f7cb79d67f8819e07b552e853774ff69cf34a17f610f1a8970784ba93d",
+    "profile_sha256": "f885063f3e8047fa0d8e65de85f3a07943a7ed0adf5252264da8b74083b8e124",
+    "semantic_sha256": "8c40c0f1785bbced3501593c1345792f7e148901a181ada48b086bd163f5bb7d",
+    "schema_sha256": "9414f403efff190fcb7b92d06392bc45d6eaa3f78ab9fc00c49a9afb0bcd30f3"
+  },
+  "restored": {
+    "protected_sha256": "fadf72d55d46fc3c7b813476fbc0eee689e768692650f85d569cea0fc80254a7",
+    "profile_sha256": "ca85837ab94c575436649cc76d615b9650781bf9f48516d79341584ed015f5e5",
+    "semantic_sha256": "99f8137103a856a951de1d03aba201d36ae3f38c5be10c4156a2ec0c0a757d05",
+    "schema_sha256": "1017363604230b0e1bacb3ab205d93bd0b3d25366c9aa4b4c4bb165ad1c3c8cd"
+  },
+  "detached_resources": [
+    "unit_4229702301913010177",
+    "unit_4229703232811364353",
+    "unit_4229704166380097536",
+    "unit_4229705115701538816"
+  ],
+  "retained_resource_count": 39,
+  "historical_sandboxes": {
+    "_01": "dashboard_4229460230639820800",
+    "_02": "dashboard_4229494084058587137",
+    "_03": "dashboard_4229512511754162176",
+    "_04": "dashboard_4229541861981351936",
+    "_06": "dashboard_4229585939013906433"
+  },
+  "resource_policy": "creation_saga_no_auto_delete",
+  "automatic_delete_attempted": false,
+  "collapsed_pivot_witness_note": "format.isOpen == 0 时，折叠透视表的子维度仅允许汇总行空字符串 \"\" 或 selected。展开态的所有维度和任意状态的一级维度均须严格 == selected。",
+  "ui_observation_note": "沙箱 _06 使用 --headed 运行，已通过布局、绑定、筛选及 768 项服务端合计的程序化全量核验。人工视觉检查将在生产草稿保存后、Gate 4 发布前完成，覆盖页签切换、横向滚动、分页和底部遮挡。"
+}

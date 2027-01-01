@@ -129,11 +129,16 @@ def run(definition,target,*,request_id=None,preflight=False):
                 raise ValueError('Another instance owns this exact bundle group')
             with closing(connect_ledger(Path(definition['state_dir']))) as db:
                 db.execute('CREATE TABLE IF NOT EXISTS bundle_request_bindings (token TEXT PRIMARY KEY,period TEXT,section TEXT)')
+                section = scheduled_report_type(started)
+                if definition['channel_id'] == 'bstation_grade9_supervisor':
+                    from .bstation_grade9_adapter import sections_for
+                    section, = sections_for(definition, started.weekday())
+                expected_binding = (business_period(started), section)
                 db.execute('INSERT OR IGNORE INTO bundle_request_bindings VALUES (?,?,?)',
-                    (token,business_period(started),scheduled_report_type(started)))
+                    (token, *expected_binding))
                 db.commit()
                 binding = db.execute('SELECT period,section FROM bundle_request_bindings WHERE token=?',(token,)).fetchone()
-                if binding != (business_period(started),scheduled_report_type(started)):
+                if binding != expected_binding:
                     raise ValueError('An existing request cannot switch business period or report section')
                 code = 1
                 push_policy.current().bind(slot or started, deadline)

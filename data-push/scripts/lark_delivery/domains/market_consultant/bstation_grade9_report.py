@@ -58,6 +58,8 @@ def aggregate(component, section, rows, period):
 
 
 def prepare(definition, target, section, rows, proof, directory, weekday):
+    if not definition['report']['weekdays'].get(section):
+        raise ValueError('B-station report section is disabled for this target')
     component = {**definition['components'][0], 'show_totals': definition['report']['show_totals'][section]}
     period = proof['period']
     raw_count = len(rows)

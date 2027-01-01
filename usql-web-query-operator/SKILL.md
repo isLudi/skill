@@ -42,6 +42,8 @@ description: 执行受治理的 USQL 查询与下载，管理 SQL 模板、临�
 | 扫描目录、读取看板结构、编辑页字段、公式、筛选器及取值，离线核对页签与透视表绑定 | [看板画像](references/platform_profile.md) |
 | 设计变更、比较差异、追加或调整透视表、编排页签、关联筛选器、更新指标与展示、核验草稿及发布 | [既有看板变更](references/dashboard_change_workflow.md)；涉及共享字段迁移时查[字段切换与版本核验](references/dashboard_receiving_key_workflow.md) |
 | 青橙运营侧分课程透视表、接量人力修复与独立沙箱演练 | [分课程透视表流程](references/dashboard_qingcheng_course_pivot_workflow.md) |
+| 青橙「过程数据」渠道四页签、七个全局筛选器及独立沙箱演练 | [渠道模块流程](references/dashboard_qingcheng_process_channel_tabs_workflow.md) |
+| 青橙「转化看板」渠道四页签对齐、全局筛选器、草稿 Apply 与独立发布核验 | [转化看板四页签流程](references/dashboard_qingcheng_conversion_tabs.md) |
 | 既有看板草稿 SQL 数据集无损切换，含计算列与全局、局部筛选器 | [数据集切换流程](references/dashboard_dataset_rebind_workflow.md) |
 | 新建看板、绑定数据集、创建组件并组装布局 | [新建看板](references/dashboard_build_workflow.md) |
 | 评估接口支持范围、沙箱取证与恢复 | [写能力验证](references/dashboard_write_capabilities.md) |
